@@ -2,7 +2,6 @@
 
 import csv
 import io
-import json
 import re
 from collections.abc import Iterable, Mapping
 from typing import Any
@@ -197,6 +196,14 @@ def table(rows: Iterable[Mapping[str, str]], columns: list[str], delimiter: str 
     return out.getvalue()
 
 
+def _yaml_quoted(text: str) -> str:
+    r"""A YAML double-quoted scalar that reads back as ``text``: anything but printable ASCII is a ``\U`` escape.
+
+    JSON's ``\u`` escapes split a character above U+FFFF into a surrogate pair, which YAML reads as two characters.
+    """
+    return '"' + "".join(c if " " <= c <= "~" and c not in '"\\' else f"\\U{ord(c):08x}" for c in text) + '"'
+
+
 def sssom(mapping: dict[str, Any]) -> str:
     """SSSOM 1.0 TSV spokes from format fields to CodeMeta terms, as CodeMeta's SSSOM methodology sets them out.
 
@@ -212,8 +219,7 @@ def sssom(mapping: dict[str, Any]) -> str:
     codemeta = "https://w3id.org/codemeta/terms/" if new else "https://codemeta.github.io/terms/"
     metadata = (
         f"# mapping_set_id: {BASE}spokes-{tag}.sssom.tsv\n"
-        # A JSON string is a YAML double-quoted scalar: quotes and line breaks in the version stay escaped.
-        f"# mapping_set_version: {json.dumps(version)}\n"
+        f"# mapping_set_version: {_yaml_quoted(version)}\n"
         f"# mapping_set_title: codemeta-drift crosswalk hub spokes for CodeMeta {tag}\n"
         f"# mapping_set_description: Field correspondences from {count} metadata formats to CodeMeta's terms"
         " (codemeta-drift's hub terms where CodeMeta has none),"
