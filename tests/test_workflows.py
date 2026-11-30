@@ -12,6 +12,38 @@ from codemeta_drift.export import curated_tags
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def _run_copier_publisher(tmp_path: Path, fake_commands: str, env: dict[str, str]) -> subprocess.CompletedProcess[str]:
+    runner_temp = tmp_path / "copier-update"
+    runner_temp.mkdir()
+    (runner_temp / "body.md").write_text("Template update\n", encoding="utf-8")
+    shell_env = tmp_path / "fake-commands.bash"
+    shell_env.write_text(
+        'git() { echo "unexpected git command: $*" >&2; return 98; }\n'
+        'gh() { echo "unexpected gh command: $*" >&2; return 98; }\n' + fake_commands,
+        encoding="utf-8",
+    )
+    return subprocess.run(
+        ["bash", ROOT / ".github/scripts/publish-copier-update.sh"],
+        cwd=tmp_path,
+        env={
+            "PATH": os.defpath,
+            "BASH_ENV": str(shell_env),
+            "REPO": "example/tool",
+            "BASE": "main",
+            "LATEST": "v1.2.3",
+            "HAS_TOKEN": "true",
+            "WORKFLOWS": "false",
+            "CONFLICTS": "false",
+            "RUNNER_TEMP": str(tmp_path),
+            "GITHUB_STEP_SUMMARY": str(tmp_path / "summary"),
+            **env,
+        },
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
 @pytest.mark.parametrize(
     ("case", "pushed"),
     [
@@ -29,11 +61,14 @@ ROOT = Path(__file__).resolve().parents[1]
     ],
 )
 def test_copier_update_preserves_unverified_or_changed_remote_commits(tmp_path: Path, case: str, *, pushed: bool):
-    workflow = (ROOT / ".github/workflows/copier-update.yml").read_text("utf-8")
-    section = workflow.split("          # Git uses the credential", 1)[1].split("          # With a .rej", 1)[0]
-    script = "\n".join(line[10:] for line in ("          # Git uses the credential" + section).splitlines())
     fake = r"""
     gh() {
+      case "$1 $2" in
+        "auth setup-git"|"pr create") return 0 ;;
+        "pr list")
+          if [[ " $* " == *" --state closed "* ]]; then echo '[]'; fi
+          return 0 ;;
+      esac
       if [ "$1" = api ]; then
         if [ "$CASE" = api-failure ]; then return 1; fi
         if [ "$CASE" = human ]; then echo maintainer@example.org; return; fi
@@ -59,7 +94,10 @@ JSON
           esac
         fi
         if [[ "$CASE" = unknown-author && "$*" == *'then "unknown"'* ]]; then echo unknown; fi
+        return 0
       fi
+      echo "unexpected gh command: $*" >&2
+      return 98
     }
     git() {
       if [ "$1 $2" = 'rev-parse HEAD^' ]; then
@@ -77,54 +115,42 @@ JSON
         touch "$PUSHED"
       fi
     }
-    branch=chore/copier-update
     """
     marker = tmp_path / "pushed"
-    result = subprocess.run(
-        ["bash", "-euo", "pipefail", "-c", fake + script],
-        env={
-            "PATH": os.defpath,
-            "CASE": case,
-            "REPO": "example/tool",
-            "BASE": "main",
-            "PUSHED": str(marker),
-            "GITHUB_STEP_SUMMARY": str(tmp_path / "summary"),
-        },
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    result = _run_copier_publisher(tmp_path, fake, {"CASE": case, "PUSHED": str(marker)})
     assert marker.exists() is pushed, result.stdout + result.stderr
     expected_exit = 1 if case in {"api-failure", "later-page-failure", "remote-failure", "advanced"} else 0
     assert result.returncode == expected_exit, result.stdout + result.stderr
 
 
-def test_copier_update_keeps_older_pull_request_when_workflows_need_app(tmp_path: Path):
-    workflow = (ROOT / ".github/workflows/copier-update.yml").read_text("utf-8")
-    start = '          if [ "$HAS_TOKEN" != true ] && [ "$WORKFLOWS" = true ]; then'
-    section = workflow.split(start, 1)[1].split('          if [ "$HAS_TOKEN" != true ]; then', 1)[0]
-    script = "\n".join(line[10:] for line in (start + section).splitlines())
+@pytest.mark.parametrize("lookup", ["existing", "missing", "failure"])
+def test_copier_update_reminder_keeps_older_pull_request(tmp_path: Path, lookup: str):
     fake = r"""
     gh() {
       case "$1 $2" in
-        "issue list") echo 12 ;;
-        "pr list") echo 34 ;;
+        "issue list")
+          case "$LOOKUP" in
+            existing) echo 12 ;;
+            failure) echo "issue lookup failed" >&2; return 1 ;;
+          esac ;;
+        "issue create") touch "$CREATED" ;;
+        "pr list")
+          if [[ " $* " == *" --state closed "* ]]; then echo '[]'; else echo 34; fi ;;
         *) echo "unexpected gh command: $1 $2" >&2; return 98 ;;
       esac
     }
-    branch=chore/copier-update
-    own='map(select(.isCrossRepository == false))'
     """
-    result = subprocess.run(
-        ["bash", "-euo", "pipefail", "-c", fake + script],
-        cwd=tmp_path,
-        env={"PATH": os.defpath, "HAS_TOKEN": "false", "WORKFLOWS": "true", "LATEST": "v1.2.3"},
-        capture_output=True,
-        text=True,
-        check=False,
+    marker = tmp_path / "issue-created"
+    result = _run_copier_publisher(
+        tmp_path, fake, {"HAS_TOKEN": "false", "WORKFLOWS": "true", "LOOKUP": lookup, "CREATED": str(marker)}
     )
-    assert result.returncode == 0, result.stderr
-    assert "Pull request #34 is still open" in result.stdout
+    assert marker.exists() is (lookup == "missing"), result.stdout + result.stderr
+    if lookup == "failure":
+        assert result.returncode == 1
+        assert "issue lookup failed" in result.stderr
+    else:
+        assert result.returncode == 0, result.stderr
+        assert "Pull request #34 is still open" in result.stdout
 
 
 def _workflow(name: str) -> dict:
@@ -175,3 +201,34 @@ def test_the_release_exports_are_the_examples_with_their_checksums(tmp_path: Pat
         assert (out / name).read_bytes() == (ROOT / "examples" / name).read_bytes()
     sums = {f"{hashlib.sha256((out / name).read_bytes()).hexdigest()}  {name}" for name in names}
     assert set((out / "SHA256SUMS").read_text("utf-8").splitlines()) == sums
+
+
+def test_the_release_digest_requires_intact_mapping_exports(tmp_path: Path):
+    jobs = _workflow("python-release.yml")["jobs"]
+    [build_digest] = [step["run"] for step in jobs["build"]["steps"] if step.get("id") == "digest"]
+    [verify_digest] = [
+        step["run"]
+        for step in jobs["publish"]["steps"]
+        if step.get("name") == "refuse artifacts that changed after the build"
+    ]
+    for folder, name in [("dist", "package.tar.gz"), ("sbom", "package.cdx.json"), ("export", "mapping.json")]:
+        target = tmp_path / folder / name
+        target.parent.mkdir()
+        target.write_text("original\n", encoding="utf-8")
+    output = tmp_path / "github-output"
+    build_env = {"PATH": os.defpath, "GITHUB_OUTPUT": str(output)}
+    subprocess.run(["bash", "-c", build_digest], cwd=tmp_path, env=build_env, check=True)
+    key, digest = output.read_text(encoding="utf-8").strip().split("=", 1)
+    assert key == "value"
+    verify_env = {"PATH": os.defpath, "EXPECTED": digest}
+    subprocess.run(["bash", "-c", verify_digest], cwd=tmp_path, env=verify_env, check=True)
+
+    export = tmp_path / "export/mapping.json"
+    export.write_text("changed\n", encoding="utf-8")
+    assert subprocess.run(["bash", "-c", verify_digest], cwd=tmp_path, env=verify_env, check=False).returncode == 1
+
+    export.unlink()
+    for command, env in [(build_digest, build_env), (verify_digest, verify_env)]:
+        result = subprocess.run(["bash", "-c", command], cwd=tmp_path, env=env, capture_output=True, check=False)
+        assert result.returncode == 1
+        assert b"export/*" in result.stderr
