@@ -35,6 +35,27 @@ def test_every_counted_status_has_its_bar_style():
         assert name in {"no field", "no term"} or f".bar .s-{s} " in css
 
 
+def test_control_borders_clear_non_text_contrast():
+    """Button and select borders clear WCAG 2.2 SC 1.4.11 (3:1) on both paper and tint in light and dark themes."""
+    css = (ROOT / "site/style.css").read_text("utf-8")
+
+    def lum(color: str) -> float:
+        rgb = [int(color[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+        lin = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
+        return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+    def contrast(a: str, b: str) -> float:
+        hi, lo = sorted((lum(a), lum(b)), reverse=True)
+        return (hi + 0.05) / (lo + 0.05)
+
+    blocks = [b for b in re.findall(r":root[^{]*\{([^}]*)\}", css) if "--control-border" in b]
+    assert len(blocks) == 3
+    for block in blocks:
+        tokens = dict(re.findall(r"(--[a-z-]+):\s*(#[0-9a-fA-F]{6})", block))
+        assert contrast(tokens["--control-border"], tokens["--paper"]) >= 3.0
+        assert contrast(tokens["--control-border"], tokens["--tint"]) >= 3.0
+
+
 def test_og_card_rows_match_the_coverage():
     """The card's hand-copied rows, in its comment's format order; run `just og-card` after changing them."""
     html = (ROOT / "docs/og-card.html").read_text("utf-8")

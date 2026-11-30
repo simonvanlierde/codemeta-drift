@@ -3,8 +3,8 @@
 // Every string goes in through textContent: cells and reasons come from crosswalk files.
 
 import {
-  cellHref, cellWords, chosenTag, crosswalkFormats, hubTerm, linkParts, matrixKey, needed, pageTitle, parseFragment, releaseLinks, scoreCaption,
-  sourceHref, splitByCrosswalk, tabStop, upstreamLines,
+  cellHref, cellWords, chosenTag, crosswalkFormats, hubTerm, linkParts, matrixFilter, matrixKey, needed, pageTitle, parseFragment, releaseLinks,
+  routeEmpty, scoreCaption, sourceHref, splitByCrosswalk, tabStop, upstreamLines,
 } from "./fragment.mjs";
 
 // Lets the stylesheet hide the controls that do nothing without this script.
@@ -55,6 +55,9 @@ function el(tag, attrs = {}, ...children) {
 
 const code = (text) => el("code", {}, text);
 
+const termCode = (term) =>
+  el("code", {}, ...term.split(/(?<=[.@])|(?<=[a-z])(?=[A-Z])/).flatMap((part, i) => (i ? [el("wbr"), part] : [part])));
+
 const linked = (text) =>
   el("span", {}, ...linkParts(text).map((part) => (typeof part === "string" ? part : el("a", { href: part.url }, part.url))));
 
@@ -64,13 +67,8 @@ const source = (tag, path, line) => el("a", { href: sourceHref(tag, path, line) 
 // The reviewed formats come first; the crosswalks nobody reviewed follow in their own group.
 function matrix(data, unreviewed, onPick) {
   const table = document.getElementById("matrix");
-  // The hint sits in the corner's empty space; screen readers get it from the region's label.
   const head = el("tr", {}, el("th", { scope: "col" }, "Format"));
-  for (const term of data.terms) {
-    const parts = term.split(/(?<=[.@])|(?<=[a-z])(?=[A-Z])/);
-    head.append(el("th", { scope: "col", class: "term" },
-      el("code", {}, ...parts.flatMap((part, i) => i ? [el("wbr"), part] : [part]))));
-  }
+  for (const term of data.terms) head.append(el("th", { scope: "col", class: "term" }, termCode(term)));
   head.append(el("th", { scope: "col", class: "tally" }, "As written"));
   table.append(el("thead", {}, head));
   const formats = [...data.formats].sort((a, b) => rank(a) - rank(b)).map((format) => ({ format, label: label(format) }));
@@ -182,6 +180,7 @@ function detail(statuses, formats, coverage, upstream) {
     if (!picked) return;
     picked.removeAttribute("aria-current");
     picked = null;
+    box.onkeydown = null;
     announcement.textContent = "";
     box.replaceChildren(hint);
     box.classList.remove("is-open");
@@ -225,7 +224,7 @@ function detail(statuses, formats, coverage, upstream) {
       el("span", { class: `s-${cell.status.replace(" ", "-")}`, "aria-hidden": "true" }, mark), ` ${statusLabel(cell.status)}`);
     list.append(el("dt", {}, "What this status means"), el("dd", {}, meaning));
     box.replaceChildren(
-      el("div", { class: "detail-head" }, el("div", {}, el("p", { class: "detail-format" }, name), el("h2", {}, code(cell.term))), close),
+      el("div", { class: "detail-head" }, el("div", {}, el("p", { class: "detail-format" }, name), el("h2", {}, termCode(cell.term))), close),
       el("div", { class: "detail-meta" }, status,
         el("a", { href: cellHref(cell.format, cell.term) }, "Link to this cell")),
       list,
@@ -266,10 +265,15 @@ function filters(data, formats, shapes, clearDetails) {
   const bodies = [...table.tBodies].map((body) => ({
     body,
     heading: body.rows[0].cells[0],
-    rows: [...body.querySelectorAll("tr[data-format]")].map((row) => ({
-      row,
-      fields: [...row.querySelectorAll("td:not(.tally)")],
-    })),
+    rows: [...body.querySelectorAll("tr[data-format]")].map((row) => {
+      const fields = [...row.querySelectorAll("td:not(.tally)")];
+      return {
+        row,
+        format: row.dataset.format,
+        fields,
+        statuses: fields.map((field) => field.firstElementChild?.dataset.status ?? null),
+      };
+    }),
   }));
   const cells = [...table.querySelectorAll(".cell")];
   format.append(el("option", { value: "" }, "All formats"), ...[...formats]
@@ -286,32 +290,24 @@ function filters(data, formats, shapes, clearDetails) {
   const scroll = table.parentElement;
 
   const apply = () => {
-    const column = data.terms.indexOf(term.value);
-    for (const [i, head] of terms.entries()) head.hidden = column !== -1 && column !== i;
-    let matches = 0;
-    let visibleRows = 0;
-    for (const { body, heading, rows } of bodies) {
-      let groupRows = 0;
-      heading.colSpan = column === -1 ? data.terms.length + 2 : 3;
-      for (const { row, fields } of rows) {
-        let rowMatches = 0;
-        const formatMatches = !format.value || row.dataset.format === format.value;
+    const state = matrixFilter(bodies, data.terms, { format: format.value, term: term.value, status: status.value });
+    for (const [i, head] of terms.entries()) head.hidden = state.column !== -1 && state.column !== i;
+    for (const [g, { body, heading, rows }] of bodies.entries()) {
+      const groupState = state.groups[g];
+      heading.colSpan = state.colSpan;
+      for (const [r, { row, fields }] of rows.entries()) {
+        const rowState = groupState.rows[r];
         for (const [i, field] of fields.entries()) {
-          field.hidden = column !== -1 && column !== i;
-          const button = field.firstElementChild;
-          field.inert = Boolean(status.value && button?.dataset.status !== status.value);
-          if (button && formatMatches && !field.hidden && !field.inert) rowMatches++;
+          field.hidden = state.column !== -1 && state.column !== i;
+          field.inert = rowState.inert[i];
         }
-        row.hidden = !rowMatches;
-        if (!row.hidden) groupRows++;
-        matches += rowMatches;
+        row.hidden = rowState.hidden;
       }
-      body.hidden = !groupRows;
-      visibleRows += groupRows;
+      body.hidden = groupState.hidden;
     }
 
-    board.hidden = !matches;
-    empty.hidden = Boolean(matches);
+    board.hidden = !state.matches;
+    empty.hidden = Boolean(state.matches);
     const available = cells.map((cell) => !cell.closest("[hidden], [inert]"));
     const next = tabStop(available, cells.findIndex((cell) => cell.tabIndex === 0));
     for (const [i, cell] of cells.entries()) {
@@ -319,7 +315,7 @@ function filters(data, formats, shapes, clearDetails) {
       if (!available[i] && cell.hasAttribute("aria-current")) clearDetails();
     }
     reset.hidden = !controls.some((control) => control.value);
-    results.textContent = matches ? `${visibleRows} ${visibleRows === 1 ? "format" : "formats"} · ${matches.toLocaleString("en")} ${matches === 1 ? "cell" : "cells"}` : "0 cells";
+    results.textContent = state.summary;
     scroll.scrollTo(0, 0);
   };
   const clear = () => {
@@ -350,7 +346,7 @@ function route(data) {
   const end = (fmt, term) => {
     const path = paths.get(`${fmt} ${term}`);
     return el("span", { class: path ? "stop" : "stop gap" },
-      el("span", { class: "route-format" }, label(fmt)),
+      el("span", { class: "route-format" }, `${label(fmt)} `),
       path ? code(path) : path === null ? "No usable path" : "No reviewed path");
   };
   const hide = document.getElementById("hide-none");
@@ -359,17 +355,15 @@ function route(data) {
     sourceName.textContent = label(from.value);
     targetName.textContent = label(to.value);
     list.replaceChildren();
-    const sameFormat = from.value === to.value;
-    if (!sameFormat) {
+    if (from.value !== to.value) {
       for (const term of data.terms) {
         if (hide.checked && !paths.get(`${from.value} ${term}`) && !paths.get(`${to.value} ${term}`)) continue;
         list.append(el("li", {}, end(from.value, term), el("span", { class: "hub" }, code(term)), end(to.value, term)));
       }
     }
-    empty.hidden = list.childElementCount > 0;
-    heading.hidden = !empty.hidden;
-    empty.textContent = empty.hidden ? "" : sameFormat ? "Choose two different formats to compare their fields."
-      : "Neither format has a reviewed path for any term. Choose another format or show all terms.";
+    const message = routeEmpty(from.value, to.value, list.childElementCount);
+    heading.hidden = Boolean(message);
+    empty.textContent = message;
   };
   from.addEventListener("change", draw);
   to.addEventListener("change", draw);
@@ -469,7 +463,17 @@ function follow(hub, clearFilters) {
   // A filtered-out cell can't take focus: show every cell first.
   if (button.closest("[hidden], [inert]")) clearFilters();
   button.click();
-  button.scrollIntoView({ block: "center" });
+  const scroll = button.closest(".scroll");
+  if (scroll) {
+    const head = scroll.querySelector("thead")?.offsetHeight ?? 0;
+    const row = button.closest("tr");
+    const td = button.parentElement;
+    scroll.scrollTo({
+      top: Math.max(0, row.offsetTop - head - 8),
+      left: Math.max(0, td.offsetLeft - scroll.clientWidth / 2),
+    });
+    if (scroll.getBoundingClientRect().top < 0) scroll.scrollIntoView({ block: "start" });
+  }
   button.focus({ preventScroll: true });
 }
 

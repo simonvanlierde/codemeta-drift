@@ -10,8 +10,8 @@ the source of truth for values.
 - **Navy is for links.** `--link` (`#2f4b7c`, `#9fb9ec` in dark mode) colours the text links and the card's dashed rule, and
   nothing else: it never marks a cell, a state or a filter. The tabs, filters and releases stay ink.
 - **Contrast.** Every text pair clears AA: ink 15.5:1, faint 6.5:1, red 6.2:1 on paper and 5.0:1 on its strong
-  wash, navy 8.3:1 (dark mode: red 8.3:1 and 6.4:1, light navy 8.9:1).
-- **Marks and words, not colour alone.** ✓ as-is, ⊂ scope, ≈ notation, ✎ corrected, + added, – no field. The status picker and the matrix key use the same marks.
+  wash, navy 8.3:1 (dark mode: red 8.3:1 and 6.4:1, light navy 8.9:1). `--control-border` clears 3:1 against paper and tint in both themes for button and select boundaries.
+- **Marks and words, not colour alone.** ✓ as written, ⊂ scope, ≈ notation, ✎ corrected, + added, – no field, ∅ no CodeMeta property. The status picker and the matrix key use the same marks.
 - **Type.** Newsreader for prose and JetBrains Mono for every path, term and check code, both OFL and self-hosted as
   latin woff2 in `fonts/` (Newsreader 400 and italic; JetBrains Mono 400 and 700), with the licence texts beside them. The CSP
   allows only the page's own files, so no font host. Fallbacks are the system serif and mono stacks. Body text is 18px Newsreader.
@@ -24,7 +24,7 @@ the source of truth for values.
   logo links back here.
 - **Tabs.** Three views under the headline: Matrix (the default), Follow a field, and Upstream (CodeMeta's main branch)
   with the count of listed causes. One hairline row; the chosen tab is tinted with a 2px ink bar at its
-  foot, like the chosen filter. `#route` and `#upstream` open their views; the SSSOM fragments open Matrix.
+  foot. `#route` and `#upstream` open their views; the SSSOM fragments open Matrix.
 - **Headline.** A compact bar and the count of cells that work as written sit beside the intro on wide
   screens and below it on narrower ones. Expand the count to see the breakdown.
 - **Matrix.** Formats are grouped by reviewed crosswalks, reviewed formats with no CodeMeta crosswalk,
@@ -41,7 +41,7 @@ the source of truth for values.
   puts the reviewed path and reason first, then shows CodeMeta's original cell and property.
   It links to the original crosswalk line when available and to the exact cell in the matrix.
   It sits beside the sheet from 1050 px. At narrower widths it appears at the bottom when a cell is selected.
-- **Unreviewed crosswalks.** The marks describe the cell's contents: • path, ¶ prose, ○ empty, ? unmatched.
+- **Unreviewed crosswalks.** The marks describe the cell's contents: • path, ¶ prose, ○ empty, ∅ no property-table row, ? unmatched.
   Prose and unmatched cells use red text. The last column counts cells that read as paths.
 - **Keyboard.** The matrix has one cell in the tab order. Arrows move past empty or filtered cells.
   Home and End go to the ends of the row and Ctrl+Home and Ctrl+End go to the first and last cell.

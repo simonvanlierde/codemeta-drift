@@ -32,6 +32,7 @@
   --ink: #211f24;
   --faint: #5c5a60;
   --rule: #ddd9d4;
+  --control-border: #85817e;
   --tint: #f2efea;
   --mark: #b3261e;
   --mark-wash: #f6dcd9;
@@ -45,6 +46,7 @@
     --ink: #ebe7e6;
     --faint: #a9a2a4;
     --rule: #3b3639;
+    --control-border: #7c7678;
     --tint: #262324;
     --mark: #ff948b;
     --mark-wash: #4a2220;
@@ -58,6 +60,7 @@
   --ink: #ebe7e6;
   --faint: #a9a2a4;
   --rule: #3b3639;
+  --control-border: #7c7678;
   --tint: #262324;
   --mark: #ff948b;
   --mark-wash: #4a2220;
@@ -126,7 +129,6 @@ a:hover {
 .skip:focus {
   top: 8px;
 }
-/* The scroll box and the matrix's cell are two tab stops, so a keyboard user can jump past both. */
 .slug {
   display: flex;
   flex-wrap: wrap;
@@ -170,7 +172,7 @@ a:hover {
   min-height: 44px;
   padding: 0 12px;
   margin-right: -1px;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--control-border);
   color: var(--ink);
   text-decoration: none;
 }
@@ -296,7 +298,7 @@ select {
   font: inherit;
   color: var(--ink);
   background: transparent;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--control-border);
   border-radius: 0;
   min-height: 44px;
   cursor: pointer;
@@ -464,8 +466,8 @@ table {
     }
     & #matrix th.term code {
       z-index: 1;
-      bottom: 0.5rem;
-      left: 0.5rem;
+      bottom: 0.35rem;
+      left: 2.25rem;
       width: max-content;
       max-width: 14ch;
       text-align: left;
@@ -668,6 +670,9 @@ table {
   margin: 0;
   accent-color: var(--ink);
 }
+#route-empty:empty {
+  margin: 0;
+}
 .route {
   list-style: none;
   padding: 0;
@@ -695,7 +700,12 @@ table {
   text-align: center;
 }
 .route-format {
-  display: none;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .route .hub {
   text-align: center;
@@ -775,6 +785,9 @@ table {
   .detail:not(.is-open) {
     display: none;
   }
+  .board:has(.detail.is-open) .scroll {
+    max-height: min(60svh, calc(100svh - var(--detail-height) - 1rem));
+  }
   .detail.is-open {
     position: sticky;
     bottom: 0;
@@ -813,6 +826,12 @@ table {
     display: none;
   }
   .route-format {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
     display: block;
     color: var(--faint);
     font: 0.875rem / 1.4 system-ui, sans-serif;
@@ -845,12 +864,15 @@ table {
   .bar .s-as-is {
     background: CanvasText;
   }
-  /* Forced colours drop box-shadow, which marks the chosen cell and filter otherwise. */
+  /* Forced colours drop box-shadow, which marks the chosen cell, hovered header and active release otherwise. */
   .cell[aria-current="true"],
   #matrix th.on,
   .tags [aria-current="page"] {
     outline: 2px solid Highlight;
     outline-offset: -2px;
+  }
+  #matrix th:first-child {
+    border-right: 1px solid CanvasText;
   }
   /* The ring above would hide the focus ring, so focus moves it outside. */
   .cell[aria-current="true"]:focus-visible,
@@ -859,12 +881,23 @@ table {
   }
   .s-notation,
   .s-corrected,
-  .s-added {
+  .s-added,
+  .s-prose,
+  .s-unmatched {
     color: Highlight;
   }
   .stop.gap::after,
   .stop::after {
     border-top-color: CanvasText;
+  }
+}
+@media (forced-colors: active) and (min-width: 1050px) {
+  .scroll:has(.term:not([hidden]) ~ .term:not([hidden])) #matrix th.term.on {
+    outline: 0;
+  }
+  .scroll:has(.term:not([hidden]) ~ .term:not([hidden])) #matrix th.term.on code {
+    color: Highlight;
+    text-decoration: underline;
   }
 }
 /* The corner sits above both sticky axes. */

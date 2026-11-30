@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  cellHref, cellWords, chosenTag, hubTerm, linkParts, matrixKey, needed, nextCell, pageTitle, parseFragment, releaseHref, releaseLinks, scoreCaption,
-  sourceHref, splitByCrosswalk, tabStop, upstreamLines,
+  cellHref, cellWords, chosenTag, hubTerm, linkParts, matrixFilter, matrixKey, needed, nextCell, pageTitle, parseFragment, releaseHref,
+  releaseLinks, routeEmpty, scoreCaption, sourceHref, splitByCrosswalk, tabStop, upstreamLines,
 } from "./fragment.mjs";
 
 test("route and upstream open their tabs", () => {
@@ -29,6 +29,9 @@ test("cell links round-trip the exact format and term even without a path", () =
   assert.equal(hash, "#cell/Citation%20format%20%2F%201/author.%40id");
   assert.deepEqual(parseFragment(hash), { kind: "cell", format: "Citation format / 1", term: "author.@id" });
   assert.equal(parseFragment("#cell/cargo"), null);
+  assert.equal(parseFragment("#cell/cargo/"), null);
+  assert.equal(parseFragment("#cell//name"), null);
+  assert.equal(parseFragment("#cell/cargo/%E0"), null);
   assert.equal(parseFragment("#cell/cargo/name/extra"), null);
 });
 
@@ -245,5 +248,58 @@ test("CodeMeta's cell is code when it has text, else words for why not", () => {
   assert.equal(cellWords({ ...cell, cell: " " }), "empty");
   assert.equal(cellWords({ ...cell, cell: null }), "can't be matched to its property");
   assert.equal(cellWords({ ...cell, status: "no term", cell: null }), "none: CodeMeta has no property for this term");
+  assert.equal(cellWords({ ...cell, status: "no-term", cell: null }), "none: CodeMeta has no property for this term");
   assert.equal(cellWords({ ...cell, crosswalk: null }), "no CodeMeta crosswalk for this format");
+});
+
+test("matrixFilter narrows format, term and status together and recovers when cleared", () => {
+  const terms = ["name", "license", "swhid"];
+  const groups = [
+    {
+      rows: [
+        { format: "cargo", statuses: ["as-is", "corrected", null] },
+        { format: "npm", statuses: ["as-is", "added", "no term"] },
+      ],
+    },
+    {
+      rows: [{ format: "ASCL", statuses: ["path", "empty", "no-term"] }],
+    },
+  ];
+
+  const all = matrixFilter(groups, terms, {});
+  assert.equal(all.column, -1);
+  assert.equal(all.colSpan, 5);
+  assert.equal(all.visibleRows, 3);
+  assert.equal(all.matches, 8);
+  assert.equal(all.summary, "3 formats · 8 cells");
+  assert.deepEqual(all.groups.map((g) => g.hidden), [false, false]);
+
+  const byStatus = matrixFilter(groups, terms, { status: "corrected" });
+  assert.equal(byStatus.visibleRows, 1);
+  assert.equal(byStatus.matches, 1);
+  assert.equal(byStatus.summary, "1 format · 1 cell");
+  assert.deepEqual(byStatus.groups[0].rows[0], { hidden: false, inert: [true, false, true] });
+  assert.equal(byStatus.groups[0].rows[1].hidden, true);
+  assert.equal(byStatus.groups[1].hidden, true);
+
+  const byTermAndFormat = matrixFilter(groups, terms, { format: "npm", term: "swhid" });
+  assert.equal(byTermAndFormat.column, 2);
+  assert.equal(byTermAndFormat.colSpan, 3);
+  assert.equal(byTermAndFormat.matches, 1);
+  assert.equal(byTermAndFormat.summary, "1 format · 1 cell");
+
+  const none = matrixFilter(groups, terms, { format: "ASCL", status: "corrected" });
+  assert.equal(none.matches, 0);
+  assert.equal(none.visibleRows, 0);
+  assert.equal(none.summary, "0 cells");
+  assert.deepEqual(none.groups.map((g) => g.hidden), [true, true]);
+});
+
+test("routeEmpty explains same-format and empty comparisons", () => {
+  assert.equal(routeEmpty("pep621", "cargo", 5), "");
+  assert.equal(routeEmpty("cargo", "cargo", 0), "Choose two different formats to compare their fields.");
+  assert.equal(
+    routeEmpty("pep621", "cargo", 0),
+    "Neither format has a reviewed path for any term. Choose another format or show all terms.",
+  );
 });

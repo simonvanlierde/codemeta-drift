@@ -42,6 +42,10 @@ test("the unreviewed group follows the same term columns as reviewed groups", ()
   assert.match(source, /table\.append\(group\(data\.terms, unreviewed\.formats, unreviewed,/);
 });
 
+test("clearing cell details drops the Escape handler on the inspector", () => {
+  assert.match(source, /const clear = \(\) => \{[\s\S]*?box\.onkeydown = null;/);
+});
+
 test("the headline and row tallies count only the base terms", () => {
   // needed() and usableTally() are tested in fragment.test.mjs; this pins what main.mjs passes them.
   assert.equal(source.match(/new Set\(data\.base_terms\)/g)?.length, 2);
