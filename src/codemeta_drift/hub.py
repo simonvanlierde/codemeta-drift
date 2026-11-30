@@ -2,6 +2,7 @@
 
 import csv
 import io
+import json
 import re
 from collections.abc import Iterable, Mapping
 from typing import Any
@@ -211,7 +212,8 @@ def sssom(mapping: dict[str, Any]) -> str:
     codemeta = "https://w3id.org/codemeta/terms/" if new else "https://codemeta.github.io/terms/"
     metadata = (
         f"# mapping_set_id: {BASE}spokes-{tag}.sssom.tsv\n"
-        f"# mapping_set_version: '{version}'\n"
+        # A JSON string is a YAML double-quoted scalar: quotes and line breaks in the version stay escaped.
+        f"# mapping_set_version: {json.dumps(version)}\n"
         f"# mapping_set_title: codemeta-drift crosswalk hub spokes for CodeMeta {tag}\n"
         f"# mapping_set_description: Field correspondences from {count} metadata formats to CodeMeta's terms"
         " (codemeta-drift's hub terms where CodeMeta has none),"
@@ -270,7 +272,8 @@ def _sssom_row(row: Mapping[str, Any], tag: str) -> dict[str, str]:
         "object_source": "" if hub_term else f"https://w3id.org/codemeta/{tag}",
         "object_source_version": "" if hub_term else tag,
         "see_also": SHEETS[row["format"]] if found else "",
-        "comment": row["source"] + (f"; {row['comment']}" if row.get("comment") else ""),
+        # A line break inside a quoted cell would start a line a line-based SSSOM reader may take for the header.
+        "comment": " ".join((row["source"] + (f"; {row['comment']}" if row.get("comment") else "")).splitlines()),
     }
 
 

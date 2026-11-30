@@ -183,6 +183,44 @@ def _rows(mapping: dict, fmt: str) -> dict[str, dict[str, str]]:
     return {row["object_label"]: row for row in rows if row["subject_source"] == f"format:{fmt}"}
 
 
+@pytest.mark.parametrize(
+    ("fmt", "term", "subject_id", "object_id"),
+    [
+        ("crossref", "author.@id", "field:crossref/author%5B%5D.ORCID", "term:author.%40id"),
+        ("crossref", "pagination", "field:crossref/page%20%7C%20article-number", "term:pagination"),
+        ("arxiv", "arxivId", "field:arxiv/link%5Brel%3Dalternate%5D.href%20%7C%20id", "term:arxivId"),
+        ("arxiv", "primaryCategory", "field:arxiv/primary_category.term", "term:primaryCategory"),
+        (
+            "cff-preferred",
+            "identifier",
+            "field:cff-preferred/doi%20%7C%20identifiers%5Btype%3Ddoi%5D.value",
+            "schema:identifier",
+        ),
+        ("cff-preferred", "pagination", "field:cff-preferred/start%20%2B%20end", "term:pagination"),
+        ("codemeta", "url", "field:codemeta/url", "schema:url"),
+    ],
+)
+def test_sssom_citation_rows(mapping: dict, fmt: str, term: str, subject_id: str, object_id: str):
+    row = _rows(mapping, fmt)[term]
+    assert (row["subject_id"], row["object_id"], row["predicate_id"]) == (subject_id, object_id, "skos:relatedMatch")
+
+
+def test_pair_joins_citation_rows(mapping: dict):
+    by_term = {row["term"]: row for row in pair_rows(mapping, "crossref", "cff-preferred")}
+    assert by_term["pagination"] == {"term": "pagination", "source": "page | article-number", "target": "start + end"}
+    assert by_term["containerTitle"]["target"] == "journal | collection-title"
+    to_codemeta = {row["term"]: row["target"] for row in pair_rows(mapping, "crossref", "codemeta")}
+    assert (to_codemeta["url"], to_codemeta["author.name"]) == ("url", "author[].name")
+    datacite = {row["term"]: row["target"] for row in pair_rows(mapping, "datacite", "codemeta")}
+    assert datacite["contributor.name"] == "contributor[].name"
+    assert (datacite["author.resourceType"], datacite["contributor.resourceType"]) == (
+        "author[].@type",
+        "contributor[].@type",
+    )
+    cff = {row["term"]: row["target"] for row in pair_rows(mapping, "cff-1.2.0", "codemeta")}
+    assert cff["preferredCitation"] == "referencePublication"
+
+
 def _predicates(rows: dict[str, dict[str, str]]) -> dict[str, set[str]]:
     """The terms under each predicate other than relatedMatch."""
     out: dict[str, set[str]] = {}
@@ -477,6 +515,25 @@ def test_mapping_rejects_a_format_before_its_first_tag(mapping: dict, fmt: str):
     mapping["rows"] = [{"format": fmt, "term": "name", "path": "name", "source": "curated:test"}]
     with pytest.raises(ValueError, match="mapping row"):
         validate_mapping(mapping)
+
+
+def test_sssom_keeps_a_comment_with_line_breaks_on_one_line(mapping: dict):
+    before = len(sssom(mapping).splitlines())
+    mapping["rows"][0]["comment"] = "x\r\n# mapping_set_id: https://example.org/\u2028y"
+    lines = sssom(mapping).splitlines()
+    body = lines[next(i for i, line in enumerate(lines) if not line.startswith("#")) :]
+    assert not any(line.startswith("#") for line in body)
+    assert len(lines) == before
+
+
+@pytest.mark.parametrize("version", ["1.0'", "0.10.0\n# license: x", "0.9.0 (hand)", "1.0\u2028x", "1.0\x85x"])
+def test_sssom_header_keeps_any_version_string_intact(mapping: dict, version: str):
+    mapping["generator"]["version"] = version
+    validate_mapping(mapping)
+    lines = sssom(mapping).splitlines()
+    header = yaml.safe_load("\n".join(line[2:] for line in lines if line.startswith("#")))
+    assert header["mapping_set_version"] == version
+    assert sum(line.startswith("# license:") for line in lines) == 1
 
 
 @pytest.mark.parametrize("tag", ["main", "v4.0", "4..0", "--help", "4.0\n", "\u0664.\u0660"])
