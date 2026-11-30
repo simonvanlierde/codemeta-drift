@@ -1,3 +1,4 @@
+import ast
 import json
 import re
 from collections.abc import Callable
@@ -383,5 +384,17 @@ def test_code_span_fences_past_every_backtick_run(text: str, span: str):
 def test_docs_list_every_finding_code_of_checks():
     section = (ROOT / "docs/checks.md").read_text("utf-8").partition("## Every check")[2].partition("\n## ")[0]
     documented = set(re.findall(r"^\| `([A-Z_]+)` \|", section, re.MULTILINE))
-    source = (ROOT / "src/codemeta_drift/checks.py").read_text("utf-8")
-    assert documented == set(re.findall(r'"([A-Z][A-Z_]{5,})"', source))
+    tree = ast.parse((ROOT / "src/codemeta_drift/checks.py").read_text("utf-8"))
+    # Under `just mutation` the file also holds each mutant's copy (name ends __mutmut_<n>), with altered strings.
+    mutated = {
+        id(node)
+        for fn in ast.walk(tree)
+        if isinstance(fn, ast.FunctionDef) and re.search(r"__mutmut_\d+$", fn.name)
+        for node in ast.walk(fn)
+    }
+    codes = {
+        n.value
+        for n in ast.walk(tree)
+        if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in mutated
+    }
+    assert documented == {c for c in codes if re.fullmatch(r"[A-Z][A-Z_]{5,}", c)}

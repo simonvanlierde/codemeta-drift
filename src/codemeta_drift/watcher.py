@@ -62,7 +62,8 @@ def schema_changes(rows: list[dict[str, Any]], before: dict[str, Any], after: di
             if (reason := resolve(schema, path))
         )
         covered = set()
-        for path in paths:
+        # Sorted so a path outside the grammar always meets the rest in one order.
+        for path in sorted(paths):
             try:
                 [[steps]] = parse(path)
             except ValueError:  # already reported above as broken: not a path

@@ -18,6 +18,7 @@ import pytest
 
 from codemeta_drift import poll as runner
 from codemeta_drift.conformance import SCHEMA_FILES
+from codemeta_drift.export import latest_tag
 from codemeta_drift.poll import API, RELEASED_SCHEMAS, SCHEMA_URLS, fetch_json, poll, publish
 
 
@@ -70,7 +71,12 @@ def test_poll_uses_current_schemas_and_only_latest_codemeta_tag(upstream: str):
     assert len(importer) == 1
     assert all(set(plan) == {"repo", "title", "body"} for plan in plans)
     assert importer[0]["repo"] == "simonvanlierde/codemeta-drift"
-    assert "Zenodo" in importer[0]["body"]
+    sha = "missing" if upstream == "deleted" else "b" * 40
+    assert importer[0]["body"] == (
+        f"`{changed}` changed from blob `{source['files'][changed]}` to `{sha}`. "
+        "Review the Zenodo structural subset before refreshing its source hashes. "
+        "A source change does not automatically change the mapping."
+    )
     assert importer[0]["title"].endswith("missing" if upstream == "deleted" else "b" * 40)
     assert any(plan["title"] == "Update mapping pin to v0.4.0" for plan in plans)
     created = []
@@ -160,7 +166,14 @@ def test_a_malformed_pin_line_becomes_a_draft_and_the_other_lines_still_run():
         "Pinned ok.json is not in codemeta-drift v0.6.0",
         "Malformed MAPPING_SOURCE line in citesync: sha256 ghi",
     ]
-    assert "`sha256 abc local.json`" in plans[0]["body"]
+    assert (
+        plans[0]["body"]
+        == "`sha256 abc local.json` is not `sha256 <hex> <local> <path>`, so its pin was not checked. Fix the line."
+    )
+    assert plans[1]["body"] == (
+        "MAPPING_SOURCE pins `ok.json` from `src/ok.json`, but codemeta-drift v0.6.0 has no such file. "
+        "Pin a release that ships it."
+    )
     assert all(set(plan) == {"repo", "title", "body"} for plan in plans)
     assert {plan["repo"] for plan in plans} == {"simonvanlierde/citesync"}
 
@@ -275,7 +288,7 @@ def test_a_pin_hash_lookup_that_fails_for_another_reason_than_404_propagates():
 
 def test_fetch_json_refuses_plain_http_before_any_request(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(runner, "urlopen", lambda *_a, **_k: pytest.fail("must not open a plain-HTTP URL"))
-    with pytest.raises(ValueError, match="HTTPS"):
+    with pytest.raises(ValueError, match=r"^schema and API sources must use HTTPS$"):
         fetch_json("http://example.org/schema.json")
 
 
@@ -309,12 +322,16 @@ def test_fetch_json_parses_the_response_with_a_timeout(monkeypatch: pytest.Monke
 
 def test_main_writes_the_drafts_and_publishes_only_missing_issues(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     plans = [{"repo": "o/r", "title": title, "body": f"body of {title}"} for title in ("closed", "new")]
-    monkeypatch.setattr(runner, "poll", lambda *_: plans)
-    monkeypatch.setattr(runner.time, "sleep", lambda _: None)
+    polled = []
+    monkeypatch.setattr(runner, "poll", lambda *args: polled.append(args) or plans)
+    sleeps = []
+    monkeypatch.setattr(runner.time, "sleep", sleeps.append)
     calls: list[list[str]] = []
+    options: list[dict[str, object]] = []
 
-    def run(command: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+    def run(command: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
         calls.append(command)
+        options.append(kwargs)
         return subprocess.CompletedProcess(command, 0, stdout='[[{"title": "closed"}]]')
 
     monkeypatch.setattr(runner.subprocess, "run", run)
@@ -323,10 +340,23 @@ def test_main_writes_the_drafts_and_publishes_only_missing_issues(tmp_path: Path
     monkeypatch.setattr("sys.argv", ["poll", "--root", str(root), "--out", str(out), "--publish"])
     runner.main()
     assert json.loads(out.read_text()) == plans
-    assert calls[0] == ["gh", "api", "rate_limit"]
-    created = [call for call in calls if call[:3] == ["gh", "issue", "create"]]
-    assert [call[call.index("--title") + 1] for call in created] == ["new"]
-    assert created[0][created[0].index("--body") + 1] == "body of new"
+    [(mapping, before)] = polled
+    assert mapping == json.loads((root / f"examples/mapping-{latest_tag()}.json").read_text("utf-8"))
+    assert before.keys() == SCHEMA_FILES.keys()
+    assert before["zenodo"] == json.loads((root / "tests/fixtures/schemas/zenodo.json").read_text("utf-8"))
+    # Only the issue list is read back; the rate-limit JSON stays out of the job log, and no call can hang it.
+    assert list(zip(calls, options, strict=True)) == [
+        (["gh", "api", "rate_limit"], {"check": True, "stdout": subprocess.DEVNULL, "timeout": 30}),
+        (
+            ["gh", "api", "--paginate", "--slurp", "repos/o/r/issues?state=all&per_page=100"],
+            {"check": True, "stdout": subprocess.PIPE, "text": True, "timeout": 30},
+        ),
+        (
+            ["gh", "issue", "create", "--repo", "o/r", "--title", "new", "--body", "body of new"],
+            {"check": True, "timeout": 30},
+        ),
+    ]
+    assert sleeps == [1]
 
 
 def test_main_without_publish_never_calls_gh(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
@@ -379,9 +409,18 @@ def test_a_redirect_to_plain_http_is_refused_before_it_is_followed():
     """The plain request must never be sent: a 404 on it would draft a false "missing" issue."""
     handler = runner.HTTPSOnlyRedirects()
     request = Request("https://example.org/x")
-    with pytest.raises(ValueError, match="HTTPS"):
+    with pytest.raises(ValueError, match=r"^schema and API sources must use HTTPS, also after a redirect$"):
         handler.redirect_request(request, io.BytesIO(), 302, "Found", HTTPMessage(), "http://example.org/x")
     assert handler.redirect_request(request, io.BytesIO(), 302, "Found", HTTPMessage(), "https://example.org/y")
+
+
+def test_an_https_redirect_urllib_refuses_keeps_the_response_in_its_error():
+    body, headers = io.BytesIO(b"moved"), HTTPMessage()
+    request = Request("https://example.org/x", method="PUT")
+    with pytest.raises(HTTPError) as caught:
+        runner.HTTPSOnlyRedirects().redirect_request(request, body, 302, "Found", headers, "https://example.org/y")
+    assert (caught.value.code, caught.value.msg, caught.value.hdrs, caught.value.fp) == (302, "Found", headers, body)
+    caught.value.close()
 
 
 def test_a_backtick_in_a_pin_line_keeps_the_code_span_closed():
@@ -427,8 +466,12 @@ def _poll_with_codemeta_tags(tags: list[str]) -> list[dict[str, str]]:
 
 def test_the_newest_codemeta_tag_is_the_highest_number_with_an_optional_v():
     plans = _poll_with_codemeta_tags(["v3.9", "v3.10", "V99.0", "99", "4.0.0.1", "v3.2-rc1"])
-    assert [(p["title"], p["body"]) for p in plans] == [
-        ("Review CodeMeta tag v3.10", "CodeMeta tag `v3.10` has no curated export. Review its terms and crosswalks.")
+    assert plans == [
+        {
+            "repo": "simonvanlierde/codemeta-drift",
+            "title": "Review CodeMeta tag v3.10",
+            "body": "CodeMeta tag `v3.10` has no curated export. Review its terms and crosswalks.",
+        }
     ]
     assert [p["title"] for p in _poll_with_codemeta_tags(["99.0", "v3.10"])] == ["Review CodeMeta tag 99.0"]
     assert _poll_with_codemeta_tags(["not-a-tag"]) == []
