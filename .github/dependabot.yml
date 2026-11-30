@@ -54,3 +54,18 @@ updates:
         dependency-type: development
         update-types: [minor, patch]
         patterns: ["*"]
+
+  - package-ecosystem: uv
+    directory: /docs-site
+    schedule: {interval: weekly}
+    cooldown: {default-days: 7}
+    commit-message: {prefix: chore, include: scope}
+    groups:
+      runtime:
+        dependency-type: production
+        update-types: [minor, patch]
+        patterns: ["*"]
+      dev-tooling:
+        dependency-type: development
+        update-types: [minor, patch]
+        patterns: ["*"]

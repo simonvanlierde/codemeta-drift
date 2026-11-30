@@ -91,6 +91,7 @@ ignore = [
 # The CLI prints its report and runs git with an argument list (no shell); the ref
 # goes after --end-of-options.
 "src/codemeta_drift/cli.py" = ["T201", "S603", "S607"]
+"scripts/**" = ["INP001", "T201"] # command-line scripts print and are no package
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"

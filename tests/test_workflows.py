@@ -29,9 +29,8 @@ ROOT = Path(__file__).resolve().parents[1]
     ],
 )
 def test_copier_update_preserves_unverified_or_changed_remote_commits(tmp_path: Path, case: str, *, pushed: bool):
-    workflow = (ROOT / ".github/workflows/copier-update.yml").read_text("utf-8")
-    section = workflow.split("          # Git uses the credential", 1)[1].split("          # With a .rej", 1)[0]
-    script = "\n".join(line[10:] for line in ("          # Git uses the credential" + section).splitlines())
+    publish = (ROOT / ".github/scripts/publish-copier-update.sh").read_text("utf-8")
+    script = "# Git uses the credential" + publish.split("# Git uses the credential", 1)[1].split("# With a .rej", 1)[0]
     fake = r"""
     gh() {
       if [ "$1" = api ]; then
@@ -100,10 +99,9 @@ JSON
 
 
 def test_copier_update_keeps_older_pull_request_when_workflows_need_app(tmp_path: Path):
-    workflow = (ROOT / ".github/workflows/copier-update.yml").read_text("utf-8")
-    start = '          if [ "$HAS_TOKEN" != true ] && [ "$WORKFLOWS" = true ]; then'
-    section = workflow.split(start, 1)[1].split('          if [ "$HAS_TOKEN" != true ]; then', 1)[0]
-    script = "\n".join(line[10:] for line in (start + section).splitlines())
+    publish = (ROOT / ".github/scripts/publish-copier-update.sh").read_text("utf-8")
+    start = 'if [ "$HAS_TOKEN" != true ] && [ "$WORKFLOWS" = true ]; then'
+    script = start + publish.split(start, 1)[1].split('if [ "$HAS_TOKEN" != true ]; then', 1)[0]
     fake = r"""
     gh() {
       case "$1 $2" in
@@ -118,7 +116,13 @@ def test_copier_update_keeps_older_pull_request_when_workflows_need_app(tmp_path
     result = subprocess.run(
         ["bash", "-euo", "pipefail", "-c", fake + script],
         cwd=tmp_path,
-        env={"PATH": os.defpath, "HAS_TOKEN": "false", "WORKFLOWS": "true", "LATEST": "v1.2.3"},
+        env={
+            "PATH": os.defpath,
+            "HAS_TOKEN": "false",
+            "WORKFLOWS": "true",
+            "LATEST": "v1.2.3",
+            "RUNNER_TEMP": str(tmp_path),
+        },
         capture_output=True,
         text=True,
         check=False,
