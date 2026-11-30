@@ -28,8 +28,10 @@ the source of truth for values.
 - **Headline.** A compact bar and the count of cells that work as written sit beside the intro on wide
   screens and below it on narrower ones. Expand the count to see the breakdown.
 - **Matrix.** Formats are grouped by reviewed crosswalks, reviewed formats with no CodeMeta crosswalk,
-  and unreviewed crosswalks. Within the reviewed groups, citation files come first, then package
-  manifests. Format names and horizontal term headers stay visible inside the scrolling sheet.
+  and unreviewed crosswalks. The reviewed groups use a fixed order that puts citation and repository
+  metadata ahead of package manifests. Unreviewed crosswalks are alphabetical by label.
+  Format names and term headers stay visible inside the scrolling sheet. From 1050 px, term headers
+  angle up to fit more columns. They stay horizontal on smaller screens and when one term is selected.
   Each cell holds its status mark. The last column counts cells that work as written across the whole
   format.
 - **Filters.** Format, term and status narrow the sheet together. Only rows with matching cells remain,

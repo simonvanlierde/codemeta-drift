@@ -416,12 +416,14 @@ table {
   text-align: left;
   padding: 0;
 }
-#matrix thead th {
+#matrix thead {
   position: sticky;
   top: 0;
   z-index: 2;
-  padding: 8px 10px;
   background: var(--tint);
+}
+#matrix thead th {
+  padding: 8px 10px;
   font: 600 0.875rem / 1.2 system-ui, sans-serif;
   vertical-align: bottom;
 }
@@ -433,6 +435,47 @@ table {
 }
 #matrix thead code {
   font-size: 0.875rem;
+}
+@media (min-width: 1050px) {
+  /* A single filtered term has room for a horizontal heading. */
+  .scroll:has(.term:not([hidden]) ~ .term:not([hidden])) {
+    --term-header-height: 8rem;
+    --term-angle: 55deg;
+    scroll-padding-top: calc(var(--term-header-height) + 0.5rem);
+
+    & #matrix th.term {
+      position: relative;
+      height: var(--term-header-height);
+      min-width: 3rem;
+      padding: 0;
+    }
+    & #matrix th.term::before,
+    & #matrix th.term code {
+      position: absolute;
+      transform: rotate(calc(-1 * var(--term-angle)));
+      transform-origin: left bottom;
+    }
+    & #matrix th.term::before {
+      content: "";
+      bottom: 0;
+      left: 0;
+      width: calc(var(--term-header-height) / sin(var(--term-angle)));
+      border-bottom: 1px solid var(--rule);
+    }
+    & #matrix th.term code {
+      z-index: 1;
+      bottom: 0.5rem;
+      left: 0.5rem;
+      width: max-content;
+      max-width: 14ch;
+      text-align: left;
+      text-wrap: balance;
+    }
+    & #matrix th.term.on code {
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+    }
+  }
 }
 #matrix :is(thead, tbody) th:first-child {
   min-width: var(--format-width);
