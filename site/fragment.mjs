@@ -19,8 +19,10 @@ export function releaseLinks(tags, shown, hash) {
 
 export const pageTitle = (title, tag) => `${title} (CodeMeta ${tag})`;
 
-// The SSSOM export's identifiers resolve here: #term/<term>, #field/<format>/<path> and #format/<format>,
-// each percent-encoded as the export writes it. #route and #upstream open their tabs.
+export const cellHref = (format, term) => `#cell/${encodeURIComponent(format)}/${encodeURIComponent(term)}`;
+
+// SSSOM identifiers use term, field and format fragments. Cell links name the exact row and column.
+// #route and #upstream open their tabs.
 // Returns null for a fragment that selects nothing, including a malformed escape.
 export function parseFragment(hash) {
   const [kind, ...rest] = hash.replace(/^#/, "").split("/");
@@ -33,6 +35,7 @@ export function parseFragment(hash) {
   }
   if (kind === "term") return { kind, term: parts[0] };
   if (kind === "format") return { kind, format: parts[0] };
+  if (kind === "cell" && parts.length === 2 && parts.every(Boolean)) return { kind, format: parts[0], term: parts[1] };
   if (kind !== "field") return null;
   return { kind, format: parts[0], path: parts.slice(1).join("/") };
 }
@@ -152,6 +155,44 @@ export function scoreCaption(cells, base) {
 export function cellWords(cell) {
   if (!cell.crosswalk) return "no CodeMeta crosswalk for this format";
   if ((cell.cell ?? "").trim()) return null;
-  if (cell.status === "no term") return "none: CodeMeta has no property for this term";
+  if (cell.status === "no term" || cell.status === "no-term") return "none: CodeMeta has no property for this term";
   return cell.cell === null ? "can't be matched to its property" : "empty";
+}
+
+// Which rows, groups and cells stay active under the matrix's format, term and status filters.
+// groups holds [{ rows: [{ format, statuses }] }], where each status is a string or null for an empty td.
+export function matrixFilter(groups, terms, { format = "", term = "", status = "" }) {
+  const column = terms.indexOf(term);
+  const colSpan = column === -1 ? terms.length + 2 : 3;
+  let matches = 0;
+  let visibleRows = 0;
+  const out = groups.map(({ rows }) => {
+    let groupRows = 0;
+    const nextRows = rows.map((row) => {
+      const formatMatches = !format || row.format === format;
+      let rowMatches = 0;
+      const inert = row.statuses.map((cellStatus, i) => {
+        const hidden = column !== -1 && column !== i;
+        const dim = Boolean(status && cellStatus !== status);
+        if (cellStatus !== null && formatMatches && !hidden && !dim) rowMatches++;
+        return dim;
+      });
+      if (rowMatches) groupRows++;
+      matches += rowMatches;
+      return { hidden: !rowMatches, inert };
+    });
+    visibleRows += groupRows;
+    return { hidden: !groupRows, rows: nextRows };
+  });
+  const summary = matches
+    ? `${visibleRows} ${visibleRows === 1 ? "format" : "formats"} · ${matches.toLocaleString("en")} ${matches === 1 ? "cell" : "cells"}`
+    : "0 cells";
+  return { column, colSpan, groups: out, matches, visibleRows, summary };
+}
+
+export function routeEmpty(from, to, count) {
+  if (count > 0) return "";
+  return from === to
+    ? "Choose two different formats to compare their fields."
+    : "Neither format has a reviewed path for any term. Choose another format or show all terms.";
 }

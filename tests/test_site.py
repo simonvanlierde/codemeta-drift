@@ -28,12 +28,32 @@ def build(out: Path, *args: str) -> subprocess.CompletedProcess[str]:
     )
 
 
-def test_every_status_has_its_filter_and_bar_style():
+def test_every_counted_status_has_its_bar_style():
     css = (ROOT / "site/style.css").read_text("utf-8")
     for name in STATUSES:
         s = name.replace(" ", "-")
-        assert f'data-only="{s}"' in css
         assert name in {"no field", "no term"} or f".bar .s-{s} " in css
+
+
+def test_control_borders_clear_non_text_contrast():
+    """Button and select borders clear WCAG 2.2 SC 1.4.11 (3:1) on both paper and tint in light and dark themes."""
+    css = (ROOT / "site/style.css").read_text("utf-8")
+
+    def lum(color: str) -> float:
+        rgb = [int(color[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+        lin = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
+        return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+    def contrast(a: str, b: str) -> float:
+        hi, lo = sorted((lum(a), lum(b)), reverse=True)
+        return (hi + 0.05) / (lo + 0.05)
+
+    blocks = [b for b in re.findall(r":root[^{]*\{([^}]*)\}", css) if "--control-border" in b]
+    assert len(blocks) == 3
+    for block in blocks:
+        tokens = dict(re.findall(r"(--[a-z-]+):\s*(#[0-9a-fA-F]{6})", block))
+        assert contrast(tokens["--control-border"], tokens["--paper"]) >= 3.0
+        assert contrast(tokens["--control-border"], tokens["--tint"]) >= 3.0
 
 
 def test_og_card_rows_match_the_coverage():
@@ -138,7 +158,7 @@ def test_build_writes_the_page_and_upstream_data(tmp_path: Path, repo: Path):
     ]
 
 
-def test_module_urls_carry_their_content_hash(tmp_path: Path):
+def test_asset_urls_carry_their_content_hash(tmp_path: Path):
     out = tmp_path / "site"
     assert build(out).returncode == 0
 
@@ -147,6 +167,7 @@ def test_module_urls_carry_their_content_hash(tmp_path: Path):
 
     assert f'from "./fragment.mjs?v={stamp("fragment.mjs")}";' in (out / "main.mjs").read_text("utf-8")
     assert f'src="main.mjs?v={stamp("main.mjs")}"' in (out / "index.html").read_text("utf-8")
+    assert f'href="style.css?v={stamp("style.css")}"' in (out / "index.html").read_text("utf-8")
 
 
 def test_build_without_a_clone_has_no_upstream_or_unreviewed(tmp_path: Path):

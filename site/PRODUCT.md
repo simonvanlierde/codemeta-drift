@@ -29,6 +29,6 @@ not a value that converts, and the copy says so.
 
 ## Accessibility
 
-Each cell is a button whose name carries its status. Keyboard focus is visible, targets are
-44 px, the format column stays visible while the matrix scrolls, filtered-out cells leave the tab
+Each cell is a button whose name carries its status. Keyboard focus is visible, cell targets are
+at least 44 px, row and column labels stay visible while the matrix scrolls, filtered-out cells leave the tab
 order, and light, dark and forced colours are covered.

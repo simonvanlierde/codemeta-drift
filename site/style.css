@@ -32,6 +32,7 @@
   --ink: #211f24;
   --faint: #5c5a60;
   --rule: #ddd9d4;
+  --control-border: #85817e;
   --tint: #f2efea;
   --mark: #b3261e;
   --mark-wash: #f6dcd9;
@@ -45,6 +46,7 @@
     --ink: #ebe7e6;
     --faint: #a9a2a4;
     --rule: #3b3639;
+    --control-border: #7c7678;
     --tint: #262324;
     --mark: #ff948b;
     --mark-wash: #4a2220;
@@ -58,6 +60,7 @@
   --ink: #ebe7e6;
   --faint: #a9a2a4;
   --rule: #3b3639;
+  --control-border: #7c7678;
   --tint: #262324;
   --mark: #ff948b;
   --mark-wash: #4a2220;
@@ -72,7 +75,7 @@ body {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
-  font: 1.125rem / 1.55 var(--serif);
+  font: 1.125rem / 1.5 var(--serif);
 }
 code,
 .mono,
@@ -126,18 +129,6 @@ a:hover {
 .skip:focus {
   top: 8px;
 }
-/* The scroll box and the matrix's cell are two tab stops, so a keyboard user can jump past both. */
-.skip-matrix:not(:focus) {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-.skip-matrix:focus {
-  display: inline-block;
-  margin-bottom: 8px;
-}
 .slug {
   display: flex;
   flex-wrap: wrap;
@@ -146,7 +137,7 @@ a:hover {
   gap: 4px 24px;
   font-size: 0.875rem;
   color: var(--faint);
-  padding-block: 20px 9px;
+  padding-block: 8px;
   border-bottom: 1px dashed var(--rule);
 }
 .slug p {
@@ -181,7 +172,7 @@ a:hover {
   min-height: 44px;
   padding: 0 12px;
   margin-right: -1px;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--control-border);
   color: var(--ink);
   text-decoration: none;
 }
@@ -194,47 +185,52 @@ p {
 }
 h1 {
   text-wrap: balance;
-  font-size: clamp(1.9rem, 3.4vw, 2.6rem);
-  line-height: 1.2;
+  font-size: clamp(2.15rem, 4vw, 3.75rem);
+  line-height: 1.04;
   font-weight: 400;
-  letter-spacing: -0.01em;
-  margin: 28px 0 8px;
-  max-width: 28ch;
+  letter-spacing: -0.028em;
+  margin: 0 0 10px;
 }
-/* The intro and the headline figure share the first screen on a wide window; the figure drops below on a narrow one. */
 .hero {
   display: grid;
-  gap: 8px 48px;
-  align-items: end;
+  gap: 16px 48px;
+  align-items: start;
+  margin-block: 26px 20px;
 }
-@media (min-width: 1000px) {
+@media (min-width: 900px) {
   .hero {
-    grid-template-columns: minmax(0, 1fr) 24rem;
+    grid-template-columns: minmax(0, 1fr) 19rem;
   }
 }
 .score {
-  margin: 16px 0 0;
-  padding-top: 10px;
-  border-top: 2px solid var(--ink);
-}
-.score .big {
   margin: 0;
-  font-size: clamp(2.6rem, 5vw, 3.6rem);
-  line-height: 1;
+  padding-top: 6px;
+}
+.score:empty {
+  display: none;
+}
+.score p {
+  margin: 0;
+}
+.score strong {
   font-variant-numeric: tabular-nums;
 }
-.score .big span {
-  font-size: 1.25rem;
+.score details {
   color: var(--faint);
+  font-size: 1rem;
 }
-.score figcaption {
-  font-size: 1.0625rem;
+.score summary {
+  display: list-item;
+  width: fit-content;
+  min-height: 44px;
+  padding-block: 8px;
+  cursor: pointer;
 }
 /* as-is in ink, scope in faint ink, notation as a red outline, corrected and added in the two red washes, as in the matrix cells. */
 .bar {
   display: flex;
-  height: 10px;
-  margin: 12px 0 10px;
+  height: 7px;
+  margin-bottom: 8px;
   gap: 2px;
 }
 .bar span {
@@ -260,7 +256,7 @@ h1 {
 .tabs {
   display: flex;
   flex-wrap: wrap;
-  margin: 28px 0 16px;
+  margin: 0 0 16px;
   border-bottom: 1px solid var(--rule);
 }
 .tabs [role="tab"] {
@@ -302,25 +298,57 @@ select {
   font: inherit;
   color: var(--ink);
   background: transparent;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--control-border);
   border-radius: 0;
   min-height: 44px;
   cursor: pointer;
 }
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  margin-bottom: 12px;
+.matrix-tools {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 16px;
+  padding: 14px 16px;
+  background: var(--tint);
+  border-block: 1px solid var(--rule);
+}
+.matrix-tools label,
+.pickers label:not(.check) {
+  display: grid;
+  gap: 4px;
+  font: 500 0.875rem / 1.3 system-ui, sans-serif;
+}
+.matrix-tools select,
+.pickers select {
+  width: 100%;
+  min-width: 0;
+  padding: 0 10px;
+  background: var(--paper);
+  font: 1rem system-ui, sans-serif;
+  text-overflow: ellipsis;
+}
+#matrix-term {
+  font-family: var(--mono);
+  font-size: 0.875rem;
 }
 .key {
   max-width: 68ch;
-  margin-bottom: 16px;
 }
 .key summary {
+  width: fit-content;
+  min-height: 44px;
   padding-block: 10px;
   cursor: pointer;
+}
+.matrix-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  column-gap: 12px;
+}
+.matrix-meta .key[open] {
+  flex-basis: 100%;
+  padding-bottom: 12px;
 }
 .key p {
   margin: 12px 0 4px;
@@ -335,20 +363,19 @@ select {
 .key dd {
   margin: 0;
 }
-.legend-label {
-  color: var(--faint);
-}
-#filters {
+.matrix-summary {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  color: var(--faint);
+  font: 0.875rem / 1.4 system-ui, sans-serif;
 }
-#filters button {
-  padding: 6px 12px;
-  margin: 0 -1px -1px 0;
+.matrix-summary p {
+  margin: 0;
 }
-#filters button[aria-pressed="true"] {
-  background: var(--tint);
-  box-shadow: inset 0 -2px 0 var(--ink);
+.matrix-summary button {
+  padding: 0 12px;
 }
 .n {
   font-variant-numeric: tabular-nums;
@@ -356,136 +383,156 @@ select {
 }
 .board {
   display: grid;
-  gap: 24px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px 24px;
+  align-items: start;
 }
-@media (min-width: 1360px) {
+@media (min-width: 1050px) {
   .board {
-    grid-template-columns: minmax(0, 1fr) 16rem;
-    align-items: start;
+    grid-template-columns: minmax(0, 1fr) 18rem;
   }
   .detail {
     position: sticky;
-    top: 16px;
+    top: 12px;
   }
 }
 .scroll {
-  /* Clips the absolutely placed visually-hidden tally text, which otherwise widens the page on a phone. */
+  --format-width: 10rem;
   position: relative;
-  overflow-x: auto;
-  /* Room for the sticky format column on the left; on the right, Chrome otherwise stops with a focused cell half out. */
-  scroll-padding: 0 3rem 0 11rem;
+  overflow: auto;
+  max-height: min(60svh, 36rem);
+  scroll-padding: 5rem 1rem 0.5rem var(--format-width);
   border: 1px solid var(--rule);
 }
 table {
   border-collapse: collapse;
   width: 100%;
 }
+#matrix {
+  border-collapse: separate;
+  border-spacing: 0;
+}
 #matrix th,
 #matrix td {
   border-bottom: 1px solid var(--rule);
   text-align: left;
-  vertical-align: top;
   padding: 0;
 }
-#matrix thead th {
-  font-weight: 400;
-  color: var(--faint);
-  padding: 8px 10px;
-  white-space: nowrap;
+#matrix thead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--tint);
 }
-#matrix thead th .kbd {
-  display: block;
-  margin-top: 8px;
-  white-space: normal;
+#matrix thead th {
+  padding: 8px 10px;
+  font: 600 0.875rem / 1.2 system-ui, sans-serif;
+  vertical-align: bottom;
+}
+#matrix thead th.term {
+  min-width: 6.5rem;
+  padding-inline: 6px;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+#matrix thead code {
   font-size: 0.875rem;
 }
-/* A fixed width the scroll padding can match; a long crosswalk name wraps. */
-#matrix tbody th {
-  font-weight: 400;
-  padding: 8px 12px;
-  width: 11rem;
-  min-width: 11rem;
-  vertical-align: middle;
+@media (min-width: 1050px) {
+  /* A single filtered term has room for a horizontal heading. */
+  .scroll:has(.term:not([hidden]) ~ .term:not([hidden])) {
+    --term-header-height: 8rem;
+    --term-angle: 55deg;
+    scroll-padding-top: calc(var(--term-header-height) + 0.5rem);
+
+    & #matrix th.term {
+      position: relative;
+      height: var(--term-header-height);
+      min-width: 3rem;
+      padding: 0;
+    }
+    & #matrix th.term::before,
+    & #matrix th.term code {
+      position: absolute;
+      transform: rotate(calc(-1 * var(--term-angle)));
+      transform-origin: left bottom;
+    }
+    & #matrix th.term::before {
+      content: "";
+      bottom: 0;
+      left: 0;
+      width: calc(var(--term-header-height) / sin(var(--term-angle)));
+      border-bottom: 1px solid var(--rule);
+    }
+    & #matrix th.term code {
+      z-index: 1;
+      bottom: 0.35rem;
+      left: 2.25rem;
+      width: max-content;
+      max-width: 14ch;
+      text-align: left;
+      text-wrap: balance;
+    }
+    & #matrix th.term.on code {
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+    }
+  }
 }
-/* Why a crosswalk is not reviewed, under its name. */
+#matrix :is(thead, tbody) th:first-child {
+  min-width: var(--format-width);
+  width: var(--format-width);
+}
+#matrix tbody th[scope="row"] {
+  font: 400 0.875rem / 1.3 system-ui, sans-serif;
+  height: 45px;
+  padding: 6px 10px;
+  overflow-wrap: anywhere;
+}
 #matrix tbody th .why {
   display: block;
-  font-size: 1rem;
+  margin-top: 2px;
   color: var(--faint);
-}
-/* Term names run up the column, so seventeen columns fit beside the detail panel. */
-#matrix thead th.rot {
-  vertical-align: bottom;
-  text-align: center;
-  padding: 10px 0 8px;
-}
-#matrix th.rot span {
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-  white-space: nowrap;
-}
-#matrix thead th.rot code {
-  font-size: 0.875rem;
-  color: var(--ink);
 }
 #matrix .tally {
+  width: 7rem;
   padding: 8px 12px;
   white-space: nowrap;
-  vertical-align: middle;
-  font-size: 1rem;
-  color: var(--faint);
+  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+#matrix td {
+  position: relative;
 }
 #matrix td + td,
 #matrix th + td {
   border-left: 1px solid var(--rule);
 }
 .cell {
-  position: relative;
+  position: absolute;
+  inset: 0;
   display: grid;
   place-items: center;
   width: 100%;
-  min-width: 2.25rem;
+  min-width: 44px;
+  min-height: 0;
   border: 0;
   padding: 0;
-  font-family: var(--serif);
-  font-size: 1.125rem;
-  /* Room for the term box above a cell that focus scrolls to the top edge. */
-  scroll-margin-top: 2rem;
+  font-size: 1.2rem;
 }
 .cell:hover,
 .cell[aria-current="true"] {
   box-shadow: inset 0 0 0 2px var(--ink);
 }
-/* The header scrolls away by the eighth row, and sticky can't hold it inside a box that scrolls sideways:
-   the pointed-at or focused cell names its term in a box, as the route does, and its header is marked. */
-.cell:focus-visible:not([data-quiet])::after {
-  content: attr(data-term);
-  position: absolute;
-  bottom: calc(100% + 4px);
-  /* Grows left, over the format column, since the scroll padding keeps that side in view. */
-  right: 0;
-  z-index: 3;
-  padding: 0 6px;
-  border: 1px solid var(--ink);
-  background: var(--paper);
-  color: var(--ink);
-  font: 0.875rem / 1.6 var(--mono);
-  white-space: nowrap;
-  pointer-events: none;
+.cell:focus-visible {
+  outline-offset: -4px;
 }
-/* A tap leaves :hover on a touch screen, so only a real pointer's hover shows the box. */
-@media (hover: hover) {
-  .cell:hover:not([data-quiet])::after {
-    content: attr(data-term);
-  }
-}
-#matrix thead th.on {
-  color: var(--ink);
+#matrix :is(thead, tbody) th.on {
   background: var(--tint);
   box-shadow: inset 0 -2px 0 var(--ink);
 }
-/* A notation cell names the right field, so it gets the red pen but no wash; a scope cell is right by CodeMeta and stays ink. */
+/* A notation cell names the right field, so it gets the red pen but no wash. */
 .s-notation,
 .s-corrected,
 .s-added {
@@ -511,67 +558,95 @@ table {
 .s-unmatched {
   color: var(--mark);
 }
-/* tr.group outranks the sticky first-column rule: the label row spans the table and stays put. */
 #matrix tr.group th {
   position: static;
+  background: var(--paper);
   box-shadow: none;
-  padding: 18px 12px 6px;
-  font-size: 1rem;
-  font-style: italic;
+  padding: 6px 10px;
   color: var(--faint);
-  white-space: normal;
+  font: 600 0.875rem / 1.3 system-ui, sans-serif;
 }
-#matrix tbody:first-of-type tr.group th {
-  padding-top: 8px;
-}
-/* The label spans the whole table; capped to the screen so it wraps where the reader can see it. */
-#matrix tr.group > th > span {
-  display: inline-block;
+#matrix tr.group th span {
   position: sticky;
-  left: 12px;
-  max-width: min(44rem, calc(100vw - 4rem));
+  left: 10px;
+  display: inline-block;
+  max-width: min(42rem, calc(100vw - 4rem));
 }
-#matrix tr.group .mark {
-  position: static;
-  font-style: normal;
-  color: var(--ink);
-}
-table[data-only="as-is"] td:has(.cell:not(.s-as-is)),
-table[data-only="scope"] td:has(.cell:not(.s-scope)),
-table[data-only="notation"] td:has(.cell:not(.s-notation)),
-table[data-only="corrected"] td:has(.cell:not(.s-corrected)),
-table[data-only="added"] td:has(.cell:not(.s-added)),
-table[data-only="no-field"] td:has(.cell:not(.s-no-field)),
-table[data-only="no-term"] td:has(.cell:not(.s-no-term)),
-table[data-only="no-term"] td:has(.cell[data-status="no-term"]) {
-  opacity: 0.4;
+#matrix td[inert] {
+  opacity: 0.3;
 }
 .detail {
+  min-width: 0;
+  max-height: min(60svh, 36rem);
+  overflow: auto;
+  overscroll-behavior: contain;
   border-top: 2px solid var(--ink);
-  padding-top: 10px;
+  border-bottom: 1px solid var(--rule);
+  background: var(--paper);
+  padding: 0 12px 12px;
+}
+.detail:not(.is-open) {
+  color: var(--faint);
 }
 .detail-head {
+  position: sticky;
+  top: 0;
   display: flex;
-  align-items: baseline;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
+  background: var(--paper);
+  padding-block: 8px;
+}
+.detail-head h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  overflow-wrap: anywhere;
+}
+.detail-format,
+.detail-status,
+.detail-meta,
+.detail dt {
+  margin: 0;
+  color: var(--faint);
+  font: 0.875rem / 1.4 system-ui, sans-serif;
 }
 .detail-head button {
   flex: none;
-  padding: 0 12px;
-  font-size: 1rem;
+  padding: 0 10px;
+  font-size: 0.9375rem;
+}
+.detail-status {
+  width: fit-content;
+  padding: 3px 8px;
+  border: 1px solid var(--rule);
+  background: var(--tint);
+  color: var(--ink);
 }
 .detail dl {
   margin: 0;
 }
 .detail dt {
-  color: var(--faint);
-  font-size: 1rem;
   margin-top: 12px;
 }
 .detail dd {
   margin: 2px 0 0;
   overflow-wrap: anywhere;
+}
+.detail dd:first-of-type {
+  font-size: 1.25rem;
+}
+.detail-meta {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 8px;
+}
+.detail-meta a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 .pickers {
   display: flex;
@@ -579,9 +654,8 @@ table[data-only="no-term"] td:has(.cell[data-status="no-term"]) {
   gap: 12px 24px;
   margin: 12px 0 16px;
 }
-.pickers select {
-  margin-left: 8px;
-  padding: 0 8px;
+.pickers label:not(.check) {
+  flex: 1 1 13rem;
 }
 .pickers .check {
   display: inline-flex;
@@ -596,16 +670,42 @@ table[data-only="no-term"] td:has(.cell[data-status="no-term"]) {
   margin: 0;
   accent-color: var(--ink);
 }
+#route-empty:empty {
+  margin: 0;
+}
 .route {
   list-style: none;
   padding: 0;
   margin: 0;
 }
+.route-head,
 .route li {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 12rem) minmax(0, 1fr);
   align-items: center;
   padding: 6px 0;
+}
+.route-head {
+  border-block: 1px solid var(--rule);
+  color: var(--faint);
+  font: 600 0.875rem / 1.4 system-ui, sans-serif;
+}
+.route-head span {
+  padding-inline: 12px;
+}
+.route-head span:first-child {
+  text-align: right;
+}
+.route-head span:nth-child(2) {
+  text-align: center;
+}
+.route-format {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .route .hub {
   text-align: center;
@@ -678,39 +778,68 @@ table[data-only="no-term"] td:has(.cell[data-status="no-term"]) {
   font-size: 0.875rem;
   color: var(--faint);
 }
-@media (max-width: 1359px) {
-  /* A chosen cell's detail stays in view at the foot of the screen until it is closed. */
-  html:has(.detail dl) {
-    /* Tabbing scrolls a focused cell clear of the panel, not under it. */
-    scroll-padding-bottom: calc(min(30vh, 14rem) + 24px);
+@media (max-width: 1049px) {
+  :root {
+    --detail-height: min(46svh, 22rem);
   }
-  .detail:has(dl) {
+  .detail:not(.is-open) {
+    display: none;
+  }
+  .board:has(.detail.is-open) .scroll {
+    max-height: min(60svh, calc(100svh - var(--detail-height) - 1rem));
+  }
+  .detail.is-open {
     position: sticky;
     bottom: 0;
-    z-index: 2;
-    max-height: min(30vh, 14rem);
-    overflow: auto;
-    background: var(--paper);
-    padding-bottom: 12px;
+    z-index: 4;
+    max-height: var(--detail-height);
+  }
+  html:has(.detail.is-open):has(#panel-matrix:not([hidden])) {
+    scroll-padding-bottom: var(--detail-height);
   }
 }
 @media (max-width: 560px) {
+  .slug {
+    gap: 0 16px;
+  }
+  #checked {
+    display: none;
+  }
   .tabs [role="tab"] {
     padding-inline: 12px;
   }
-  /* Narrower names leave room for eight term columns on a phone; long names wrap. */
-  #matrix tbody th {
-    width: 7rem;
-    min-width: 7rem;
-    overflow-wrap: anywhere;
-    hyphens: auto;
+  .matrix-tools {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-inline: 10px;
+    gap: 8px 10px;
+  }
+  .matrix-tools label:last-child {
+    grid-column: 1 / -1;
   }
   .scroll {
-    scroll-padding-left: 7rem;
+    --format-width: 8rem;
+  }
+  #matrix thead th.term {
+    min-width: 6.25rem;
+  }
+  .route-head {
+    display: none;
+  }
+  .route-format {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+    display: block;
+    color: var(--faint);
+    font: 0.875rem / 1.4 system-ui, sans-serif;
   }
   .route li {
     grid-template-columns: minmax(0, 1fr);
     gap: 2px;
+    border-bottom: 1px solid var(--rule);
   }
   .stop:first-child,
   .stop:last-child {
@@ -722,9 +851,6 @@ table[data-only="no-term"] td:has(.cell[data-status="no-term"]) {
   }
   .route .hub {
     justify-self: start;
-  }
-  .route li {
-    border-bottom: 1px solid var(--rule);
   }
 }
 @media (forced-colors: active) {
@@ -738,23 +864,26 @@ table[data-only="no-term"] td:has(.cell[data-status="no-term"]) {
   .bar .s-as-is {
     background: CanvasText;
   }
-  /* Forced colours drop box-shadow, which marks the chosen cell and filter otherwise. */
+  /* Forced colours drop box-shadow, which marks the chosen cell, hovered header and active release otherwise. */
   .cell[aria-current="true"],
-  #matrix thead th.on,
-  #filters [aria-pressed="true"],
+  #matrix th.on,
   .tags [aria-current="page"] {
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
+  #matrix th:first-child {
+    border-right: 1px solid CanvasText;
+  }
   /* The ring above would hide the focus ring, so focus moves it outside. */
   .cell[aria-current="true"]:focus-visible,
-  #filters [aria-pressed="true"]:focus-visible,
   .tags [aria-current="page"]:focus-visible {
-    outline-offset: 2px;
+    outline-offset: -4px;
   }
   .s-notation,
   .s-corrected,
-  .s-added {
+  .s-added,
+  .s-prose,
+  .s-unmatched {
     color: Highlight;
   }
   .stop.gap::after,
@@ -762,7 +891,16 @@ table[data-only="no-term"] td:has(.cell[data-status="no-term"]) {
     border-top-color: CanvasText;
   }
 }
-/* The format column stays put while the terms scroll sideways; the scroll padding keeps a focused cell clear of it. */
+@media (forced-colors: active) and (min-width: 1050px) {
+  .scroll:has(.term:not([hidden]) ~ .term:not([hidden])) #matrix th.term.on {
+    outline: 0;
+  }
+  .scroll:has(.term:not([hidden]) ~ .term:not([hidden])) #matrix th.term.on code {
+    color: Highlight;
+    text-decoration: underline;
+  }
+}
+/* The corner sits above both sticky axes. */
 #matrix th:first-child {
   position: sticky;
   left: 0;
@@ -770,7 +908,14 @@ table[data-only="no-term"] td:has(.cell[data-status="no-term"]) {
   background: var(--paper);
   box-shadow: inset -1px 0 0 var(--rule);
 }
+#matrix thead th:first-child {
+  z-index: 3;
+  background: var(--tint);
+}
+[hidden] {
+  display: none !important;
+}
 /* Without the script these controls have nothing behind them; the noscript note links the docs instead. */
-html:not(.js) :is(.skip, .tabs, .legend, .key, .skip-matrix, .board, #after-matrix) {
+html:not(.js) :is(.skip, #load-status) {
   display: none;
 }
