@@ -9,7 +9,7 @@ name: mutation
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths: ["src/**"]
+    paths: ["src/**", "just/mutation_diff.py", "just/local.just", "tests/mutation-baseline.txt"]
   schedule:
     - cron: "17 6 * * 1" # Mondays, 06:17 UTC
   workflow_dispatch:
