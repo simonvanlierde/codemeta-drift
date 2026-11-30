@@ -21,7 +21,8 @@ if [ "$HAS_TOKEN" != true ] && [ "$WORKFLOWS" = true ]; then
   } >"$issue_body"
   # A closed issue counts too, so closing it stops the weekly reminder for this tag.
   # Only the issue this step opened with GITHUB_TOKEN counts, not one anyone titled so.
-  if [ -z "$(gh issue list --state all --author app/github-actions --search "\"$title\" in:title" --json number --jq '.[0].number')" ]; then
+  reminder=$(gh issue list --state all --author app/github-actions --search "\"$title\" in:title" --json number --jq '.[0].number')
+  if [ -z "$reminder" ]; then
     gh issue create --title "$title" --body-file "$issue_body"
   fi
   # The older PR may contain someone's work. Leave it for them to finish or close.
