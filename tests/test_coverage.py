@@ -444,3 +444,11 @@ def test_a_person_cell_for_a_list_the_format_lacks_is_never_a_fix(mapping: dict,
     files[cff] = files[cff].replace("\ngivenName,person.given-names", "\ngivenName,person.first-name", 1)
     found = {(c["format"], c["term"]): c["state"] for c in upstream(files, mapping)}
     assert found["cff-1.2.0", "contributor.givenName"] == "changed"
+
+
+def test_the_why_list_appears_only_when_a_crosswalk_has_a_status(mapping: dict, tag_files: Path):
+    data = unreviewed(read_dir(tag_files), mapping)
+    assert "Why each is not reviewed:" in unreviewed_markdown(data, list(TERMS))
+    for fmt in data["formats"]:
+        fmt["status"] = None
+    assert "Why each is not reviewed:" not in unreviewed_markdown(data, list(TERMS))
