@@ -1,11 +1,11 @@
 # Shared structured-name cases
 
-This is an unchanged copy of CRediT Matrix's `conformance/names/people-v1.json`.
+This is an unchanged copy of CRediT Matrix's `conformance/names/people-v2.json`.
 `SOURCE.json` records the source path, Git blob revision and SHA-256 of these bytes.
 The revision identifies file content, not a release or commit.
 
 To update, review the canonical cases, copy the JSON without reformatting, and record
-`git hash-object people-v1.json` and `sha256sum people-v1.json` in `SOURCE.json`.
+`git hash-object people-v2.json` and `sha256sum people-v2.json` in `SOURCE.json`.
 The tests verify both hashes. Update all three repositories together.
 
 Structured name fields are authoritative. Display names alone do not establish family order.
