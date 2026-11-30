@@ -94,12 +94,12 @@ local poll. A local `--publish` run uses `gh` credentials and must not run besid
 ## Mutation tests
 
 `just mutation` tests modified copies of `checks.py`, `cli.py`, `conformance.py`, `coverage.py`, `export.py`, `hub.py`, `paths.py`, `poll.py` and `watcher.py`.
-It fails when the tests miss a changed behaviour.
+The full run fails on unlisted survivors and lists mutants with no tests as uncovered.
 List a mutation that cannot alter behaviour, with its reason, in [`tests/mutation-baseline.txt`](https://github.com/simonvanlierde/codemeta-drift/blob/main/tests/mutation-baseline.txt).
 The command also fails when tests catch a listed mutation.
 `just mutation-diff` runs only the functions your branch changed since `origin/main`; give it another ref to compare against.
 CI runs `just mutation` weekly, on Mondays ([`mutation.yml`](https://github.com/simonvanlierde/codemeta-drift/blob/main/.github/workflows/mutation.yml)), and a ready pull request that changes `src/` gets the diff run.
-That check is advisory: it shows new survivors and never blocks a merge.
+The advisory check fails on unlisted survivors or mutants with no tests. It never blocks a merge.
 
 ## Update expected findings
 

@@ -4,7 +4,7 @@ name: mutation
 # listed one that no longer survives. The full run is too slow for every pull request, so it runs weekly.
 # Run it from the Actions tab with "Run workflow" after you change the tests.
 # A ready pull request that changes src/ gets the diff run (`just mutation-diff`): only the functions
-# it changed. That check is advisory: it shows new survivors but is not a required check.
+# it changed. It reports unlisted survivors and mutants with no tests. The check is advisory.
 # A failed scheduled run opens one issue (or comments on the open one).
 on:
   pull_request:

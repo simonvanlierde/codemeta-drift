@@ -20,7 +20,7 @@ local-check:
 
 # Fails on a survivor not in tests/mutation-baseline.txt, and on a listed one that no longer
 # survives, so the list stays true. Give mutmut patterns (`just mutation 'codemeta_drift.checks.x_name__mutmut_*'`)
-# to mutate only those; that run skips the check for listed ones.
+# to mutate only those; that run fails on mutants with no tests and skips the check for stale baseline entries.
 
 # Mutation-test the modules in pyproject's [tool.mutmut].
 mutation *names:
@@ -33,20 +33,25 @@ mutation *names:
     # The patterns hold *, so keep the shell from expanding them as file names.
     set -f
     uv run mutmut run {{ names }}
-    survivors=$(uv run mutmut results | sed -n 's/^ *\(.*\): survived$/\1/p' | sort)
+    results=$(uv run mutmut results)
+    survivors=$(sed -n 's/^ *\(.*\): survived$/\1/p' <<<"$results" | sort)
+    uncovered=$(sed -n 's/^ *\(.*\): no tests$/\1/p' <<<"$results" | sort)
     listed=$(grep -v '^#' tests/mutation-baseline.txt | awk '{ print $1 }' | sort)
     new=$(comm -23 <(echo "$survivors" | sed '/^$/d') <(echo "$listed"))
     echo "$(echo "$survivors" | grep -c . || true) survivors; not in tests/mutation-baseline.txt:"
     echo "${new:-none}"
-    gone=
+    echo "mutants with no tests (uncovered):"
+    echo "${uncovered:-none}"
     if [ -z "{{ names }}" ]; then
         gone=$(comm -13 <(echo "$survivors") <(echo "$listed" | sed '/^$/d'))
         echo "listed but no longer surviving (drop them):"
         echo "${gone:-none}"
+        [ -z "$new$gone" ]
+    else
+        [ -z "$new$uncovered" ]
     fi
-    [ -z "$new$gone" ]
 
-# Fast enough to run on each change. Fails on a survivor not in the baseline. Run
+# Fails on an unlisted survivor or a mutant with no tests. Run
 # `just mutation` before a release, since it also finds the listed ones to drop.
 
 # The same check for the functions this branch changed since it split off a git ref (origin/main unless given).
