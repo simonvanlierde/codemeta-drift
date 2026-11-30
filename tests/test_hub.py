@@ -1,6 +1,7 @@
 import csv
 import io
 import json
+import re
 from collections.abc import Callable
 from pathlib import Path
 
@@ -9,7 +10,7 @@ import yaml
 
 from codemeta_drift.cli import main
 from codemeta_drift.export import ALL_TERMS, SCHEMA_VERSION, curated_tags
-from codemeta_drift.hub import PREDICATES, codemeta_id, pair_rows, sssom, validate_mapping
+from codemeta_drift.hub import PREDICATES, codemeta_id, pair_rows, relation, sssom, validate_mapping
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -44,7 +45,8 @@ def test_go_spoke_only_has_repository_correspondence(mapping: dict):
 
 @pytest.mark.parametrize("fmt", ["missing", ""])
 def test_pair_rejects_missing_format(mapping: dict, fmt: str):
-    with pytest.raises(ValueError, match="format"):
+    present = ", ".join(sorted({row["format"] for row in mapping["rows"]} | {"gomod"}))
+    with pytest.raises(ValueError, match=f"^source and target must be present formats: {re.escape(present)}$"):
         pair_rows(mapping, fmt, "cargo")
 
 
@@ -70,12 +72,18 @@ def test_sssom_header_names_the_set_and_its_prefixes(mapping: dict):
     text = sssom(mapping)
     # The metadata block is YAML behind "# ", as SSSOM readers parse it.
     header = yaml.safe_load("\n".join(line[2:] for line in text.splitlines() if line.startswith("#")))
+    formats = len({row["format"] for row in mapping["rows"]}) + 1
     site = "https://w3id.org/codemeta-drift/"
     assert header == {
         "mapping_set_id": f"{site}spokes-{mapping['codemeta_tag']}.sssom.tsv",
         "mapping_set_version": mapping["generator"]["version"],
         "mapping_set_title": f"codemeta-drift crosswalk hub spokes for CodeMeta {mapping['codemeta_tag']}",
-        "mapping_set_description": header["mapping_set_description"],
+        # Counted from the rows, with Go's spoke, so a new format can't leave the number stale. The sentence
+        # carries the attribution Apache-2.0 asks for.
+        "mapping_set_description": f"Field correspondences from {formats} metadata formats to CodeMeta's terms"
+        " (codemeta-drift's hub terms where CodeMeta has none), from the reviewed mapping export, which starts from"
+        " CodeMeta's crosswalks (Apache-2.0, the CodeMeta contributors). The paths correspond; their values may need"
+        " conversion.",
         "mapping_provider": "https://github.com/simonvanlierde/codemeta-drift/",
         "creator_id": ["orcid:0009-0006-6953-909X"],
         "see_also": ["https://github.com/simonvanlierde/codemeta-drift/blob/main/docs/crosswalk-hub.md"],
@@ -91,10 +99,6 @@ def test_sssom_header_names_the_set_and_its_prefixes(mapping: dict):
             **CONTEXT_PREFIXES[mapping["codemeta_tag"]],
         },
     }
-    assert "may need conversion" in header["mapping_set_description"]
-    # Counted from the rows, with Go's spoke, so a new format can't leave the number stale.
-    formats = len({row["format"] for row in mapping["rows"]}) + 1
-    assert f"from {formats} metadata formats" in header["mapping_set_description"]
 
 
 def test_sssom_header_keeps_a_one_dot_zero_version_a_string(mapping: dict):
@@ -353,6 +357,7 @@ def test_sssom_exact_match_lapses_when_the_checked_path_changes(mapping: dict):
     row = next(r for r in mapping["rows"] if (r["format"], r["term"]) == ("datacite", "version"))
     row["path"] = "versions[].version"
     assert _rows(mapping, "datacite")["version"]["predicate_id"] == "skos:relatedMatch"
+    assert relation(row) == ""
 
 
 def test_sssom_prefixes_have_distinct_uri_namespaces(mapping: dict):
@@ -438,7 +443,7 @@ def test_a_row_from_an_older_or_the_current_minor_is_not_called_newer(mapping: d
 
 @pytest.mark.parametrize("data", [[], {"schema_version": 1.0}])
 def test_mapping_must_be_an_object_with_a_version_string(data: object):
-    with pytest.raises(ValueError, match="schema_version string"):
+    with pytest.raises(ValueError, match=r"^mapping must have a schema_version string$"):
         validate_mapping(data)
 
 
@@ -539,7 +544,7 @@ def test_sssom_header_keeps_any_version_string_intact(mapping: dict, version: st
 @pytest.mark.parametrize("tag", ["main", "v4.0", "4..0", "--help", "4.0\n", "\u0664.\u0660"])
 def test_mapping_rejects_non_numeric_tags(mapping: dict, tag: str):
     mapping["codemeta_tag"] = tag
-    with pytest.raises(ValueError, match="codemeta_tag"):
+    with pytest.raises(ValueError, match=r"^mapping codemeta_tag must be a numeric version$"):
         validate_mapping(mapping)
 
 
@@ -576,6 +581,12 @@ DAMAGE = {
 def test_each_single_flaw_in_a_mapping_is_rejected(mapping: dict, damage: Callable[[dict], object]):
     damage(mapping)
     with pytest.raises(ValueError, match="mapping"):
+        validate_mapping(mapping)
+
+
+def test_a_mapping_without_its_tag_says_which_keys_it_needs(mapping: dict):
+    del mapping["codemeta_tag"]
+    with pytest.raises(ValueError, match=r"^mapping needs codemeta_tag, generator name/version and rows$"):
         validate_mapping(mapping)
 
 

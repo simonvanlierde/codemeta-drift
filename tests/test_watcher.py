@@ -131,6 +131,23 @@ def test_malformed_schemas_are_errors(bad: object):
         schema_changes([], {"pep621": {}}, {"pep621": bad})
 
 
+def test_schema_properties_that_are_not_an_object_are_named_in_the_error():
+    with pytest.raises(ValueError, match=r"^schema properties must be an object$"):
+        schema_paths({"properties": []})
+
+
+def test_a_new_nested_field_is_covered_by_its_row_and_a_bad_row_hides_no_other():
+    """The row's object steps join with a dot, not "[]"; a path outside the grammar skips only itself."""
+    after = {"pep621": {"properties": {"project": {"properties": {"name": {}, "version": {}}}}}}
+    rows = [
+        {"format": "pep621", "term": "name", "path": "project name"},
+        {"format": "pep621", "term": "version", "path": "project.version"},
+    ]
+    assert [c["path"] for c in schema_changes(rows, {"pep621": {}}, after) if c["kind"] == "unmapped"] == [
+        "project.name"
+    ]
+
+
 def test_schema_paths_follow_refs_into_array_nodes():
     schema = {
         "allOf": [{"properties": {"hidden": {"type": "string"}}}],
@@ -168,7 +185,7 @@ def test_a_backtick_in_a_schema_path_keeps_the_code_span_closed():
 
 @pytest.mark.parametrize("source", ["tag \n", "tag\n", "tag v1\ntag v2\n", "", "commit x\n"])
 def test_pin_tag_needs_exactly_one_tag_line_with_a_value(source: str):
-    with pytest.raises(ValueError, match="MAPPING_SOURCE must contain exactly one tag line"):
+    with pytest.raises(ValueError, match=r"^MAPPING_SOURCE must contain exactly one tag line$"):
         pin_tag(source)
 
 
@@ -189,6 +206,19 @@ def test_issue_plans_have_a_stable_title_and_exact_bodies():
         "body": "The mapping pin is v0.3.0; the latest stable mapping release is v0.4.0.\n"
         "Review the export and update MAPPING_SOURCE with its matching files and hashes.",
     }
+
+
+def test_a_schema_issue_lists_one_change_per_line():
+    changes = [
+        {"format": "npm", "kind": "broken", "path": "a", "detail": "no 'a'"},
+        {"format": "npm", "kind": "unmapped", "path": "b", "detail": "new field has no mapping row"},
+    ]
+    [plan] = issue_plans(changes, "v1.0.0", "v1.0.0", set())
+    assert plan["body"] == (
+        "These schema fields need review:\n\n"
+        "- npm: broken `a` (no 'a')\n"
+        "- npm: unmapped `b` (new field has no mapping row)"
+    )
 
 
 def test_different_changes_get_different_titles():
@@ -233,7 +263,7 @@ def test_a_new_tool_array_item_field_needs_no_row():
 
 
 def test_unequal_format_sets_are_refused():
-    with pytest.raises(ValueError, match="same format schemas"):
+    with pytest.raises(ValueError, match=r"^before and after must contain the same format schemas$"):
         schema_changes([], {"pep621": {}}, {"cargo": {}})
 
 

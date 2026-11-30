@@ -151,7 +151,10 @@ only_mutate = [
   "src/codemeta_drift/conformance.py",
   "src/codemeta_drift/coverage.py",
   "src/codemeta_drift/export.py",
+  "src/codemeta_drift/hub.py",
   "src/codemeta_drift/paths.py",
+  "src/codemeta_drift/poll.py",
+  "src/codemeta_drift/watcher.py",
 ]
 do_not_mutate_patterns = ['help=', 'description=', 'command_parser\(', '--help for ', '"utf-8"']
 pytest_add_cli_args_test_selection = ["tests"]
