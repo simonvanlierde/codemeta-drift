@@ -97,7 +97,9 @@ local poll. A local `--publish` run uses `gh` credentials and must not run besid
 It fails when the tests miss a changed behaviour.
 List a mutation that cannot alter behaviour, with its reason, in [`tests/mutation-baseline.txt`](https://github.com/simonvanlierde/codemeta-drift/blob/main/tests/mutation-baseline.txt).
 The command also fails when tests catch a listed mutation.
-CI does not run this command.
+`just mutation-diff` runs only the functions your branch changed since `origin/main`; give it another ref to compare against.
+CI runs `just mutation` weekly, on Mondays ([`mutation.yml`](https://github.com/simonvanlierde/codemeta-drift/blob/main/.github/workflows/mutation.yml)), and a ready pull request that changes `src/` gets the diff run.
+That check is advisory: it shows new survivors and never blocks a merge.
 
 ## Update expected findings
 
