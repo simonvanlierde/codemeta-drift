@@ -529,6 +529,7 @@ def test_sssom_keeps_a_comment_with_line_breaks_on_one_line(mapping: dict):
     body = lines[next(i for i, line in enumerate(lines) if not line.startswith("#")) :]
     assert not any(line.startswith("#") for line in body)
     assert len(lines) == before
+    assert "; x # mapping_set_id: https://example.org/ y" in "\n".join(body)
 
 
 @pytest.mark.parametrize("version", ["1.0'", "0.10.0\n# license: x", "0.9.0 (hand)", "1.0\u2028x", "1.0\x85x"])
