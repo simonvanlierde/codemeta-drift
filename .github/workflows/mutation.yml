@@ -1,0 +1,85 @@
+name: mutation
+
+# `just mutation` fails on a surviving mutant that tests/mutation-baseline.txt doesn't list, and on a
+# listed one that no longer survives. The full run is too slow for every pull request, so it runs weekly.
+# Run it from the Actions tab with "Run workflow" after you change the tests.
+# A ready pull request that changes src/ gets the diff run (`just mutation-diff`): only the functions
+# it changed. It reports unlisted survivors and mutants with no tests. The check is advisory.
+# A failed scheduled run opens one issue (or comments on the open one).
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: ["src/**"]
+  schedule:
+    - cron: "17 6 * * 1" # Mondays, 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  # A newer push to the same pull request cancels its diff run; a full run is never cancelled.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # As in python.yml: uv checks every package against OSV's malware advisories before its code runs.
+  UV_MALWARE_CHECK: "1"
+  UV_PREVIEW_FEATURES: malware-check
+
+jobs:
+  mutmut-diff:
+    name: "mutation: diff"
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The diff recipe needs the merge base with the target branch.
+          fetch-depth: 0
+      - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        with:
+          tool: just@1.59.0
+          fallback: none
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          save-cache: false
+          version: "0.13.6"
+          python-version: "3.14"
+      - run: uv sync --locked
+      - run: just mutation-diff "origin/$BASE_REF"
+        env:
+          BASE_REF: ${{ github.base_ref }}
+
+  mutmut:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        with:
+          tool: just@1.59.0
+          fallback: none
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.6"
+          python-version: "3.14"
+      - run: uv sync --locked
+      - run: just mutation
+
+  notify:
+    # Weekly only. Opens one issue, or comments on the open one, when the full run fails.
+    name: "mutation: report failure"
+    needs: [mutmut]
+    # A job that runs past timeout-minutes ends cancelled, not failed.
+    if: always() && github.event_name == 'schedule' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))
+    permissions:
+      issues: write # opens or comments on the failure issue
+    uses: $/.github/workflows/report-failure.yml
+    with:
+      title: Weekly mutation run failed

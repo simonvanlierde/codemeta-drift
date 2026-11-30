@@ -18,25 +18,50 @@ watch-env:
 local-check:
     @node --test site/*.test.mjs
 
-# Mutation-test the modules in pyproject's [tool.mutmut]. Fails on a survivor not in
-# tests/mutation-baseline.txt, and on a listed one that no longer survives, so the list stays true.
-mutation:
+# Fails on a survivor not in tests/mutation-baseline.txt, and on a listed one that no longer
+# survives, so the list stays true. Give mutmut patterns (`just mutation 'codemeta_drift.checks.x_name__mutmut_*'`)
+# to mutate only those; that run fails on mutants with no tests and skips the check for stale baseline entries.
+
+# Mutation-test the modules in pyproject's [tool.mutmut].
+mutation *names:
     #!/usr/bin/env bash
     set -euo pipefail
     # sort and comm must agree on the ǁ in class-method mutant names, so use byte order.
     export LC_ALL=C
     # mutmut reuses results from mutants/ even after the tests change, so start clean.
     rm -rf mutants
-    uv run mutmut run
-    survivors=$(uv run mutmut results | sed -n 's/^ *\(.*\): survived$/\1/p' | sort)
+    # The patterns hold *, so keep the shell from expanding them as file names.
+    set -f
+    uv run mutmut run {{ names }}
+    results=$(uv run mutmut results)
+    survivors=$(sed -n 's/^ *\(.*\): survived$/\1/p' <<<"$results" | sort)
+    uncovered=$(sed -n 's/^ *\(.*\): no tests$/\1/p' <<<"$results" | sort)
     listed=$(grep -v '^#' tests/mutation-baseline.txt | awk '{ print $1 }' | sort)
     new=$(comm -23 <(echo "$survivors" | sed '/^$/d') <(echo "$listed"))
-    gone=$(comm -13 <(echo "$survivors") <(echo "$listed" | sed '/^$/d'))
     echo "$(echo "$survivors" | grep -c . || true) survivors; not in tests/mutation-baseline.txt:"
     echo "${new:-none}"
-    echo "listed but no longer surviving (drop them):"
-    echo "${gone:-none}"
-    [ -z "$new$gone" ]
+    echo "mutants with no tests (uncovered):"
+    echo "${uncovered:-none}"
+    if [ -z "{{ names }}" ]; then
+        gone=$(comm -13 <(echo "$survivors") <(echo "$listed" | sed '/^$/d'))
+        echo "listed but no longer surviving (drop them):"
+        echo "${gone:-none}"
+        [ -z "$new$gone" ]
+    else
+        [ -z "$new$uncovered" ]
+    fi
+
+# Fails on an unlisted survivor or a mutant with no tests. Run
+# `just mutation` before a release, since it also finds the listed ones to drop.
+
+# The same check for the functions this branch changed since it split off a git ref (origin/main unless given).
+mutation-diff base='origin/main':
+    #!/usr/bin/env bash
+    set -euo pipefail
+    patterns=$(uv run python {{ justfile_directory() }}/just/mutation_diff.py "$(git merge-base {{ base }} HEAD)")
+    if [ -z "$patterns" ]; then echo "no changed function in a mutated module"; exit 0; fi
+    set -f
+    {{ just_executable() }} --justfile {{ justfile() }} mutation $patterns
 
 # Write each tag's SSSOM export to a temp file and validate it with the pinned reference tool (needs network for uvx).
 sssom-validate:
