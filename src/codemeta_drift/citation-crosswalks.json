@@ -501,25 +501,25 @@
       "format": "codemeta",
       "term": "author.name",
       "path": "author[].name",
-      "reason": "codemeta.json's own property"
+      "reason": "codemeta.json's own property; a CodeMeta 4.0 Role entry in author has no name, so hub pair can shift the names that follow it"
     },
     {
       "format": "codemeta",
       "term": "contributor.name",
       "path": "contributor[].name",
-      "reason": "codemeta.json's own property"
+      "reason": "codemeta.json's own property; a CodeMeta 4.0 Role entry in contributor has no name, so hub pair can shift the names that follow it"
     },
     {
       "format": "codemeta",
       "term": "author.resourceType",
       "path": "author[].@type",
-      "reason": "a CodeMeta author states Person or Organization in @type"
+      "reason": "a CodeMeta author states Person or Organization in @type; a CodeMeta 4.0 Role entry adds Role, so hub pair can shift the types that follow it"
     },
     {
       "format": "codemeta",
       "term": "contributor.resourceType",
       "path": "contributor[].@type",
-      "reason": "a CodeMeta contributor states Person or Organization in @type"
+      "reason": "a CodeMeta contributor states Person or Organization in @type; a CodeMeta 4.0 Role entry adds Role, so hub pair can shift the types that follow it"
     },
     {
       "format": "codemeta",

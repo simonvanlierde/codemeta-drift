@@ -212,7 +212,13 @@ def test_pair_joins_citation_rows(mapping: dict):
     to_codemeta = {row["term"]: row["target"] for row in pair_rows(mapping, "crossref", "codemeta")}
     assert (to_codemeta["url"], to_codemeta["author.name"]) == ("url", "author[].name")
     datacite = {row["term"]: row["target"] for row in pair_rows(mapping, "datacite", "codemeta")}
-    assert datacite["author.resourceType"] == "author[].@type"
+    assert datacite["contributor.name"] == "contributor[].name"
+    assert (datacite["author.resourceType"], datacite["contributor.resourceType"]) == (
+        "author[].@type",
+        "contributor[].@type",
+    )
+    cff = {row["term"]: row["target"] for row in pair_rows(mapping, "cff-1.2.0", "codemeta")}
+    assert cff["preferredCitation"] == "referencePublication"
 
 
 def _predicates(rows: dict[str, dict[str, str]]) -> dict[str, set[str]]:
@@ -511,16 +517,23 @@ def test_mapping_rejects_a_format_before_its_first_tag(mapping: dict, fmt: str):
         validate_mapping(mapping)
 
 
-def test_sssom_of_a_mapping_with_a_newline_in_its_version_exits_3(
-    mapping: dict, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-):
-    mapping["generator"]["version"] = "0.10.0\n# license: x"
-    path = tmp_path / "mapping.json"
-    path.write_text(json.dumps(mapping), "utf-8")
-    assert main(["hub", "sssom", str(path)]) == 3
-    captured = capsys.readouterr()
-    assert captured.out == ""
-    assert "generator.version must be a version string" in captured.err
+def test_sssom_keeps_a_comment_with_line_breaks_on_one_line(mapping: dict):
+    before = len(sssom(mapping).splitlines())
+    mapping["rows"][0]["comment"] = "x\r\n# mapping_set_id: https://example.org/\u2028y"
+    lines = sssom(mapping).splitlines()
+    body = lines[next(i for i, line in enumerate(lines) if not line.startswith("#")) :]
+    assert not any(line.startswith("#") for line in body)
+    assert len(lines) == before
+
+
+@pytest.mark.parametrize("version", ["1.0'", "0.10.0\n# license: x", "0.9.0 (hand)", "1.0\u2028x", "1.0\x85x"])
+def test_sssom_header_keeps_any_version_string_intact(mapping: dict, version: str):
+    mapping["generator"]["version"] = version
+    validate_mapping(mapping)
+    lines = sssom(mapping).splitlines()
+    header = yaml.safe_load("\n".join(line[2:] for line in lines if line.startswith("#")))
+    assert header["mapping_set_version"] == version
+    assert sum(line.startswith("# license:") for line in lines) == 1
 
 
 @pytest.mark.parametrize("tag", ["main", "v4.0", "4..0", "--help", "4.0\n", "\u0664.\u0660"])
@@ -544,7 +557,6 @@ DAMAGE = {
     "no-generator": lambda d: d.update(generator=None),
     "empty-generator-name": lambda d: d["generator"].update(name=""),
     "generator-version-not-string": lambda d: d["generator"].update(version=1),
-    "generator-version-newline": lambda d: d["generator"].update(version="1.0'\nlicense: x"),
     "rows-not-list": lambda d: d.update(rows={}),
     "row-not-object": lambda d: d["rows"].insert(0, "row"),
     "row-missing-term": lambda d: d["rows"][0].pop("term"),

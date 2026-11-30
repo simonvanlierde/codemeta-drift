@@ -67,6 +67,3 @@ jobs:
       - run: uv run ruff format --check
       - run: uv run ty check
       - run: uv run pytest
-      - name: collect the release mapping exports
-        if: matrix.python == '3.14'
-        run: bash .github/scripts/collect-mapping-exports.sh "$RUNNER_TEMP/export"

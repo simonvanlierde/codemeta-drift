@@ -28,8 +28,6 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `hub coverage --json` and the page's `data.json` list the reviewed citation terms in `terms` after the base
   terms, and a citation cell's `crosswalk` is null where CodeMeta has no property for it. `no field` now means
   the review found no usable path. Read `terms` and `statuses` instead of assuming 19 columns.
-- A mapping's `generator.version` must be a version string (letters, digits and `.+!_-`). The hub refuses
-  any other with exit 3, as it would otherwise reach the SSSOM header unescaped.
 
 ### Added
 
@@ -63,6 +61,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   exports a citation term, so it can't go.
 - On CodeMeta's main branch, where the property table lists `name` three times, a crosswalk's `name` rows
   still join the software's and a person's name when their neighbouring rows match one table row each.
+  The same rule now also joins `maintainer` and `funding` at 4.0 and a person's `email` on main, so their
+  cells can change from `unreviewed` in coverage and `hub crosswalk`.
 
 ## [0.9.0] - 2026-11-26
 

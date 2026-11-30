@@ -43,3 +43,11 @@ test("the unreviewed group draws only its base terms and pads to the tally colum
   assert.match(source, /colspan: String\(terms\.length \+ pad \+ 2\)/);
   assert.match(source, /if \(pad\) row\.append\(el\("td", \{ colspan: String\(pad\) \}\)\);\n\s*row\.append\(el\("td", \{ class: "tally" \}/);
 });
+
+test("the headline and row tallies count only the base terms", () => {
+  // needed() and usableTally() are tested in fragment.test.mjs; this pins what main.mjs passes them.
+  assert.equal(source.match(/new Set\(data\.base_terms\)/g)?.length, 2);
+  assert.match(source, /needed\(data\.cells, base\)/);
+  assert.match(source, /usableTally\(cells, counted\)/);
+  assert.doesNotMatch(source, /new Set\(data\.terms\)/);
+});

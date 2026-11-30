@@ -1,5 +1,6 @@
 import hashlib
 import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -155,6 +156,14 @@ def test_the_pypi_check_retries_and_times_out():
     workflow = (ROOT / ".github/workflows/python-release.yml").read_text("utf-8")
     [line] = [line for line in workflow.splitlines() if "https://pypi.org/pypi/" in line]
     assert "--retry 3 --retry-all-errors --max-time 30" in line
+
+
+def test_each_attestation_verify_retries_and_then_fails():
+    workflow = (ROOT / ".github/workflows/python-release.yml").read_text("utf-8")
+    loops = re.findall(r"for attempt in 1 2 3; do\n(.*?)\n\s*done", workflow, re.DOTALL)
+    verifies = [loop for loop in loops if "gh attestation verify" in loop]
+    assert len(verifies) == len(re.findall(r"^\s*gh attestation verify", workflow, re.MULTILINE)) == 2
+    assert all(loop.rstrip().endswith("|| exit 1") for loop in verifies)
 
 
 def test_the_release_exports_are_the_examples_with_their_checksums(tmp_path: Path):

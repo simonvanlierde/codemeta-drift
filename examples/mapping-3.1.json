@@ -363,28 +363,28 @@
       "format": "codemeta",
       "term": "author.name",
       "path": "author[].name",
-      "source": "curated:codemeta.json's own property",
+      "source": "curated:codemeta.json's own property; a CodeMeta 4.0 Role entry in author has no name, so hub pair can shift the names that follow it",
       "crosswalk_cell": null
     },
     {
       "format": "codemeta",
       "term": "author.resourceType",
       "path": "author[].@type",
-      "source": "curated:a CodeMeta author states Person or Organization in @type",
+      "source": "curated:a CodeMeta author states Person or Organization in @type; a CodeMeta 4.0 Role entry adds Role, so hub pair can shift the types that follow it",
       "crosswalk_cell": null
     },
     {
       "format": "codemeta",
       "term": "contributor.name",
       "path": "contributor[].name",
-      "source": "curated:codemeta.json's own property",
+      "source": "curated:codemeta.json's own property; a CodeMeta 4.0 Role entry in contributor has no name, so hub pair can shift the names that follow it",
       "crosswalk_cell": null
     },
     {
       "format": "codemeta",
       "term": "contributor.resourceType",
       "path": "contributor[].@type",
-      "source": "curated:a CodeMeta contributor states Person or Organization in @type",
+      "source": "curated:a CodeMeta contributor states Person or Organization in @type; a CodeMeta 4.0 Role entry adds Role, so hub pair can shift the types that follow it",
       "crosswalk_cell": null
     },
     {
