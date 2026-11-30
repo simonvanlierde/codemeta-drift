@@ -10,7 +10,7 @@ import yaml
 
 from codemeta_drift.cli import main
 from codemeta_drift.export import ALL_TERMS, SCHEMA_VERSION, curated_tags
-from codemeta_drift.hub import PREDICATES, codemeta_id, pair_rows, relation, sssom, validate_mapping
+from codemeta_drift.hub import PREDICATES, _yaml_quoted, codemeta_id, pair_rows, relation, sssom, validate_mapping
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -522,6 +522,11 @@ def test_mapping_rejects_a_format_before_its_first_tag(mapping: dict, fmt: str):
         validate_mapping(mapping)
 
 
+def test_sssom_header_writes_printable_ascii_as_is():
+    # Readers see the version as written; only a quote, a backslash and non-ASCII are escaped.
+    assert _yaml_quoted(' 0.10.0+Xa~"\\é') == '" 0.10.0+Xa~\\U00000022\\U0000005c\\U000000e9"'
+
+
 def test_sssom_keeps_a_comment_with_line_breaks_on_one_line(mapping: dict):
     before = len(sssom(mapping).splitlines())
     mapping["rows"][0]["comment"] = "x\r\n# mapping_set_id: https://example.org/\u2028y"
@@ -532,7 +537,10 @@ def test_sssom_keeps_a_comment_with_line_breaks_on_one_line(mapping: dict):
     assert "; x # mapping_set_id: https://example.org/ y" in "\n".join(body)
 
 
-@pytest.mark.parametrize("version", ["1.0'", "0.10.0\n# license: x", "0.9.0 (hand)", "1.0\u2028x", "1.0\x85x"])
+@pytest.mark.parametrize(
+    "version",
+    ["1.0'", "0.10.0\n# license: x", "0.9.0 (hand)", "1.0\u2028x", "1.0\x85x", "1.0-\U0001f600", "1.0\x7f", 'a"b\\c'],
+)
 def test_sssom_header_keeps_any_version_string_intact(mapping: dict, version: str):
     mapping["generator"]["version"] = version
     validate_mapping(mapping)
