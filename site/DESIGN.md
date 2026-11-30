@@ -11,49 +11,42 @@ the source of truth for values.
   nothing else: it never marks a cell, a state or a filter. The tabs, filters and releases stay ink.
 - **Contrast.** Every text pair clears AA: ink 15.5:1, faint 6.5:1, red 6.2:1 on paper and 5.0:1 on its strong
   wash, navy 8.3:1 (dark mode: red 8.3:1 and 6.4:1, light navy 8.9:1).
-- **Marks and words, not colour alone.** ✓ as-is, ⊂ scope, ≈ notation, ✎ corrected, + added, – no field. The legend doubles as
-  the filter, with counts.
+- **Marks and words, not colour alone.** ✓ as-is, ⊂ scope, ≈ notation, ✎ corrected, + added, – no field. The status picker and the matrix key use the same marks.
 - **Type.** Newsreader for prose and JetBrains Mono for every path, term and check code, both OFL and self-hosted as
   latin woff2 in `fonts/` (Newsreader 400 and italic; JetBrains Mono 400 and 700), with the licence texts beside them. The CSP
-  allows only the page's own files, so no font host. Fallbacks are the system serif and mono stacks. Body text is 18px
-  Newsreader, which reads small for its size; nothing on the page is under 14px, and only mono labels go that low.
+  allows only the page's own files, so no font host. Fallbacks are the system serif and mono stacks. Body text is 18px Newsreader.
+  Filter labels, row names and counts use the system sans serif.
 - **Flat.** Hairlines and one dashed rule under the slug. No shadows, rounded corners or boxes beyond the
   table's own border. The selected cell gets a 2px ink inset.
-- **Releases.** Beside the slug's title sits one link per CodeMeta release with a reviewed export, styled like the
-  filters, the shown one tinted with an ink bar. The newest is the bare page; an older one is `?tag=<tag>`, and a
+- **Releases.** Beside the site name sits one link per CodeMeta release with a reviewed export. An ink bar marks the selected release. The newest is the bare page; an older one is `?tag=<tag>`, and a
   link keeps the open view's fragment. Upstream is shown with the newest release only.
 - **Docs.** The slug's right side and the colophon link the documentation at `docs/`; the docs'
   logo links back here.
 - **Tabs.** Three views under the headline: Matrix (the default), Follow a field, and Upstream (CodeMeta's main branch)
   with the count of listed causes. One hairline row; the chosen tab is tinted with a 2px ink bar at its
   foot, like the chosen filter. `#route` and `#upstream` open their views; the SSSOM fragments open Matrix.
-- **Headline.** Beside the intro from 1000px: the count of crosswalk cells usable as written, a bar of
-  as-is (ink), scope (faint ink), notation (red outline), corrected (red) and added (red wash), and one caption that counts each. It stacks below on smaller screens.
-- **Matrix.** Formats down in groups: reviewed crosswalks, then the formats with no CodeMeta crosswalk,
-  then the crosswalks nobody reviewed. Within a group, citation files come first, then package manifests; terms across, their names
-  running up the column. A cell holds only its mark; its path is in the detail panel. The last column
-  counts the format's usable cells. The detail panel sits beside the table from 1360px, below it on
-  smaller screens.
-- **Key and sources.** Under the filters, a closed "What the rows, columns and marks mean" says what a
-  row and a column are, how `identifier` and `swhid` differ from CodeMeta's own terms, when the filter
-  counts take in formats the headline leaves out, and every mark in words. The detail panel
-  names the CodeMeta property behind a term and links the cell's line in CodeMeta's crosswalk file at
-  the tag; URLs in a reason are links. The colophon names the export's schema version and links
-  the export file the page was built from.
-- **Not reviewed.** The other crosswalks follow the reviewed rows under an italic group label that
-  carries their legend: • path, ¶ prose, ○ empty, ? unmatched. No wash: a mark says only the cell's
-  shape, so prose and unmatched are red text and the rest faint. Their last column counts path cells.
-  Under each name, in faint text, is why it is not reviewed (superseded, registry, niche); the detail panel gives the reason.
-  A "Skip past the matrix" link shows on focus.
-- **Keyboard.** The matrix is one tab stop, the cell last focused. Arrows move by row and column past
-  empty and filtered-out cells, Home and End go to the row's ends, Ctrl+Home and Ctrl+End to the first
-  and last cell, Enter or Space chooses. The header scrolls away and can't stick inside the sideways
-  scroll, so the focused or pointed-at cell names its term in a box above it and its header is tinted.
-  Escape hides the term box until focus moves. The matrix's empty corner says which keys move, and
-  the scroll region's label says it to screen readers.
-- **Route.** Three columns: the source path, the CodeMeta term in a box, the target path, joined by short
-  rules. A missing end is italic red with a dashed rule. On a phone the three stack. A checkbox, on by
-  default, hides the terms neither format has a path for.
+- **Headline.** A compact bar and the count of cells that work as written sit beside the intro on wide
+  screens and below it on narrower ones. Expand the count to see the breakdown.
+- **Matrix.** Formats are grouped by reviewed crosswalks, reviewed formats with no CodeMeta crosswalk,
+  and unreviewed crosswalks. Within the reviewed groups, citation files come first, then package
+  manifests. Format names and horizontal term headers stay visible inside the scrolling sheet.
+  Each cell holds its status mark. The last column counts cells that work as written across the whole
+  format.
+- **Filters.** Format, term and status narrow the sheet together. Only rows with matching cells remain,
+  and a selected term limits the sheet to its column. With a status selected, other cells are dimmed
+  and cannot receive focus. The result count reflects the filters.
+- **Key and details.** The matrix key explains the terms, statuses and tally. The inspector
+  puts the reviewed path and reason first, then shows CodeMeta's original cell and property.
+  It links to the original crosswalk line when available and to the exact cell in the matrix.
+  It sits beside the sheet from 1050 px. At narrower widths it appears at the bottom when a cell is selected.
+- **Unreviewed crosswalks.** The marks describe the cell's contents: • path, ¶ prose, ○ empty, ? unmatched.
+  Prose and unmatched cells use red text. The last column counts cells that read as paths.
+- **Keyboard.** The matrix has one cell in the tab order. Arrows move past empty or filtered cells.
+  Home and End go to the ends of the row and Ctrl+Home and Ctrl+End go to the first and last cell.
+  Enter or Space opens the inspector, Tab reaches its controls and Escape dismisses it.
+- **Route.** The source path, CodeMeta term and target path sit side by side, joined by short rules.
+  A missing path is italic red with a dashed rule. On a phone the three stack with format labels.
+  The checked checkbox hides terms without a path in either format.
 - **Copy.** Plain and specific. Upstream state names the commit and date it was read from.
 
 Don't add inline script or style, another host, or a mark whose meaning lives only in colour.
@@ -64,5 +57,5 @@ mapping export or the SSSOM files instead; those are the contract.
 The SSSOM export's subject (`field:`) and `term:` identifiers resolve on this page; its `schema:` and
 `codemeta:` objects resolve at schema.org and CodeMeta. `#term/<term>`, `#field/<format>/<path>` and
 `#format/<format>` choose the first matching cell and scroll to it. codemeta.json has no row, so
-its field ids open the first cell of their row's term; the Go spoke's one id has no cell. Below 1360px the detail panel
-sticks to the foot of the screen. The format column stays put at every width.
+its field IDs open the first cell of their row's term. The Go spoke's one ID has no cell.
+`#cell/<format>/<term>` links to an exact intersection, including cells without a reviewed path.

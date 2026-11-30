@@ -3,7 +3,7 @@
 // Every string goes in through textContent: cells and reasons come from crosswalk files.
 
 import {
-  cellWords, chosenTag, crosswalkFormats, hubTerm, linkParts, matrixKey, needed, pageTitle, parseFragment, releaseLinks, scoreCaption,
+  cellHref, cellWords, chosenTag, crosswalkFormats, hubTerm, linkParts, matrixKey, needed, pageTitle, parseFragment, releaseLinks, scoreCaption,
   sourceHref, splitByCrosswalk, tabStop, upstreamLines,
 } from "./fragment.mjs";
 
@@ -23,6 +23,11 @@ const LABELS = {
 const label = (fmt) => LABELS[fmt] ?? fmt;
 const ORDER = Object.keys(LABELS);
 const rank = (fmt) => (ORDER.includes(fmt) ? ORDER.indexOf(fmt) : ORDER.length);
+const statusLabel = (name) => ({
+  "as-is": "as written",
+  "no term": "no CodeMeta property",
+  "no-term": "no property-table row",
+}[name] ?? name);
 
 // Terms whose column reads differently from CodeMeta's own property, said in the detail panel.
 const TERM_NOTES = {
@@ -60,35 +65,36 @@ const source = (tag, path, line) => el("a", { href: sourceHref(tag, path, line) 
 function matrix(data, unreviewed, onPick) {
   const table = document.getElementById("matrix");
   // The hint sits in the corner's empty space; screen readers get it from the region's label.
-  const hint = el("span", { class: "kbd", "aria-hidden": "true" }, "Arrow keys, Home and End move between cells.");
-  const head = el("tr", {}, el("th", { scope: "col" }, "Format", hint));
-  for (const term of data.terms) head.append(el("th", { scope: "col", class: "rot" }, el("span", {}, code(term))));
-  head.append(el("th", { scope: "col", class: "rot" }, el("span", {}, "as written")));
+  const head = el("tr", {}, el("th", { scope: "col" }, "Format"));
+  for (const term of data.terms) {
+    const parts = term.split(/(?<=[.@])|(?<=[a-z])(?=[A-Z])/);
+    head.append(el("th", { scope: "col", class: "term" },
+      el("code", {}, ...parts.flatMap((part, i) => i ? [el("wbr"), part] : [part]))));
+  }
+  head.append(el("th", { scope: "col", class: "tally" }, "As written"));
   table.append(el("thead", {}, head));
   const formats = [...data.formats].sort((a, b) => rank(a) - rank(b)).map((format) => ({ format, label: label(format) }));
   const { own, added } = splitByCrosswalk(formats, data.cells);
-  const legend = (unreviewed || added.length) && el("span", {}, "Reviewed crosswalks. Choose a changed cell to see why.");
+  const legend = el("span", {}, "Reviewed crosswalks");
   const counted = new Set(data.base_terms);
   const tally = (cells) => usableTally(cells, counted);
   table.append(group(data.terms, own, data, onPick, { legend, tally }));
   if (added.length) {
-    const none = el("span", {}, "No CodeMeta crosswalk. The reviewed mapping adds these formats.");
+    const none = el("span", {}, "Reviewed formats with no CodeMeta crosswalk");
     table.append(group(data.terms, added, data, onPick, { legend: none, tally }));
   }
   if (!unreviewed) return;
-  const shapes = el("span", {}, "Not reviewed yet. A mark shows only what CodeMeta's cell holds, and the last column counts path cells.");
-  // Unreviewed crosswalks have cells for the base terms only; a spacer keeps their tally under "as written".
-  const base = data.terms.filter((term) => unreviewed.cells.some((c) => c.term === term));
-  table.append(group(base, unreviewed.formats, unreviewed, onPick, { legend: shapes, tally: pathTally, note: ", not reviewed", pad: data.terms.length - base.length }));
+  const shapes = el("span", {}, "Unreviewed crosswalks · the last column counts cells that read as paths");
+  table.append(group(data.terms, unreviewed.formats, unreviewed, onPick, { legend: shapes, tally: pathTally, note: ", not reviewed" }));
 }
 
 // One tbody: an optional group label row, then a row per format with a button per term and a tally.
-function group(terms, formats, data, onPick, { legend, tally, note = "", pad = 0 }) {
+function group(terms, formats, data, onPick, { legend, tally, note = "" }) {
   const body = el("tbody");
-  if (legend) body.append(el("tr", { class: "group" }, el("th", { scope: "rowgroup", colspan: String(terms.length + pad + 2) }, legend)));
+  body.append(el("tr", { class: "group" }, el("th", { scope: "rowgroup", colspan: String(terms.length + 2) }, legend)));
   const byKey = new Map(data.cells.map((c) => [`${c.format} ${c.term}`, c]));
   for (const { format, label: name, status } of formats) {
-    const row = el("tr", {}, el("th", { scope: "row" }, name, status ? el("span", { class: "why" }, status) : null));
+    const row = el("tr", { "data-format": format }, el("th", { scope: "row" }, name, status ? el("span", { class: "why" }, status) : null));
     const own = [];
     for (const term of terms) {
       const cell = byKey.get(`${format} ${term}`);
@@ -99,7 +105,7 @@ function group(terms, formats, data, onPick, { legend, tally, note = "", pad = 0
           "button",
           { type: "button", class: `cell s-${cell.status.replace(" ", "-")}`, "data-status": cell.status,
             "data-format": format, "data-term": term, "data-path": cell.path ?? "",
-            "aria-label": `${name}, ${term}: ${cell.status}${cell.path ? `, ${cell.path}` : ""}${note}` },
+            "aria-label": `${name}, ${term}: ${statusLabel(cell.status)}${cell.path ? `, ${cell.path}` : ""}${note}` },
           el("span", { class: "mark", "aria-hidden": "true" }, data.statuses[cell.status].mark),
         );
         button.addEventListener("click", () => onPick(cell, button));
@@ -107,7 +113,6 @@ function group(terms, formats, data, onPick, { legend, tally, note = "", pad = 0
       }
       row.append(td);
     }
-    if (pad) row.append(el("td", { colspan: String(pad) }));
     row.append(el("td", { class: "tally" }, ...tally(own, data.statuses)));
     body.append(row);
   }
@@ -115,17 +120,14 @@ function group(terms, formats, data, onPick, { legend, tally, note = "", pad = 0
 }
 
 // The matrix is one tab stop, the cell last focused; arrows, Home and End move between cells (see matrixKey).
-// Hovering or focusing a cell marks its column's header.
-function roving(table) {
-  const cells = [...table.querySelectorAll(".cell")];
-  const stop = tabStop(cells.map(() => true), -1);
-  for (const [i, cell] of cells.entries()) cell.tabIndex = i === stop ? 0 : -1;
+// Hovering or focusing a cell marks its row and column headers.
+function roving(table, clearDetails) {
   const heads = table.querySelectorAll("thead th");
-  let marked = null;
+  let marked = [];
   const mark = (cell) => {
-    marked?.classList.remove("on");
-    marked = cell ? heads[cell.parentElement.cellIndex] : null;
-    marked?.classList.add("on");
+    for (const head of marked) head.classList.remove("on");
+    marked = cell ? [heads[cell.parentElement.cellIndex], cell.closest("tr").firstElementChild] : [];
+    for (const head of marked) head.classList.add("on");
   };
   const focused = () => document.activeElement.closest("#matrix .cell");
   table.addEventListener("pointerover", (event) => mark(event.target.closest(".cell") ?? focused()));
@@ -133,21 +135,24 @@ function roving(table) {
   table.addEventListener("focusout", () => mark(table.querySelector(".cell:hover")));
   table.addEventListener("focusin", (event) => {
     if (!event.target.classList.contains("cell")) return;
-    delete event.target.dataset.quiet;
-    table.querySelector('.cell[tabindex="0"]').tabIndex = -1;
+    const previous = table.querySelector('.cell[tabindex="0"]');
+    if (previous) previous.tabIndex = -1;
     event.target.tabIndex = 0;
     mark(event.target);
   });
   table.addEventListener("keydown", (event) => {
     if (!event.target.classList.contains("cell")) return;
     if (event.key === "Escape") {
-      event.target.dataset.quiet = "";
+      clearDetails();
       return;
     }
     const rows = [...table.querySelectorAll("tbody tr:not(.group)")].map((tr) => [...tr.querySelectorAll("td:not(.tally)")]);
     const td = event.target.parentElement;
     const r = rows.findIndex((row) => row.includes(td));
-    const cells = rows.map((row) => row.map((d) => d.firstElementChild && { open: !d.inert, focus: () => d.firstElementChild.focus() }));
+    const cells = rows.map((row) => row.map((d) => d.firstElementChild && {
+      open: !d.inert && !d.hidden && !d.parentElement.hidden,
+      focus: () => d.firstElementChild.focus(),
+    }));
     matrixKey(event, cells, [r, rows[r].indexOf(td)]);
   });
 }
@@ -170,9 +175,18 @@ function detail(statuses, formats, coverage, upstream) {
   const withCrosswalk = crosswalkFormats(coverage.cells);
   const box = document.getElementById("detail");
   const hint = box.firstElementChild;
+  const announcement = document.getElementById("picked");
   const changes = new Map((upstream?.cells ?? []).map((c) => [`${c.format} ${c.term}`, c]));
   let picked = null;
-  return (cell, button) => {
+  const clear = () => {
+    if (!picked) return;
+    picked.removeAttribute("aria-current");
+    picked = null;
+    announcement.textContent = "";
+    box.replaceChildren(hint);
+    box.classList.remove("is-open");
+  };
+  const pick = (cell, button) => {
     picked?.removeAttribute("aria-current");
     button.setAttribute("aria-current", "true");
     picked = button;
@@ -181,15 +195,14 @@ function detail(statuses, formats, coverage, upstream) {
     const format = formats.get(cell.format);
     const name = format?.label ?? cell.format;
     const rows = [
-      ["Status", `${mark} ${cell.status}: ${meaning}`],
-      ["CodeMeta property", coverage.properties?.[cell.term] ? code(coverage.properties[cell.term]) : "none"],
+      ["Reviewed path", cell.path ? code(cell.path) : cell.status in reviewed ? "None" : "Crosswalk not reviewed"],
+      ...(cell.reason ? [["Why", linked(cell.reason)]] : []),
       ["CodeMeta's cell", cell.crosswalk
         ? el("span", {}, cellWords(cell) ?? code(was),
           cell.line ? el("span", {}, " in ", source(coverage.codemeta_tag, cell.crosswalk, cell.line)) : null)
-        : withCrosswalk.has(cell.format) ? "no upstream cell reviewed for this term" : cellWords(cell)],
-      ["Path to use", cell.path ? code(cell.path) : cell.status in reviewed ? "none" : "none yet: crosswalk not reviewed"],
+        : withCrosswalk.has(cell.format) ? "No upstream cell reviewed for this term" : cellWords(cell)],
+      ["CodeMeta property", coverage.properties?.[cell.term] ? code(coverage.properties[cell.term]) : "None"],
     ];
-    if (cell.reason) rows.push(["Why", linked(cell.reason)]);
     if (TERM_NOTES[cell.term]) rows.push(["Note", TERM_NOTES[cell.term]]);
     if (format?.status) rows.push(["Not reviewed", el("span", {}, `${format.status}: ${format.reason}. `, el("a", { href: format.url }, format.url))]);
     const now = changes.get(`${cell.format} ${cell.term}`);
@@ -198,17 +211,30 @@ function detail(statuses, formats, coverage, upstream) {
     }
     const list = el("dl");
     for (const [key, value] of rows) list.append(el("dt", {}, key), el("dd", {}, value));
+    const dismiss = () => {
+      clear();
+      button.focus();
+    };
     const close = el("button", { type: "button" }, "Close");
-    close.addEventListener("click", () => {
-      button.removeAttribute("aria-current");
-      picked = null;
-      box.replaceChildren(hint);
-      // A filter may have made the cell inert; focus the filter that hid it instead.
-      (button.closest("[inert]") ? document.querySelector('#filters [aria-pressed="true"]') : button).focus();
-    });
-    document.getElementById("picked").textContent = `${cell.term} in ${name}: ${cell.status}${cell.path ? `, path ${cell.path}` : ""}`;
-    box.replaceChildren(el("div", { class: "detail-head" }, el("h2", {}, code(cell.term), ` in ${name}`), close), list);
+    close.addEventListener("click", dismiss);
+    box.onkeydown = (event) => {
+      if (event.key === "Escape") dismiss();
+    };
+    announcement.textContent = `${cell.term} in ${name}: ${statusLabel(cell.status)}${cell.path ? `, path ${cell.path}` : ""}`;
+    const status = el("p", { class: "detail-status" },
+      el("span", { class: `s-${cell.status.replace(" ", "-")}`, "aria-hidden": "true" }, mark), ` ${statusLabel(cell.status)}`);
+    list.append(el("dt", {}, "What this status means"), el("dd", {}, meaning));
+    box.replaceChildren(
+      el("div", { class: "detail-head" }, el("div", {}, el("p", { class: "detail-format" }, name), el("h2", {}, code(cell.term))), close),
+      el("div", { class: "detail-meta" }, status,
+        el("a", { href: cellHref(cell.format, cell.term) }, "Link to this cell")),
+      list,
+    );
+    box.scrollTop = 0;
+    box.classList.add("is-open");
+    button.scrollIntoView({ block: "nearest", inline: "nearest" });
   };
+  return { pick, clear };
 }
 
 // Every mark in words: the reviewed statuses, then the shapes of the crosswalks nobody reviewed.
@@ -221,54 +247,101 @@ function markKey(statuses, shapes) {
     for (const [name, { mark, meaning }] of Object.entries(set)) {
       if (seen.has(mark)) continue;
       seen.add(mark);
-      list.append(el("dt", {}, el("span", { class: "mark", "aria-hidden": "true" }, mark), ` ${name}`), el("dd", {}, meaning));
+      list.append(el("dt", {}, el("span", { class: "mark", "aria-hidden": "true" }, mark), ` ${statusLabel(name)}`), el("dd", {}, meaning));
     }
     if (list.childElementCount) box.append(el("p", {}, heading), list);
   }
 }
 
-function filters(data) {
-  const box = document.getElementById("filters");
+function filters(data, formats, shapes, clearDetails) {
+  const format = document.getElementById("matrix-format");
+  const term = document.getElementById("matrix-term");
+  const status = document.getElementById("matrix-status");
+  const reset = document.getElementById("matrix-reset");
+  const results = document.getElementById("matrix-results");
+  const empty = document.getElementById("matrix-empty");
+  const board = document.getElementById("matrix-board");
   const table = document.getElementById("matrix");
-  const buttons = [];
-  for (const name of ["all", ...Object.keys(data.statuses)]) {
-    // "all" also shows the crosswalks nobody reviewed, which no status counts, so it has no number.
-    const count = name === "all" ? null : data.cells.filter((c) => c.status === name).length;
-    const mark = name === "all" ? null : el("span", { class: "mark", "aria-hidden": "true" }, data.statuses[name].mark);
-    const button = el("button", { type: "button", "aria-pressed": String(name === "all") }, mark, ` ${name} `,
-      count === null ? null : el("span", { class: "n" }, String(count)));
-    button.addEventListener("click", () => {
-      for (const b of buttons) b.setAttribute("aria-pressed", String(b === button));
-      if (name === "all") delete table.dataset.only;
-      else table.dataset.only = name.replace(" ", "-");
-      // Dimmed cells leave the tab order and the accessibility tree, not just the eye.
-      for (const td of table.querySelectorAll("tbody td:not(.tally)")) {
-        const cell = td.querySelector(".cell");
-        td.inert = name !== "all" && cell?.dataset.status !== name;
-      }
-      // The matrix's one tab stop moves to the first shown cell when the filter hides it.
-      const cells = [...table.querySelectorAll(".cell")];
-      const now = cells.findIndex((c) => c.tabIndex === 0);
-      const next = tabStop(cells.map((c) => !c.closest("[inert]")), now);
-      if (next !== now) {
-        if (now >= 0) cells[now].tabIndex = -1;
-        if (next >= 0) cells[next].tabIndex = 0;
-      }
-    });
-    buttons.push(button);
-    box.append(button);
+  const terms = [...table.querySelectorAll("thead .term")];
+  const bodies = [...table.tBodies].map((body) => ({
+    body,
+    heading: body.rows[0].cells[0],
+    rows: [...body.querySelectorAll("tr[data-format]")].map((row) => ({
+      row,
+      fields: [...row.querySelectorAll("td:not(.tally)")],
+    })),
+  }));
+  const cells = [...table.querySelectorAll(".cell")];
+  format.append(el("option", { value: "" }, "All formats"), ...[...formats]
+    .sort(([, a], [, b]) => a.label.localeCompare(b.label))
+    .map(([id, entry]) => el("option", { value: id }, entry.label)));
+  term.append(el("option", { value: "" }, "All terms"), ...[...data.terms].sort()
+    .map((name) => el("option", { value: name }, name)));
+  status.append(el("option", { value: "" }, "All statuses"));
+  for (const [label, set] of [["Reviewed mappings", data.statuses], ["Unreviewed crosswalks", shapes]]) {
+    if (set) status.append(el("optgroup", { label }, ...Object.entries(set)
+      .map(([name, { mark }]) => el("option", { value: name }, `${mark} ${statusLabel(name)}`))));
   }
-  // The headline counts CodeMeta's crosswalks only; the filters count every row of the matrix.
-  const withCrosswalk = crosswalkFormats(data.cells).size;
-  const note = document.getElementById("counts-note");
-  note.hidden = withCrosswalk === data.formats.length;
-  note.textContent = `The filter counts take in all ${data.formats.length} formats. The headline counts only the ${withCrosswalk} with a CodeMeta crosswalk.`;
+  const controls = [format, term, status];
+  const scroll = table.parentElement;
+
+  const apply = () => {
+    const column = data.terms.indexOf(term.value);
+    for (const [i, head] of terms.entries()) head.hidden = column !== -1 && column !== i;
+    let matches = 0;
+    let visibleRows = 0;
+    for (const { body, heading, rows } of bodies) {
+      let groupRows = 0;
+      heading.colSpan = column === -1 ? data.terms.length + 2 : 3;
+      for (const { row, fields } of rows) {
+        let rowMatches = 0;
+        const formatMatches = !format.value || row.dataset.format === format.value;
+        for (const [i, field] of fields.entries()) {
+          field.hidden = column !== -1 && column !== i;
+          const button = field.firstElementChild;
+          field.inert = Boolean(status.value && button?.dataset.status !== status.value);
+          if (button && formatMatches && !field.hidden && !field.inert) rowMatches++;
+        }
+        row.hidden = !rowMatches;
+        if (!row.hidden) groupRows++;
+        matches += rowMatches;
+      }
+      body.hidden = !groupRows;
+      visibleRows += groupRows;
+    }
+
+    board.hidden = !matches;
+    empty.hidden = Boolean(matches);
+    const available = cells.map((cell) => !cell.closest("[hidden], [inert]"));
+    const next = tabStop(available, cells.findIndex((cell) => cell.tabIndex === 0));
+    for (const [i, cell] of cells.entries()) {
+      cell.tabIndex = i === next ? 0 : -1;
+      if (!available[i] && cell.hasAttribute("aria-current")) clearDetails();
+    }
+    reset.hidden = !controls.some((control) => control.value);
+    results.textContent = matches ? `${visibleRows} ${visibleRows === 1 ? "format" : "formats"} · ${matches.toLocaleString("en")} ${matches === 1 ? "cell" : "cells"}` : "0 cells";
+    scroll.scrollTo(0, 0);
+  };
+  const clear = () => {
+    for (const control of controls) control.value = "";
+    apply();
+  };
+  for (const control of controls) control.addEventListener("change", apply);
+  reset.addEventListener("click", () => {
+    clear();
+    format.focus();
+  });
+  apply();
+  return clear;
 }
 
 function route(data) {
   const from = document.getElementById("from");
   const to = document.getElementById("to");
   const list = document.getElementById("route-list");
+  const heading = document.querySelector(".route-head");
+  const sourceName = document.getElementById("route-from");
+  const targetName = document.getElementById("route-to");
   const formats = [...data.formats].sort((a, b) => rank(a) - rank(b));
   for (const select of [from, to]) for (const fmt of formats) select.append(el("option", { value: fmt }, label(fmt)));
   from.value = "pep621";
@@ -276,19 +349,27 @@ function route(data) {
   const paths = new Map(data.cells.map((c) => [`${c.format} ${c.term}`, c.path]));
   const end = (fmt, term) => {
     const path = paths.get(`${fmt} ${term}`);
-    if (path) return el("span", { class: "stop" }, code(path));
-    const gap = path === null ? `no usable ${label(fmt)} path` : "no reviewed path";
-    return el("span", { class: "stop gap" }, gap);
+    return el("span", { class: path ? "stop" : "stop gap" },
+      el("span", { class: "route-format" }, label(fmt)),
+      path ? code(path) : path === null ? "No usable path" : "No reviewed path");
   };
   const hide = document.getElementById("hide-none");
+  const empty = document.getElementById("route-empty");
   const draw = () => {
+    sourceName.textContent = label(from.value);
+    targetName.textContent = label(to.value);
     list.replaceChildren();
-    for (const term of data.terms) {
-      if (hide.checked && !paths.get(`${from.value} ${term}`) && !paths.get(`${to.value} ${term}`)) continue;
-      const whole = paths.get(`${from.value} ${term}`) && paths.get(`${to.value} ${term}`);
-      list.append(el("li", { class: whole ? "whole" : "broken" }, end(from.value, term),
-        el("span", { class: "hub" }, code(term)), end(to.value, term)));
+    const sameFormat = from.value === to.value;
+    if (!sameFormat) {
+      for (const term of data.terms) {
+        if (hide.checked && !paths.get(`${from.value} ${term}`) && !paths.get(`${to.value} ${term}`)) continue;
+        list.append(el("li", {}, end(from.value, term), el("span", { class: "hub" }, code(term)), end(to.value, term)));
+      }
     }
+    empty.hidden = list.childElementCount > 0;
+    heading.hidden = !empty.hidden;
+    empty.textContent = empty.hidden ? "" : sameFormat ? "Choose two different formats to compare their fields."
+      : "Neither format has a reviewed path for any term. Choose another format or show all terms.";
   };
   from.addEventListener("change", draw);
   to.addEventListener("change", draw);
@@ -362,7 +443,7 @@ function tabs() {
 }
 
 // Opens what the fragment names (see parseFragment). The first matching cell is chosen and scrolled to.
-function follow(hub) {
+function follow(hub, clearFilters) {
   const target = parseFragment(location.hash);
   if (!target) return;
   if (target.tab) {
@@ -378,6 +459,7 @@ function follow(hub) {
     term: (b) => b.dataset.term === target.term,
     format: (b) => b.dataset.format === target.format,
     field: (b) => b.dataset.format === target.format && b.dataset.path === target.path,
+    cell: (b) => b.dataset.format === target.format && b.dataset.term === target.term,
   }[target.kind];
   const cells = [...document.querySelectorAll("#matrix .cell")];
   const term = hubTerm(target, hub);
@@ -385,7 +467,7 @@ function follow(hub) {
   if (!button) return;
   showTab("matrix");
   // A filtered-out cell can't take focus: show every cell first.
-  if (button.closest("[inert]")) document.querySelector("#filters button").click();
+  if (button.closest("[hidden], [inert]")) clearFilters();
   button.click();
   button.scrollIntoView({ block: "center" });
   button.focus({ preventScroll: true });
@@ -403,13 +485,10 @@ function score(data) {
     part.style.flexGrow = String(count(status));
     bar.append(part);
   }
-  document.getElementById("score").append(
-    el("p", { class: "big" }, String(asIs), el("span", {}, ` of ${of}`)),
-    bar,
-    el("figcaption", {}, `cells in ${formats} CodeMeta crosswalks work as written`,
-      el("span", { "aria-hidden": "true" }, " (✓)"), ". ",
-      ...parts.flatMap(([mark, words]) => [el("span", { "aria-hidden": "true" }, mark), words])),
-  );
+  document.getElementById("score").append(bar, el("figcaption", {},
+    el("p", {}, el("strong", {}, `${asIs} of ${of}`), " cells work as written"),
+    el("details", {}, el("summary", {}, `Across ${formats} CodeMeta crosswalks`),
+      el("p", {}, ...parts.flatMap(([mark, words]) => [el("span", { "aria-hidden": "true" }, mark), words])))));
 }
 
 // One link per CodeMeta release with a reviewed export. A link reloads the page, which draws everything once.
@@ -421,8 +500,7 @@ function releases(tags, shown) {
   drawReleases = () => nav.replaceChildren(...releaseLinks(tags, shown, location.hash)
     .map(({ tag, href, current }) => el("a", { href, ...(current && { "aria-current": "page" }) }, tag)));
   nav.hidden = tags.length < 2;
-  // The chosen link shows the tag; the slug's own copy stays for screen readers, so its sentence ends.
-  document.getElementById("tag").classList.toggle("vh", !nav.hidden);
+  document.getElementById("tag").hidden = !nav.hidden;
   drawReleases();
 }
 
@@ -443,7 +521,7 @@ async function start() {
   const checked = document.getElementById("checked");
   if (!latest.upstream) checked.textContent = "upstream not checked in this build";
   else if (!upstream) checked.textContent = `upstream main is compared with ${newest} only`;
-  document.getElementById("tag").textContent = coverage.codemeta_tag;
+  document.getElementById("tag").textContent = `CodeMeta ${coverage.codemeta_tag}`;
   document.title = pageTitle(document.title, coverage.codemeta_tag);
   const matrixLink = document.getElementById("matrix-md");
   matrixLink.href = matrixLink.href.replace(/coverage\.md$/, `coverage-${coverage.codemeta_tag}.md`);
@@ -456,21 +534,30 @@ async function start() {
   // A format's label, and for an unreviewed crosswalk its status, reason and url.
   const formats = new Map([...coverage.formats.map((f) => [f, { label: label(f) }]), ...(unreviewed?.formats ?? []).map((f) => [f.format, f])]);
   const statuses = { ...coverage.statuses, ...unreviewed?.statuses };
-  matrix(coverage, unreviewed, detail(statuses, formats, coverage, upstream));
-  roving(document.getElementById("matrix"));
-  filters(coverage);
+  const inspector = detail(statuses, formats, coverage, upstream);
+  matrix(coverage, unreviewed, inspector.pick);
+  roving(document.getElementById("matrix"), inspector.clear);
+  document.getElementById("panel-matrix").hidden = false;
+  const clearFilters = filters(coverage, formats, unreviewed?.statuses, inspector.clear);
   markKey(coverage.statuses, unreviewed?.statuses);
   route(coverage);
   upstreamSection(upstream, coverage.codemeta_tag);
+  document.getElementById("load-status").hidden = true;
+  document.getElementById("tabs").hidden = false;
   tabs();
-  follow(hub);
+  follow(hub, clearFilters);
   window.addEventListener("hashchange", () => {
-    follow(hub);
+    follow(hub, clearFilters);
     drawReleases();
   });
 }
 
 start().catch((err) => {
   document.getElementById("checked").textContent = "";
-  document.getElementById("detail").replaceChildren(el("p", { class: "note" }, `Could not load the coverage data: ${err.message}`));
+  const status = document.getElementById("load-status");
+  status.replaceChildren("Could not load crosswalk coverage. Reload the page or ",
+    el("a", { href: "https://simonvanlierde.com/codemeta-drift/docs/coverage/" }, "open the coverage docs"), ".");
+  status.classList.add("note");
+  status.hidden = false;
+  console.error(err);
 });

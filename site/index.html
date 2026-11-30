@@ -27,7 +27,7 @@
 <a class="skip" href="#tabs">Skip to the views</a>
 <header class="wrap slug">
   <div class="lead">
-    <p><b>codemeta-drift</b> · crosswalk coverage at CodeMeta <span id="tag">4.0</span></p>
+    <p><b>codemeta-drift</b> <span id="tag" hidden></span></p>
     <nav id="tags" class="tags" aria-label="CodeMeta release" hidden></nav>
   </div>
   <div class="side">
@@ -38,9 +38,8 @@
 <main class="wrap">
   <div class="hero">
     <div>
-      <h1>Where CodeMeta's crosswalk cells work as written, and where they don't</h1>
-      <p class="lede">A CodeMeta crosswalk says which field in another format holds each CodeMeta term.
-        Here is every cell for the formats that citation tools read, and the fixes a reviewed mapping needed.</p>
+      <h1>CodeMeta crosswalk coverage</h1>
+      <p class="lede">Compare software metadata formats. See which fields work as written, need changes, or are missing from CodeMeta’s crosswalks.</p>
     </div>
     <figure class="score" id="score"></figure>
   </div>
@@ -49,50 +48,57 @@
     An SSSOM subject id that links here is explained in
     <a href="https://simonvanlierde.com/codemeta-drift/docs/crosswalk-hub/">the crosswalk hub docs</a>.</p></noscript>
 
-  <div class="tabs" id="tabs" role="tablist" aria-label="Views">
+  <p id="load-status" class="hint" role="status">Loading crosswalk coverage…</p>
+  <div class="tabs" id="tabs" role="tablist" aria-label="Views" hidden>
     <button type="button" role="tab" id="tab-matrix" aria-controls="panel-matrix" aria-selected="true">Matrix</button>
     <button type="button" role="tab" id="tab-route" aria-controls="panel-route" aria-selected="false" tabindex="-1">Follow a field</button>
     <button type="button" role="tab" id="tab-upstream" aria-controls="panel-upstream" aria-selected="false" tabindex="-1" hidden>Upstream <span class="n" id="upstream-count"></span></button>
   </div>
 
-  <section role="tabpanel" id="panel-matrix" aria-labelledby="tab-matrix">
-    <div class="legend" role="group" aria-label="Show one status">
-      <span class="legend-label">Show</span>
-      <div id="filters"></div>
+  <section role="tabpanel" id="panel-matrix" aria-labelledby="tab-matrix" hidden>
+    <div id="filters" class="matrix-tools" role="group" aria-label="Filter the matrix">
+      <label>Format <select id="matrix-format"></select></label>
+      <label>CodeMeta term <select id="matrix-term"></select></label>
+      <label>Status <select id="matrix-status"></select></label>
     </div>
-    <details class="key">
-      <summary>What the rows, columns and marks mean</summary>
-      <p>Rows are formats. Columns are CodeMeta terms, named by where they sit:
-        <code>author.@id</code> is an author's ORCID. <code>identifier</code> here means the software's DOI,
-        a narrower reading than CodeMeta's, which takes any identifier. <code>swhid</code> is this page's own
-        column: CodeMeta keeps a Software Heritage identifier in <code>identifier</code>.</p>
-      <p>A blank cell means the export has no row for that format and term. The citation columns have rows
-        only where a mapping was reviewed.</p>
-      <p id="counts-note" hidden></p>
-      <div id="key"></div>
-    </details>
-    <a class="skip-matrix" href="#after-matrix">Skip past the matrix</a>
-    <div class="board">
-      <div class="scroll" role="region" tabindex="0" aria-label="Coverage matrix, scrolls sideways. Tab to its cells, then move with the arrow keys, Home and End.">
+    <div class="matrix-meta">
+      <div class="matrix-summary">
+        <p id="matrix-results" role="status"></p>
+        <button type="button" id="matrix-reset" hidden>Clear filters</button>
+      </div>
+      <details class="key">
+        <summary>Matrix key</summary>
+        <p>Rows are formats. Columns are CodeMeta terms, named by where they sit.
+          <code>author.@id</code> is an author's ORCID. <code>identifier</code> here means the software's DOI,
+          a narrower reading than CodeMeta's, which takes any identifier. CodeMeta keeps a Software Heritage identifier in
+          <code>identifier</code>. This matrix gives it its own <code>swhid</code> column.</p>
+        <p>A blank cell means the export has no row for that format and term. The citation columns have rows
+          only where a mapping was reviewed. The last column counts cells across the whole format, even with filters applied.</p>
+        <div id="key"></div>
+      </details>
+    </div>
+    <p id="matrix-empty" class="hint" hidden>No cells match these filters. Clear the filters or choose a different format, term or status.</p>
+    <div class="board" id="matrix-board">
+      <div class="scroll" role="region" tabindex="0" aria-label="Coverage matrix" aria-describedby="matrix-help">
         <table id="matrix"><caption class="vh">Formats by CodeMeta term, with one status per cell.</caption></table>
       </div>
+      <p id="matrix-help" class="vh">Use the arrow keys, Home and End to move between cells. Press Enter to inspect a cell, and Tab to reach its details.</p>
       <p id="picked" class="vh" role="status"></p>
-      <aside id="detail" class="detail" aria-label="Chosen cell">
-        <p class="hint">Choose a cell to see CodeMeta's text, the path to use, and why.</p>
+      <aside id="detail" class="detail" aria-label="Cell details">
+        <p class="hint">Choose a cell to see the reviewed path and CodeMeta’s original entry.</p>
       </aside>
     </div>
-    <p id="after-matrix" class="vh" tabindex="-1">End of the matrix.</p>
   </section>
 
   <section role="tabpanel" id="panel-route" aria-labelledby="tab-route" hidden>
-    <p class="hint">Pick two formats to see which of their fields hold the same CodeMeta term.
-      A broken end means that format has no field for the term, or no reviewed path for it yet.
-      Values can still need converting.</p>
+    <p class="hint">Compare fields through their shared CodeMeta term. Values can still need converting.</p>
     <div class="pickers">
       <label>From <select id="from"></select></label>
       <label>To <select id="to"></select></label>
       <label class="check"><input type="checkbox" id="hide-none" checked> Hide terms neither format has a path for</label>
     </div>
+    <p id="route-empty" class="hint" role="status" hidden></p>
+    <div class="route-head"><span id="route-from"></span><span>CodeMeta term</span><span id="route-to"></span></div>
     <ol id="route-list" class="route"></ol>
   </section>
 

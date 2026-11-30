@@ -19,8 +19,10 @@ export function releaseLinks(tags, shown, hash) {
 
 export const pageTitle = (title, tag) => `${title} (CodeMeta ${tag})`;
 
-// The SSSOM export's identifiers resolve here: #term/<term>, #field/<format>/<path> and #format/<format>,
-// each percent-encoded as the export writes it. #route and #upstream open their tabs.
+export const cellHref = (format, term) => `#cell/${encodeURIComponent(format)}/${encodeURIComponent(term)}`;
+
+// SSSOM identifiers use term, field and format fragments. Cell links name the exact row and column.
+// #route and #upstream open their tabs.
 // Returns null for a fragment that selects nothing, including a malformed escape.
 export function parseFragment(hash) {
   const [kind, ...rest] = hash.replace(/^#/, "").split("/");
@@ -33,6 +35,7 @@ export function parseFragment(hash) {
   }
   if (kind === "term") return { kind, term: parts[0] };
   if (kind === "format") return { kind, format: parts[0] };
+  if (kind === "cell" && parts.length === 2 && parts.every(Boolean)) return { kind, format: parts[0], term: parts[1] };
   if (kind !== "field") return null;
   return { kind, format: parts[0], path: parts.slice(1).join("/") };
 }

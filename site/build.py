@@ -135,11 +135,12 @@ def main() -> None:
     shutil.copytree(ROOT / "site" / "fonts", args.out / "fonts")
     # The docs site's card, which `just og-card` renders.
     shutil.copy(ROOT / "docs/assets/og.png", args.out / "og.png")
-    # Pages caches each file for 10 minutes: a module URL that carries its content hash never pairs a fresh page
-    # with a stale module. Link previews cache the card by URL, so a redrawn card needs a new one too.
+    # Pages caches each file for 10 minutes. Content hashes keep each page with its own scripts and stylesheet.
+    # Link previews also cache the card by URL, so a redrawn card needs a new one.
     for page, ref, module in (
         ("main.mjs", '"./{}"', "fragment.mjs"),
         ("index.html", 'src="{}"', "main.mjs"),
+        ("index.html", 'href="{}"', "style.css"),
         ("index.html", '/{}"', "og.png"),
     ):
         stamp = hashlib.sha256((args.out / module).read_bytes()).hexdigest()[:12]

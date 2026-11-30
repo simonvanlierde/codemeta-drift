@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  cellWords, chosenTag, hubTerm, linkParts, matrixKey, needed, nextCell, pageTitle, parseFragment, releaseHref, releaseLinks, scoreCaption,
+  cellHref, cellWords, chosenTag, hubTerm, linkParts, matrixKey, needed, nextCell, pageTitle, parseFragment, releaseHref, releaseLinks, scoreCaption,
   sourceHref, splitByCrosswalk, tabStop, upstreamLines,
 } from "./fragment.mjs";
 
@@ -22,6 +22,14 @@ test("field splits the format from the path and decodes brackets", () => {
     format: "cff-1.2.0",
     path: "authors[]/name",
   });
+});
+
+test("cell links round-trip the exact format and term even without a path", () => {
+  const hash = cellHref("Citation format / 1", "author.@id");
+  assert.equal(hash, "#cell/Citation%20format%20%2F%201/author.%40id");
+  assert.deepEqual(parseFragment(hash), { kind: "cell", format: "Citation format / 1", term: "author.@id" });
+  assert.equal(parseFragment("#cell/cargo"), null);
+  assert.equal(parseFragment("#cell/cargo/name/extra"), null);
 });
 
 test("a malformed escape or an unknown prefix selects nothing", () => {
