@@ -11,6 +11,7 @@ import pytest
 SCRIPT = Path(__file__).resolve().parents[1] / "just" / "mutation_diff.py"
 
 MODULE = """\
+# File comment
 def plain(a):
     return a + 1
 
@@ -85,3 +86,7 @@ def test_a_function_without_mutants_selects_nothing(repo: Path) -> None:
 
 def test_deleting_a_decorator_selects_the_function_below(repo: Path) -> None:
     assert _patterns(repo, "@property\n", "") == ["pkg.mod.x_decorated__mutmut_*"]
+
+
+def test_deleting_a_file_comment_selects_nothing(repo: Path) -> None:
+    assert _patterns(repo, "# File comment\n", "") == []
