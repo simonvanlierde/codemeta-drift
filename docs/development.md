@@ -109,6 +109,7 @@ has a sibling file, `3.1.expected` or `4.0.expected`, with the expected findings
 When you intentionally change that output:
 
 1. Inspect the change and confirm the new findings are correct.
+
 2. Regenerate the expected output:
 
    ```sh
@@ -116,6 +117,7 @@ When you intentionally change that output:
    ```
 
    Use `3.1` in both paths for the other snapshot. Exit code 1 is expected.
+
 3. Review the diff before committing the expected file.
 
 See [CONTRIBUTING.md](https://github.com/simonvanlierde/codemeta-drift/blob/main/.github/CONTRIBUTING.md) for commit and sign-off rules.
