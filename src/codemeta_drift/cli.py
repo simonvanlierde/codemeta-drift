@@ -64,7 +64,7 @@ EXAMPLES = {
     "export": "codemeta-drift export ../codemeta --tag 4.0 --out mapping-4.0.json",
     "watch": (
         "codemeta-drift watch ../codemeta --tag 4.0 --before old --after new "
-        "--citesync-source MAPPING_SOURCE --latest v0.9.0 --existing issue-titles.json"
+        "--citesync-source MAPPING_SOURCE --latest v0.10.0 --existing issue-titles.json"
     ),
     "pair": "codemeta-drift hub pair mapping-4.0.json --from pep621 --to cargo",
     "sssom": "codemeta-drift hub sssom mapping-4.0.json --out spokes.sssom.tsv",
