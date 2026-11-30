@@ -159,4 +159,4 @@ only_mutate = [
 ]
 do_not_mutate_patterns = ['help=', 'description=', 'command_parser\(', '--help for ', '"utf-8"']
 pytest_add_cli_args_test_selection = ["tests"]
-also_copy = ["README.md", "docs", "docs-overrides", "examples", "site", ".github", "zensical.toml"]
+also_copy = ["README.md", "docs", "just", "docs-overrides", "examples", "site", ".github", "zensical.toml"]
