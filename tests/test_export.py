@@ -490,6 +490,20 @@ def test_cli_export_refuses_an_unknown_range_type(
     assert not out.exists()
 
 
+@pytest.mark.parametrize(("cell", "ranges"), [("", None), ("schema:String", ["Text"])])
+def test_cli_export_writes_despite_an_empty_or_nonstandard_range(
+    cell: str, ranges: list[str] | None, tagged: Callable[[dict[str, str]], Path], tmp_path: Path
+):
+    """An empty or nonstandard range type (RANGE_MISSING, RANGE_NONSTANDARD_TYPE) does not block the export."""
+    files = read_dir(FIXTURE)
+    source = "properties_description.csv"
+    files[source] = files[source].replace("schema:Thing,name,Text,", f"schema:Thing,name,{cell},", 1)
+    files[source] = files[source].replace("schema:Person,name,Text,", f"schema:Person,name,{cell},", 1)
+    out = tmp_path / "out.json"
+    assert main(["export", str(tagged(files)), "--tag", "3.1", "--out", str(out)]) == 0
+    assert json.loads(out.read_text())["term_ranges"].get("name") == ranges
+
+
 def test_cli_export_path_not_in_schema_exits_1_and_writes_nothing(repo: Path, tmp_path: Path):
     schemas = tmp_path / "schemas"
     shutil.copytree(SCHEMAS, schemas)

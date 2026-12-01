@@ -7,7 +7,7 @@ description: "Which .zenodo.json paths Zenodo's GitHub importer reads, checked a
 Zenodo's GitHub importer reads `.zenodo.json` through `LegacySchema`, then
 `MetadataSchema`. We checked this chain at
 [zenodo-rdm commit e91a574](https://github.com/zenodo/zenodo-rdm/tree/e91a574abd14e70e1d864719d6d6970417072bf8/site/zenodo_rdm).
-The [current help example](https://help.zenodo.org/docs/github/describe-software/zenodo-json/)
+The [current help example](https://help.zenodo.org/docs/vcs/describe-software/zenodo-json/)
 confirms `version`, creators, typed contributors and related identifiers.
 
 The [bundled structural subset](https://github.com/simonvanlierde/codemeta-drift/blob/main/tests/fixtures/schemas/zenodo.json) is locally

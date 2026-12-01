@@ -35,7 +35,7 @@ a file or to a folder such as `crosswalks/`, are not followed: the target counts
 | `DEFINITION_IRI` | A term whose address differs between the definitions and the vocabulary |
 | `RANGE_UNKNOWN_TYPE` | A range type or context class the checker can't resolve using its schema.org v30 type list. An unknown range type or context class blocks the export |
 | `RANGE_NONSTANDARD_TYPE` | A range type with an explicit replacement, such as `schema:String`, which reads as `Text` |
-| `RANGE_MISSING` | A property list row with an empty type column, so the term has no expected type |
+| `RANGE_MISSING` | A property list row with an empty type column. A term with no typed row gets no expected type |
 | `RANGE_MISMATCH` | A `codemeta:` term whose `rangeIncludes` in the definitions differs from the property list's type column |
 | `EXAMPLE_NO_TERM` | An example that uses an undefined term |
 | `CROSSWALK_ROWS` | Missing, unexpected or reordered terms in a crosswalk |

@@ -21,6 +21,11 @@ jobs:
         with:
           persist-credentials: false
       # The action sends the job's token on GitHub links, so GitHub's rate limit is not hit.
+      # github.com answers a burst of blob page requests with 503, so links to this repo's own
+      # files on main are checked against the checkout instead.
       - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
-          args: --no-progress './**/*.md' './**/*.html'
+          args: >-
+            --no-progress
+            --remap 'https://github\.com/simonvanlierde/codemeta-drift/blob/main/ file://${{ github.workspace }}/'
+            './**/*.md' './**/*.html'
