@@ -7,6 +7,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-01
+
 ### Upgrade
 
 - Mapping schema 1.11 adds three optional fields. A 1.10 schema copy still validates the file; replace it to
@@ -481,7 +483,8 @@ The new watcher uses the same five-file layout; see [Zenodo coverage and limits]
   and the JSON Schemas of four formats. `tests/fixtures/3.1.sha256` ties the 3.1 files to the
   tag's commit.
 
-[Unreleased]: https://github.com/simonvanlierde/codemeta-drift/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/simonvanlierde/codemeta-drift/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/simonvanlierde/codemeta-drift/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/simonvanlierde/codemeta-drift/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/simonvanlierde/codemeta-drift/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/simonvanlierde/codemeta-drift/compare/v0.7.2...v0.8.0
