@@ -210,8 +210,8 @@ def sssom(mapping: dict[str, Any]) -> str:
 
     A subject keeps the field's complete path, selectors and alternatives included, so it opens its coverage cell.
     Predicates are relatedMatch unless ``EVIDENCE`` holds the sheet's relation for that field.
-    ``mapping_set_version`` is the generator version plus a hash of the rest of the file, so the site's copy, which
-    is rebuilt on every push under the same ``mapping_set_id``, gets a new version exactly when its content changes.
+    ``mapping_set_version`` is the export's generator version plus a hash of the rest of the file. The site rebuilds
+    its copy on every push under the same ``mapping_set_id``; the hash part changes exactly when the content does.
     """
     rows = spokes(mapping)
     tag, version = mapping["codemeta_tag"], mapping["generator"]["version"]

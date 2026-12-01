@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+from codemeta_drift import hub
 from codemeta_drift.cli import main
 from codemeta_drift.export import ALL_TERMS, SCHEMA_VERSION, curated_tags
 from codemeta_drift.hub import PREDICATES, _yaml_quoted, codemeta_id, pair_rows, relation, sssom, validate_mapping
@@ -556,10 +557,14 @@ def _set_version(text: str) -> str:
     return next(line for line in text.splitlines() if line.startswith("# mapping_set_version:"))
 
 
-def test_sssom_version_changes_with_the_content_and_only_then(mapping: dict):
-    # The site republishes the set on every push under one mapping_set_id; a reader caching by version must see edits.
+def test_sssom_version_changes_with_the_content_and_only_then(mapping: dict, monkeypatch: pytest.MonkeyPatch):
+    # The site republishes the set on every push under one mapping_set_id; a reader caching by version must see edits,
+    # to the rows and to the metadata block alike.
     before = sssom(mapping)
     assert _set_version(sssom(copy.deepcopy(mapping))) == _set_version(before)
+    monkeypatch.setattr(hub, "CREATOR", "orcid:0000-0002-1825-0097")
+    assert _set_version(sssom(mapping)) != _set_version(before)
+    monkeypatch.undo()
     mapping["rows"][0]["comment"] = "edited"
     assert _set_version(sssom(mapping)) != _set_version(before)
 
