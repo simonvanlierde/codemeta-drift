@@ -494,7 +494,7 @@ def test_cli_export_refuses_an_unknown_range_type(
 def test_cli_export_writes_despite_an_empty_or_nonstandard_range(
     cell: str, ranges: list[str] | None, tagged: Callable[[dict[str, str]], Path], tmp_path: Path
 ):
-    """RANGE_MISSING and RANGE_NONSTANDARD_TYPE are reported by `check` but do not block the export."""
+    """An empty or nonstandard range type (RANGE_MISSING, RANGE_NONSTANDARD_TYPE) does not block the export."""
     files = read_dir(FIXTURE)
     source = "properties_description.csv"
     files[source] = files[source].replace("schema:Thing,name,Text,", f"schema:Thing,name,{cell},", 1)
