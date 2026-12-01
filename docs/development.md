@@ -72,6 +72,8 @@ just og-card
 `just og-card` writes the PNG's hash into the docs' `og:image` URL (`?v=`), and `site/build.py`
 does the same for the page. A test fails while the hash is stale.
 
+Then look at the PNG at 300 px wide and cropped to the centre square, as some sites show it.
+
 ## Schema watcher workflow
 
 The weekly [schema watcher workflow](https://github.com/simonvanlierde/codemeta-drift/blob/main/.github/workflows/schema-watch.yml)
