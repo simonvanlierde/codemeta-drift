@@ -154,7 +154,8 @@ def term_ranges(files: Mapping[str, str]) -> tuple[dict[str, list[str]], list[Fi
     ``schema:rangeIncludes`` for a term's IRI (the ``codemeta:`` terms, from 4.0), that range wins,
     and a table range that differs is ``RANGE_MISMATCH``. A term listed under several parents gets the
     union of its rows. Terms and types are sorted, types in schema.org spelling; a context term with no range is
-    left out; ``TERM_NO_ROW`` or ``RANGE_MISSING`` reports it.
+    left out. ``TERM_NO_ROW`` reports a term with no row, and ``RANGE_MISSING`` each row with an empty type, even
+    when another row gives the term a type. A finding that several rows repeat is reported once.
     """
     findings: list[Finding] = []
     table: dict[str, set[str]] = {}
@@ -173,7 +174,7 @@ def term_ranges(files: Mapping[str, str]) -> tuple[dict[str, list[str]], list[Fi
             findings.append(Finding("RANGE_MISMATCH", DEFINITIONS, term, detail))
         if found := given if given is not None else listed:
             ranges[term] = sorted(found)
-    return ranges, findings
+    return ranges, list(dict.fromkeys(findings))
 
 
 def defined_ranges(files: Mapping[str, str], findings: list[Finding]) -> dict[str, set[str]]:
@@ -323,14 +324,14 @@ def check_ranges(files: Mapping[str, str]) -> Iterator[Finding]:
     """Range types are schema.org's, and the table agrees with rangeIncludes; so are the context's classes."""
     _, findings = term_ranges(files)
     yield from findings
-    yield from context_class_findings(files)
+    yield from context_class_findings(context_types(files))
 
 
-def context_class_findings(files: Mapping[str, str]) -> list[Finding]:
-    """A ``RANGE_UNKNOWN_TYPE`` finding for each context class that is not a type ``canonical`` resolves."""
+def context_class_findings(types: list[str]) -> list[Finding]:
+    """A ``RANGE_UNKNOWN_TYPE`` finding for each context class in ``types`` that ``canonical`` does not resolve."""
     return [
         Finding("RANGE_UNKNOWN_TYPE", CONTEXT, name, f"context class {why}")
-        for name in context_types(files)
+        for name in types
         if (why := canonical(name)[1])
     ]
 

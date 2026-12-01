@@ -454,6 +454,20 @@ def test_term_range_merges_table_and_definitions(cell: str, given: object, range
     assert [str(f) for f in findings] == found
 
 
+def test_a_term_under_several_parents_reports_a_repeated_finding_once_and_each_empty_row():
+    rows = [
+        "codemeta:SoftwareSourceCode,readme,URL or Widget,x",
+        "schema:CreativeWork,readme,Widget,x",
+        "schema:Thing,readme,,x",
+    ]
+    ranges, findings = term_ranges(snapshot(table="\n".join([*TABLE[:2], *rows])))
+    assert ranges["readme"] == ["URL"]
+    assert [str(f) for f in findings] == [
+        f"RANGE_UNKNOWN_TYPE properties_description.csv: readme: 'Widget' {UNKNOWN}",
+        "RANGE_MISSING properties_description.csv: readme: line 5 has no type",
+    ]
+
+
 @pytest.mark.parametrize(
     "spelling", ["schema:CreativeWork", "https://schema.org/CreativeWork", "http://schema.org/CreativeWork"]
 )

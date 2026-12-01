@@ -3,6 +3,8 @@
 [![PyPI](https://img.shields.io/pypi/v/codemeta-drift.svg)](https://pypi.org/project/codemeta-drift/)
 [![Python versions](https://img.shields.io/pypi/pyversions/codemeta-drift.svg)](https://pypi.org/project/codemeta-drift/)
 [![python](https://github.com/simonvanlierde/codemeta-drift/actions/workflows/python.yml/badge.svg)](https://github.com/simonvanlierde/codemeta-drift/actions/workflows/python.yml)
+[![codecov](https://codecov.io/gh/simonvanlierde/codemeta-drift/graph/badge.svg)](https://codecov.io/gh/simonvanlierde/codemeta-drift)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/simonvanlierde/codemeta-drift/badge)](https://scorecard.dev/viewer/?uri=github.com/simonvanlierde/codemeta-drift)
 [![license](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/simonvanlierde/codemeta-drift/blob/main/LICENSE)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23774728.svg)](https://doi.org/10.5281/zenodo.23774728)
 

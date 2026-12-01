@@ -529,9 +529,9 @@ def export(files: Mapping[str, str], tag: str) -> tuple[dict[str, Any], list[Fin
     rows, findings = build_rows(files, tag, read_curated(tag))
     header = {"schema_version": SCHEMA_VERSION, "codemeta_tag": tag, "generator": generator()}
     ranges, range_findings = term_ranges(files)
-    findings.extend(f for f in range_findings if f.code == "RANGE_UNKNOWN_TYPE")
-    findings.extend(context_class_findings(files))
     types = context_types(files)
+    findings.extend(f for f in range_findings if f.code == "RANGE_UNKNOWN_TYPE")
+    findings.extend(context_class_findings(types))
     return header | {
         "context_terms": sorted(context_terms(files)),
         "context_types": types,
