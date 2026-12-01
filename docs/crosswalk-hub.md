@@ -82,6 +82,9 @@ before it.
 
 The header names the set (`mapping_set_id`, title, description and version), its curator by
 ORCID (`creator_id`) and this repository as `mapping_provider`.
+`mapping_set_version` is the package version plus the first 12 hex digits of a SHA-256 of the rest of
+the file, such as `0.10.0+3f9c0a1b2d4e`. The site rebuilds the set on every push under the same
+`mapping_set_id`, so the version changes when the content does, and only then.
 
 Before writing output, the hub rejects unsupported schema versions, malformed headers and rows,
 duplicate (format, term) rows, and unknown terms or formats. It ignores optional fields it does not

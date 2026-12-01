@@ -1,6 +1,7 @@
 """Field correspondences joined through the curated CodeMeta export, without value conversion."""
 
 import csv
+import hashlib
 import io
 import re
 from collections.abc import Iterable, Mapping
@@ -209,6 +210,8 @@ def sssom(mapping: dict[str, Any]) -> str:
 
     A subject keeps the field's complete path, selectors and alternatives included, so it opens its coverage cell.
     Predicates are relatedMatch unless ``EVIDENCE`` holds the sheet's relation for that field.
+    ``mapping_set_version`` is the generator version plus a hash of the rest of the file, so the site's copy, which
+    is rebuilt on every push under the same ``mapping_set_id``, gets a new version exactly when its content changes.
     """
     rows = spokes(mapping)
     tag, version = mapping["codemeta_tag"], mapping["generator"]["version"]
@@ -218,8 +221,6 @@ def sssom(mapping: dict[str, Any]) -> str:
     schema = "https://schema.org/" if new else "http://schema.org/"
     codemeta = "https://w3id.org/codemeta/terms/" if new else "https://codemeta.github.io/terms/"
     metadata = (
-        f"# mapping_set_id: {BASE}spokes-{tag}.sssom.tsv\n"
-        f"# mapping_set_version: {_yaml_quoted(version)}\n"
         f"# mapping_set_title: codemeta-drift crosswalk hub spokes for CodeMeta {tag}\n"
         f"# mapping_set_description: Field correspondences from {count} metadata formats to CodeMeta's terms"
         " (codemeta-drift's hub terms where CodeMeta has none),"
@@ -243,7 +244,7 @@ def sssom(mapping: dict[str, Any]) -> str:
         f"#   codemeta: {codemeta}\n"
     )
     mappings = [_sssom_row(row, tag) for row in rows if row["path"] is not None]
-    return metadata + table(
+    rest = metadata + table(
         mappings,
         [
             "subject_id",
@@ -259,6 +260,12 @@ def sssom(mapping: dict[str, Any]) -> str:
             "comment",
         ],
         "\t",
+    )
+    digest = hashlib.sha256(rest.encode()).hexdigest()[:12]
+    return (
+        f"# mapping_set_id: {BASE}spokes-{tag}.sssom.tsv\n"
+        f"# mapping_set_version: {_yaml_quoted(f'{version}+{digest}')}\n"
+        f"{rest}"
     )
 
 
