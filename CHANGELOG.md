@@ -7,6 +7,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-01
+
 ### Upgrade
 
 - Mapping schema 1.11 adds three optional fields. A 1.10 schema copy still validates the file; replace it to
@@ -29,7 +31,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The crosswalk matrix keeps its format and term headers in view, filters by format, term and status, shows the
   reviewed path first, and links to a single cell. See [coverage](docs/coverage.md).
 - `hub sssom`'s `mapping_set_version` adds a hash of the file's content to the export's generator version, for
-  example `0.10.0+3f9c0a1b2d4e`. The site republishes each set on every push under the same `mapping_set_id`, so a
+  example `0.11.0+3f9c0a1b2d4e`. The site republishes each set on every push under the same `mapping_set_id`, so a
   reader that caches by version now sees each change, not only the ones a release brings. Compare it as a plain
   string, since SemVer ignores the part after `+`.
 
@@ -481,7 +483,8 @@ The new watcher uses the same five-file layout; see [Zenodo coverage and limits]
   and the JSON Schemas of four formats. `tests/fixtures/3.1.sha256` ties the 3.1 files to the
   tag's commit.
 
-[Unreleased]: https://github.com/simonvanlierde/codemeta-drift/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/simonvanlierde/codemeta-drift/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/simonvanlierde/codemeta-drift/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/simonvanlierde/codemeta-drift/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/simonvanlierde/codemeta-drift/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/simonvanlierde/codemeta-drift/compare/v0.7.2...v0.8.0

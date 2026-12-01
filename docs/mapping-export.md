@@ -74,7 +74,7 @@ so a consumer can pin an export without a CodeMeta checkout. Check a download ag
 then record its sha256 and compare later downloads with that value:
 
 ```bash
-v=0.10.0
+v=0.11.0
 curl -fsSLO "https://github.com/simonvanlierde/codemeta-drift/releases/download/v$v/mapping-4.0.json"
 curl -fsSLO "https://github.com/simonvanlierde/codemeta-drift/releases/download/v$v/SHA256SUMS"
 gh attestation verify mapping-4.0.json --repo simonvanlierde/codemeta-drift
@@ -89,7 +89,7 @@ On macOS, use `shasum -a 256 -c -` in place of `sha256sum -c -`.
 {
   "schema_version": "1.11",
   "codemeta_tag": "4.0",
-  "generator": {"name": "codemeta-drift", "version": "0.10.0"},
+  "generator": {"name": "codemeta-drift", "version": "0.11.0"},
   "context_terms": ["address", "affiliation", "alternateName", "..."],
   "context_types": ["ContactPoint", "DefinedTerm", "Organization", "Person", "..."],
   "term_ranges": {"author": ["Organization", "Person"], "citation": ["CreativeWork", "Text"]},

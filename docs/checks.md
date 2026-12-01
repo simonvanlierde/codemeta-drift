@@ -88,7 +88,7 @@ The output is one JSON document:
 ```json
 {
   "schema_version": 1,
-  "tool": {"name": "codemeta-drift", "version": "0.10.0"},
+  "tool": {"name": "codemeta-drift", "version": "0.11.0"},
   "findings": [
     {
       "code": "EXAMPLE_NO_TERM",
