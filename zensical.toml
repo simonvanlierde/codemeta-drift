@@ -47,6 +47,7 @@ decisions/0000-template.md
 [project.theme]
 font = false
 custom_dir = "docs-overrides"
+logo = "assets/logo.svg"
 favicon = "assets/favicon.svg"
 features = [
   "content.action.edit",
@@ -83,7 +84,7 @@ toggle = { icon = "lucide/moon", name = "Switch to system preference" }
 [project.extra]
 # The logo goes back to the coverage page, which the docs sit under.
 homepage = "https://simonvanlierde.com/codemeta-drift/"
-og_image = "assets/og.png?v=1d9bf357"
+og_image = "assets/og.png?v=54e5f5fe"
 generator = false
 
 [[project.extra.social]]
