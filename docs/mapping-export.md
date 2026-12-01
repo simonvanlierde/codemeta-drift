@@ -110,7 +110,7 @@ On macOS, use `shasum -a 256 -c -` in place of `sha256sum -c -`.
 - `context_types` (optional, added in schema 1.11) lists, sorted, the capitalised keys of the same
   context: classes such as `Person` and `Role`, and the data types `Text` and `URL`, which have no
   `class_parents` key.
-- `term_ranges` (optional, added in schema 1.11) gives each context term's expected types, sorted:
+- `term_ranges` (optional, added in schema 1.11) gives each context term, sorted by name, its expected types, sorted:
   a value fits when its type is one of them or a subclass of one. They come from the property table's
   `Type` column. From 4.0 on, the definitions' `schema:rangeIncludes` wins for the `codemeta:` terms
   that have one. Names are schema.org's: the table's `Datetime` reads as `DateTime`, and 4.0's

@@ -107,6 +107,9 @@
     "affiliation": [
       "Organization"
     ],
+    "alternateName": [
+      "Text"
+    ],
     "applicationCategory": [
       "Text",
       "URL"
@@ -115,9 +118,24 @@
       "Text",
       "URL"
     ],
+    "author": [
+      "Organization",
+      "Person"
+    ],
+    "buildInstructions": [
+      "CreativeWork",
+      "URL"
+    ],
     "citation": [
       "CreativeWork",
       "Text"
+    ],
+    "citeAsID": [
+      "Text",
+      "URL"
+    ],
+    "citeWith": [
+      "CreativeWork"
     ],
     "codeRepository": [
       "URL"
@@ -127,6 +145,9 @@
     ],
     "contactType": [
       "Text"
+    ],
+    "continuousIntegration": [
+      "URL"
     ],
     "contributor": [
       "Organization",
@@ -138,6 +159,9 @@
     ],
     "copyrightYear": [
       "Number"
+    ],
+    "creditText": [
+      "Text"
     ],
     "dateCreated": [
       "Date"
@@ -151,14 +175,27 @@
     "description": [
       "Text"
     ],
+    "developmentStatus": [
+      "DefinedTerm",
+      "Text",
+      "URL"
+    ],
+    "documentation": [
+      "CreativeWork",
+      "URL"
+    ],
     "downloadUrl": [
       "URL"
+    ],
+    "editor": [
+      "Person"
     ],
     "email": [
       "Text"
     ],
-    "editor": [
-      "Person"
+    "embargoEndDate": [
+      "Date",
+      "DateTime"
     ],
     "endDate": [
       "Date",
@@ -184,6 +221,9 @@
     "hasPart": [
       "CreativeWork"
     ],
+    "hasSourceCode": [
+      "SoftwareSourceCode"
+    ],
     "identifier": [
       "PropertyValue",
       "URL"
@@ -196,6 +236,12 @@
     ],
     "isPartOf": [
       "CreativeWork"
+    ],
+    "isSourceCodeOf": [
+      "SoftwareApplication"
+    ],
+    "issueTracker": [
+      "URL"
     ],
     "keywords": [
       "Text"
@@ -240,7 +286,21 @@
       "Organization",
       "Person"
     ],
+    "readme": [
+      "URL"
+    ],
+    "referencePublication": [
+      "ScholarlyArticle"
+    ],
     "relatedLink": [
+      "URL"
+    ],
+    "relatedSoftware": [
+      "SoftwareApplication",
+      "SoftwareSourceCode"
+    ],
+    "releaseNotes": [
+      "Text",
       "URL"
     ],
     "review": [
@@ -251,10 +311,6 @@
     ],
     "reviewBody": [
       "Text"
-    ],
-    "releaseNotes": [
-      "Text",
-      "URL"
     ],
     "roleName": [
       "Text",
@@ -299,62 +355,6 @@
     "version": [
       "Number",
       "Text"
-    ],
-    "author": [
-      "Organization",
-      "Person"
-    ],
-    "alternateName": [
-      "Text"
-    ],
-    "creditText": [
-      "Text"
-    ],
-    "buildInstructions": [
-      "CreativeWork",
-      "URL"
-    ],
-    "citeAsID": [
-      "Text",
-      "URL"
-    ],
-    "citeWith": [
-      "CreativeWork"
-    ],
-    "continuousIntegration": [
-      "URL"
-    ],
-    "documentation": [
-      "CreativeWork",
-      "URL"
-    ],
-    "developmentStatus": [
-      "DefinedTerm",
-      "Text",
-      "URL"
-    ],
-    "embargoEndDate": [
-      "Date",
-      "DateTime"
-    ],
-    "hasSourceCode": [
-      "SoftwareSourceCode"
-    ],
-    "issueTracker": [
-      "URL"
-    ],
-    "isSourceCodeOf": [
-      "SoftwareApplication"
-    ],
-    "readme": [
-      "URL"
-    ],
-    "referencePublication": [
-      "ScholarlyArticle"
-    ],
-    "relatedSoftware": [
-      "SoftwareApplication",
-      "SoftwareSourceCode"
     ]
   },
   "class_parents": {
