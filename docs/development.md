@@ -101,7 +101,7 @@ The full run fails on unlisted survivors and lists mutants with no tests as unco
 List a mutation that cannot alter behaviour, with its reason, in [`tests/mutation-baseline.txt`](https://github.com/simonvanlierde/codemeta-drift/blob/main/tests/mutation-baseline.txt).
 The command also fails when tests catch a listed mutation.
 `just mutation-diff` runs only the functions your branch changed since `origin/main`; give it another ref to compare against.
-CI runs `just mutation` weekly, on Mondays ([`mutation.yml`](https://github.com/simonvanlierde/codemeta-drift/blob/main/.github/workflows/mutation.yml)), and a ready pull request that changes `src/` gets the diff run.
+CI runs `just mutation` weekly, on Mondays ([`mutation.yml`](https://github.com/simonvanlierde/codemeta-drift/blob/main/.github/workflows/mutation.yml)), and a ready pull request that changes `src/` or the mutation tooling gets the diff run.
 The advisory check fails on unlisted survivors or mutants with no tests. It never blocks a merge.
 
 ## Update expected findings

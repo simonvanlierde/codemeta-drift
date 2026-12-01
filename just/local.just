@@ -24,6 +24,8 @@ local-check:
 # check for stale baseline entries, so run `just mutation` before a release.
 
 # Mutation-test the modules in pyproject's [tool.mutmut].
+# Patterns arrive as "$@", never pasted into the script: mutation-diff builds them from file names.
+[positional-arguments]
 mutation *names:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -33,7 +35,7 @@ mutation *names:
     rm -rf mutants
     # The patterns hold *, so keep the shell from expanding them as file names.
     set -f
-    uv run mutmut run {{ names }}
+    uv run mutmut run "$@"
     results=$(uv run mutmut results)
     survivors=$(sed -n 's/^ *\(.*\): survived$/\1/p' <<<"$results" | sort)
     uncovered=$(sed -n 's/^ *\(.*\): no tests$/\1/p' <<<"$results" | sort)
@@ -43,7 +45,7 @@ mutation *names:
     echo "${new:-none}"
     echo "mutants with no tests (uncovered):"
     echo "${uncovered:-none}"
-    if [ -z "{{ names }}" ]; then
+    if [ "$#" -eq 0 ]; then
         gone=$(comm -13 <(echo "$survivors") <(echo "$listed" | sed '/^$/d'))
         echo "listed but no longer surviving (drop them):"
         echo "${gone:-none}"
@@ -56,10 +58,10 @@ mutation *names:
 mutation-diff base='origin/main':
     #!/usr/bin/env bash
     set -euo pipefail
-    patterns=$(uv run python {{ justfile_directory() }}/just/mutation_diff.py "$(git merge-base {{ base }} HEAD)")
+    patterns=$(uv run python {{ quote(justfile_directory() / "just" / "mutation_diff.py") }} "$(git merge-base {{ quote(base) }} HEAD)")
     if [ -z "$patterns" ]; then echo "no changed function in a mutated module"; exit 0; fi
     set -f
-    {{ just_executable() }} --justfile {{ justfile() }} mutation $patterns
+    {{ quote(just_executable()) }} --justfile {{ quote(justfile()) }} mutation $patterns
 
 # Write each tag's SSSOM export to a temp file and validate it with the pinned reference tool (needs network for uvx).
 sssom-validate:
