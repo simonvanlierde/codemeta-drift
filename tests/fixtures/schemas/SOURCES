@@ -9,4 +9,4 @@ cargo.json        https://json.schemastore.org/cargo.json                       
 composer.json     https://raw.githubusercontent.com/composer/composer/2.11.2/res/composer-schema.json   39cac7309375b805ea3897ae9a23cddbd7056eb7e94db64655c879259eebcd22
 # zenodo.json is a locally authored structural subset, not an upstream schema copy.
 # Its x-source records the reviewed commit and importer blob hashes. See docs/zenodo-schema.md.
-zenodo.json https://github.com/zenodo/zenodo-rdm/tree/93fe9f413d7fffc00d8207911c57dad2df9a2392 790dd979f8985047f2445b126bf44b73bd792f51449192efb13c60a83e12b6ff
+zenodo.json https://github.com/zenodo/zenodo-rdm/tree/e91a574abd14e70e1d864719d6d6970417072bf8 44914f66c68434cd7792ff2e42bb52afbda30949e05fca73c20476a84099aa38
