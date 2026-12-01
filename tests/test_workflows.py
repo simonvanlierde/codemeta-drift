@@ -158,14 +158,25 @@ def _workflow(name: str) -> dict:
 
 
 # The template's own scheduled workflows (fair, links, scorecard) are its to change.
-@pytest.mark.parametrize("name", ["advisories.yml", "copier-update.yml", "pages.yml", "schema-watch.yml"])
+@pytest.mark.parametrize(
+    "name", ["advisories.yml", "copier-update.yml", "mutation.yml", "pages.yml", "schema-watch.yml"]
+)
 def test_a_scheduled_workflow_reports_its_failure(name: str):
     workflow = _workflow(name)
     assert "schedule" in workflow[True]  # YAML reads the bare key on as True
     notify = workflow["jobs"]["notify"]
     assert notify["uses"].endswith("/.github/workflows/report-failure.yml")
-    assert set(notify["needs"]) == set(workflow["jobs"]) - {"notify"}
+    # A pull-request-only job, such as mutation's advisory diff run, never notifies.
+    scheduled = {
+        key
+        for key, job in workflow["jobs"].items()
+        if key != "notify" and "github.event_name == 'pull_request'" not in job.get("if", "")
+    }
+    assert set(notify["needs"]) == scheduled
     assert "github.event_name == 'schedule'" in notify["if"]
+    # A job past its timeout-minutes ends cancelled, not failed.
+    assert "contains(needs.*.result, 'failure')" in notify["if"]
+    assert "contains(needs.*.result, 'cancelled')" in notify["if"]
     assert notify["permissions"] == {"issues": "write"}
 
 

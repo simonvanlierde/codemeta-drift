@@ -67,18 +67,19 @@ def main(base: str) -> None:
     only = config.get("only_mutate")
     skip = config.get("do_not_mutate", [])
     names = subprocess.run(
-        ["git", "diff", "--relative", "--name-only", base, "--", "*.py"],
+        ["git", "diff", "-z", "--relative", "--name-only", base, "--", "*.py"],
         check=True,
         capture_output=True,
-        text=True,
-    ).stdout.split()
+        encoding="utf-8",
+    ).stdout.split("\0")
     untracked = subprocess.run(
-        ["git", "ls-files", "--others", "--exclude-standard", "--", "*.py"],
+        ["git", "ls-files", "-z", "--others", "--exclude-standard", "--", "*.py"],
         check=True,
         capture_output=True,
-        text=True,
-    ).stdout.split()
-    for name in [*names, *untracked]:
+        encoding="utf-8",
+    ).stdout.split("\0")
+    # -z: git quotes a non-ASCII path otherwise, and a plain split() cuts one that holds a space.
+    for name in filter(None, [*names, *untracked]):
         path = Path(name)
         if not path.exists() or not any(path.is_relative_to(r) for r in roots):
             continue

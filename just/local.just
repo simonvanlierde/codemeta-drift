@@ -58,10 +58,10 @@ mutation *names:
 mutation-diff base='origin/main':
     #!/usr/bin/env bash
     set -euo pipefail
-    patterns=$(uv run python {{ justfile_directory() }}/just/mutation_diff.py "$(git merge-base {{ base }} HEAD)")
+    patterns=$(uv run python {{ quote(justfile_directory() / "just" / "mutation_diff.py") }} "$(git merge-base {{ quote(base) }} HEAD)")
     if [ -z "$patterns" ]; then echo "no changed function in a mutated module"; exit 0; fi
     set -f
-    {{ just_executable() }} --justfile {{ justfile() }} mutation $patterns
+    {{ quote(just_executable()) }} --justfile {{ quote(justfile()) }} mutation $patterns
 
 # Write each tag's SSSOM export to a temp file and validate it with the pinned reference tool (needs network for uvx).
 sssom-validate:
