@@ -29,7 +29,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The crosswalk matrix keeps its format and term headers in view, filters by format, term and status, shows the
   reviewed path first, and links to a single cell. See [coverage](docs/coverage.md).
 - `hub sssom`'s `mapping_set_version` adds a hash of the file's content to the export's generator version, for
-  example `0.10.0+3f9c0a1b2d4e`. The site republishes each set on every push under the same `mapping_set_id`, so a
+  example `0.11.0+3f9c0a1b2d4e`. The site republishes each set on every push under the same `mapping_set_id`, so a
   reader that caches by version now sees each change, not only the ones a release brings. Compare it as a plain
   string, since SemVer ignores the part after `+`.
 

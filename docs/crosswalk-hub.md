@@ -83,7 +83,7 @@ before it.
 The header names the set (`mapping_set_id`, title, description and version), its curator by
 ORCID (`creator_id`) and this repository as `mapping_provider`.
 `mapping_set_version` is the export's generator version plus the first 12 hex digits of a SHA-256 of
-the rest of the file, such as `0.10.0+3f9c0a1b2d4e`. The site rebuilds the set on every push under the
+the rest of the file, such as `0.11.0+3f9c0a1b2d4e`. The site rebuilds the set on every push under the
 same `mapping_set_id`, and the hash part changes exactly when the content does. Compare the version as a
 plain string: SemVer ignores everything after `+` when it orders versions.
 
