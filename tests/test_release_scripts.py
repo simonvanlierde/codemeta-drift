@@ -177,6 +177,23 @@ def test_verify_tag_refuses_a_missing_tag(signed_repo: Path):
     assert "does not exist" in result.stderr
 
 
+def test_verify_tag_fetch_needs_an_origin_ref(signed_repo: Path):
+    result = _verify(signed_repo, "--fetch", "v1.0.0", "main")
+    assert result.returncode == 2
+    assert "--fetch needs origin/BRANCH" in result.stderr
+
+
+def test_verify_tag_fetch_reads_the_tag_from_origin(signed_repo: Path, tmp_path: Path):
+    """A checkout without the annotated tag, as a workflow has, gets it and the branch from origin."""
+    _sign(signed_repo, "v1.0.0", "good")
+    clone = tmp_path / "clone"
+    assert _git(tmp_path, "clone", "-q", "--no-tags", f"file://{signed_repo}", clone).returncode == 0
+    _git(clone, "update-ref", "-d", "refs/remotes/origin/main")
+    assert _verify(clone, "v1.0.0", "origin/main").returncode == 1
+    result = _verify(clone, "--fetch", "v1.0.0", "origin/main")
+    assert result.returncode == 0, result.stderr
+
+
 @pytest.mark.parametrize("version", ["1.2", "v1.2.3", "1.2.3-rc1", "1.2.3 "])
 def test_tag_release_refuses_a_malformed_version(version: str):
     result = subprocess.run(["bash", SCRIPTS / "tag-release.sh", version], capture_output=True, text=True, check=False)

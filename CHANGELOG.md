@@ -7,12 +7,38 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Upgrade
+
+- Mapping schema 1.11 adds three optional fields. A 1.10 schema copy still validates the file; replace it to
+  check the new fields' shapes. See [the file](docs/mapping-export.md#the-file).
+- The checker reports four more findings on a CodeMeta 4.0 checkout, the new `RANGE_*` codes below. A CI job
+  that counts findings or matches codes sees them.
+
+### Added
+
+- The mapping export gives each CodeMeta term's expected types in `term_ranges`, the context's capitalised keys
+  in `context_types`, and the schema.org v30 parents of every class they name in `class_parents`, so a tool can
+  type-check a codemeta.json without its own vocabulary. See [the file](docs/mapping-export.md#the-file).
+- The checker reports four new range codes. CodeMeta 4.0 has one `RANGE_NONSTANDARD_TYPE` for `schema:String`,
+  which exports as `Text`, and three `RANGE_MISMATCH` findings where `rangeIncludes` differs from the property
+  table. `RANGE_MISSING` flags a table row with no type. `RANGE_UNKNOWN_TYPE` blocks export when a range type
+  or context class can't be resolved. See [every check](docs/checks.md#every-check).
+
 ### Changed
 
+- The crosswalk matrix keeps its format and term headers in view, filters by format, term and status, shows the
+  reviewed path first, and links to a single cell. See [coverage](docs/coverage.md).
 - `hub sssom`'s `mapping_set_version` adds a hash of the file's content to the export's generator version, for
   example `0.10.0+3f9c0a1b2d4e`. The site republishes each set on every push under the same `mapping_set_id`, so a
   reader that caches by version now sees each change, not only the ones a release brings. Compare it as a plain
   string, since SemVer ignores the part after `+`.
+
+### Fixed
+
+- A CSV field longer than 128 KiB exits 3, as other unreadable input does, instead of a traceback with exit 1.
+- The Zenodo schema snapshot follows the importer's move from `github/` to `vcs/` in zenodo-rdm (pinned to
+  `e91a574`), so the live contract check no longer gets HTTP 404. No mapped path changes. See
+  [Zenodo schema](docs/zenodo-schema.md).
 
 ## [0.10.0] - 2026-11-30
 

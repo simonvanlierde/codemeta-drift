@@ -54,6 +54,9 @@ The docs pages are then at `/docs/`. `just docs-serve` previews the docs alone, 
 save, without the coverage page's fonts. The `pages` workflow builds both on every pull request
 and deploys from main and every Monday. The `docs` workflow fails a pull request on a broken
 link or any other warning.
+
+The docs build has its own project in `docs-site/`, locked in `docs-site/uv.lock`. After changing
+its dependencies, run `just docs-sync` and commit the lock.
 [`site/DESIGN.md`](https://github.com/simonvanlierde/codemeta-drift/blob/main/site/DESIGN.md) holds the design rules.
 
 ## Social card

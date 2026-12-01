@@ -20,7 +20,8 @@ local-check:
 
 # Fails on a survivor not in tests/mutation-baseline.txt, and on a listed one that no longer
 # survives, so the list stays true. Give mutmut patterns (`just mutation 'codemeta_drift.checks.x_name__mutmut_*'`)
-# to mutate only those; that run fails on mutants with no tests and skips the check for stale baseline entries.
+# to mutate only those; that run fails on an unlisted survivor or a mutant with no tests, and skips the
+# check for stale baseline entries, so run `just mutation` before a release.
 
 # Mutation-test the modules in pyproject's [tool.mutmut].
 # Patterns arrive as "$@", never pasted into the script: mutation-diff builds them from file names.
@@ -52,9 +53,6 @@ mutation *names:
     else
         [ -z "$new$uncovered" ]
     fi
-
-# Fails on an unlisted survivor or a mutant with no tests. Run
-# `just mutation` before a release, since it also finds the listed ones to drop.
 
 # The same check for the functions this branch changed since it split off a git ref (origin/main unless given).
 mutation-diff base='origin/main':

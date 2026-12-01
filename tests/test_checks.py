@@ -1,12 +1,24 @@
 import ast
 import json
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
+from typing import Any
 
 import pytest
 
-from codemeta_drift.checks import VALID_EXAMPLES, Finding, check, code_span, csv_rows
+from codemeta_drift.checks import (
+    CLASS_PARENTS,
+    DATATYPES,
+    VALID_EXAMPLES,
+    Finding,
+    check,
+    code_span,
+    context_types,
+    csv_rows,
+    term_ranges,
+)
+from codemeta_drift.export import class_parents
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -308,6 +320,205 @@ def test_4_0_evidence_for_the_alignment_issue():
         ("AGGREGATE_FORMAT", "code.json"),
     ]:
         assert fact in found
+
+
+RANGE_FACTS: dict[str, dict[str, Any]] = {
+    "3.0": {
+        "ranges": {
+            "author": ["Organization", "Person"],
+            "citation": ["CreativeWork", "URL"],
+            "startDate": ["Date", "DateTime"],
+        },
+        "found": [("RANGE_UNKNOWN_TYPE", "reviewBody")],
+    },
+    "3.1": {"ranges": {"identifier": ["PropertyValue", "URL"], "funding": ["Text"]}, "found": []},
+    "4.0": {
+        "ranges": {
+            "citation": ["CreativeWork", "Text"],
+            "funding": ["Grant", "Text"],
+            "maintainer": ["Organization", "Person"],
+            "citeAsID": ["Text", "URL"],
+            "buildInstructions": ["CreativeWork", "URL"],
+        },
+        "found": [
+            ("RANGE_NONSTANDARD_TYPE", "citeAsID"),
+            *(("RANGE_MISMATCH", t) for t in ("buildInstructions", "developmentStatus", "embargoEndDate")),
+            *(("TERM_NO_ROW", t) for t in ("archivedAt", "encodingFormat", "featureList")),
+            *(("TABLE_NO_TERM", t) for t in ("encoding", "fileFormat", "position", "softwareSuggestions")),
+        ],
+    },
+}
+
+
+@pytest.mark.parametrize("tag", RANGE_FACTS)
+def test_term_ranges_of_each_release(tag: str):
+    """Ranges use schema.org names, every class climbs to Thing, and the known gaps are findings.
+
+    3.0 has the type cell 'The actual body of the review' and 'Datetime'; 4.0 has schema:String.
+    """
+    files = load_fixture(tag)
+    ranges, _ = term_ranges(files)
+    named = {*context_types(files), *(t for r in ranges.values() for t in r)}
+    assert named <= DATATYPES | CLASS_PARENTS.keys()
+    parents = class_parents(named)
+    assert named - DATATYPES <= parents.keys()
+    assert set().union(*(roots(parents, name) for name in parents)) == {"Thing"}
+    for term, expected in RANGE_FACTS[tag]["ranges"].items():
+        assert ranges[term] == expected
+    found, facts = codes(files), RANGE_FACTS[tag]["found"]
+    assert [f for f in facts if f not in found] == []
+    assert sorted(f for f in found if f[0].startswith("RANGE_")) == sorted(
+        f for f in facts if f[0].startswith("RANGE_")
+    )
+
+
+def roots(parents: Mapping[str, Sequence[str]], name: str, path: tuple[str, ...] = ()) -> set[str]:
+    """Where every chain of parents from a class ends; fails on a cycle."""
+    assert name not in path, f"cycle at {name}"
+    if not parents[name]:
+        return {name}
+    return set().union(*(roots(parents, parent, (*path, name)) for parent in parents[name]))
+
+
+def test_every_class_parent_chain_ends_at_thing():
+    assert set().union(*(roots(CLASS_PARENTS, name) for name in CLASS_PARENTS)) == {"Thing"}
+
+
+def test_roots_follows_every_parent():
+    assert roots({"A": ["Thing", "B"], "B": ["Other"], "Thing": [], "Other": []}, "A") == {"Thing", "Other"}
+
+
+UNKNOWN = "is not a schema.org v30 type this check knows"
+
+
+@pytest.mark.parametrize(
+    ("cell", "given", "ranges", "found"),
+    [
+        ("Datetime  or Text", None, ["DateTime", "Text"], []),
+        (" Text ", None, ["Text"], []),
+        ("   ", None, None, ["RANGE_MISSING properties_description.csv: readme: line 3 has no type"]),
+        (
+            "Text or Datum",
+            None,
+            ["Text"],
+            [f"RANGE_UNKNOWN_TYPE properties_description.csv: readme: 'Datum' {UNKNOWN}"],
+        ),
+        (
+            "URL",
+            [{"@id": "schema:URL"}, {"@id": "schema:CreativeWork"}],
+            ["CreativeWork", "URL"],
+            [
+                (
+                    "RANGE_MISMATCH codemeta_all.jsonld: readme: rangeIncludes gives CreativeWork or URL,"
+                    " properties_description.csv gives URL"
+                )
+            ],
+        ),
+        (
+            "Text or URL",
+            [{"@id": "schema:String"}, {"@id": "schema:URL"}],
+            ["Text", "URL"],
+            [f"RANGE_NONSTANDARD_TYPE codemeta_all.jsonld: readme: 'String' {UNKNOWN}; read as Text"],
+        ),
+        (
+            "Date or DateTime",
+            {"@id": "schema:Date"},
+            ["Date"],
+            [
+                (
+                    "RANGE_MISMATCH codemeta_all.jsonld: readme: rangeIncludes gives Date,"
+                    " properties_description.csv gives Date or DateTime"
+                )
+            ],
+        ),
+        ("", {"@id": "schema:URL"}, ["URL"], ["RANGE_MISSING properties_description.csv: readme: line 3 has no type"]),
+        ("", None, None, ["RANGE_MISSING properties_description.csv: readme: line 3 has no type"]),
+        # Nothing known in rangeIncludes: the table's range stays, with no empty RANGE_MISMATCH.
+        ("Text", [], ["Text"], []),
+        (
+            "Text",
+            {"@id": "schema:Widget"},
+            ["Text"],
+            [f"RANGE_UNKNOWN_TYPE codemeta_all.jsonld: readme: 'Widget' {UNKNOWN}"],
+        ),
+    ],
+)
+def test_term_range_merges_table_and_definitions(cell: str, given: object, ranges: list[str] | None, found: list[str]):
+    """The definitions' rangeIncludes wins over the table; spellings are normalised; schema:String reads as Text."""
+    node = {**DEFINITIONS["@graph"][0], **({"schema:rangeIncludes": given} if given is not None else {})}
+    files = snapshot(
+        table="\n".join([*TABLE[:2], f"codemeta:SoftwareSourceCode,readme,{cell},x"]), definitions={"@graph": [node]}
+    )
+    got, findings = term_ranges(files)
+    assert got == {"name": ["Text"], **({"readme": ranges} if ranges else {})}
+    assert [str(f) for f in findings] == found
+
+
+@pytest.mark.parametrize(
+    "spelling", ["schema:CreativeWork", "https://schema.org/CreativeWork", "http://schema.org/CreativeWork"]
+)
+def test_range_type_iri_spellings_are_equivalent(spelling: str):
+    node = {**DEFINITIONS["@graph"][0], "schema:rangeIncludes": [{"@id": "schema:URL"}, {"@id": spelling}]}
+    files = snapshot(definitions={"@graph": [node]})
+    ranges, findings = term_ranges(files)
+    assert ranges["readme"] == ["CreativeWork", "URL"]
+    assert [f.code for f in findings] == ["RANGE_MISMATCH"]
+
+
+def test_a_definition_with_a_full_codemeta_iri_overrides_the_table():
+    iri = "https://w3id.org/codemeta/terms/readme"
+    node = {**DEFINITIONS["@graph"][0], "@id": iri, "schema:rangeIncludes": {"@id": "schema:CreativeWork"}}
+    files = snapshot(definitions={"@graph": [node]}, context={"@context": {**CONTEXT, "readme": {"@id": iri}}})
+    ranges, findings = term_ranges(files)
+    assert ranges["readme"] == ["CreativeWork"]
+    assert [f.code for f in findings] == ["RANGE_MISMATCH"]
+
+
+@pytest.mark.parametrize("unknown", [False, True])
+def test_a_definition_without_a_label_keeps_its_range(*, unknown: bool):
+    node = {
+        "@id": "codemeta:readme",
+        "@type": "rdf:Property",
+        "schema:rangeIncludes": [{"@id": "schema:CreativeWork"}, *([{"@id": "schema:EntryPoint"}] if unknown else [])],
+    }
+    files = snapshot(definitions={"@graph": [node]})
+    ranges, _ = term_ranges(files)
+    assert ranges["readme"] == ["CreativeWork"]
+    expected = [("DEFINITION_NO_TERM", ""), ("RANGE_MISMATCH", "readme")]
+    if unknown:
+        expected.insert(1, ("RANGE_UNKNOWN_TYPE", "codemeta:readme"))
+    assert codes(files) == expected
+
+
+def test_a_schema_org_definition_does_not_override_the_table():
+    node = {
+        "@id": "schema:name",
+        "@type": "rdf:Property",
+        "rdfs:label": "name",
+        "schema:rangeIncludes": {"@id": "schema:URL"},
+    }
+    codemeta_node = {**DEFINITIONS["@graph"][0], "schema:rangeIncludes": {"@id": "schema:CreativeWork"}}
+    files = snapshot(definitions={"@graph": [node, codemeta_node]})
+    ranges, findings = term_ranges(files)
+    assert ranges == {"name": ["Text"], "readme": ["CreativeWork"]}
+    assert [(f.code, f.term) for f in findings] == [("RANGE_MISMATCH", "readme")]
+
+
+def test_a_table_without_a_type_column_gives_no_range():
+    files = snapshot(table="Parent Type,Property\nschema:Thing,name\ncodemeta:SoftwareSourceCode,readme\n")
+    got, findings = term_ranges(files)
+    assert got == {}
+    assert [str(f) for f in findings] == [
+        "RANGE_MISSING properties_description.csv: name: line 2 has no type",
+        "RANGE_MISSING properties_description.csv: readme: line 3 has no type",
+    ]
+
+
+def test_unknown_context_class_is_a_finding():
+    files = snapshot(context={"@context": {**CONTEXT, "Widget": {"@id": "schema:Widget"}}})
+    assert [str(f) for f in check(files)] == [
+        f"RANGE_UNKNOWN_TYPE codemeta.jsonld: Widget: context class 'Widget' {UNKNOWN}"
+    ]
 
 
 def drop_zenodo_row(files: dict[str, str]) -> None:

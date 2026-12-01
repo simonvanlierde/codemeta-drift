@@ -14,6 +14,7 @@ error so standard output is never a partial file. A TAG with no curated rows is 
 
 import argparse
 import contextlib
+import csv
 import fnmatch
 import json
 import os
@@ -34,7 +35,7 @@ JSON_VERSION = 1
 
 EXIT_FINDINGS, EXIT_USAGE, EXIT_CANNOT_RUN, EXIT_INTERRUPTED = 1, 2, 3, 130
 
-READ_ERRORS = (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError, RecursionError)
+READ_ERRORS = (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError, RecursionError, csv.Error)
 """What a missing, unreadable or malformed input raises: the command could not run (exit 3), never exit 1."""
 
 INPUTS = (
