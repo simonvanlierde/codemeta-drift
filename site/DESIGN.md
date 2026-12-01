@@ -3,12 +3,8 @@
 A proofreader's pass over the crosswalks: the sheet is paper and ink, and a red pen marks what the crosswalk got wrong or left out. Product context is in [PRODUCT.md](PRODUCT.md); [style.css](style.css) is
 the source of truth for values.
 
-- **Paper and ink, one red.** Warm paper `#fbf9f6`, ink `#211f24`, faint `#5c5a60`. Red (`--mark`, `#b3261e`) marks only
-  what a crosswalk gets wrong (a strong wash) or leaves out (a light wash); a cell that names the right field in
-  another notation gets the red mark with no wash. Cells that work stay ink, and so do cells that are right by
-  CodeMeta's definition but not by the page's narrower reading, or that need only another field beside them; a format with no field is a faint dash. Dark mode keeps the roles on a near-black paper with a lighter red (`#ff948b`).
-- **Navy is for links.** `--link` (`#2f4b7c`, `#9fb9ec` in dark mode) colours the text links and the card's dashed rule, and
-  nothing else: it never marks a cell, a state or a filter. The tabs, filters and releases stay ink.
+- **Paper and ink, one Venetian red.** Shared University Press / Monograph family ground: warm rag paper `#f4f1ea`, ink `#1b1a18`, faint `#59554d`. Venetian red (`--mark`, `#a42420`) marks both the brand accent/links and what a crosswalk gets wrong (a strong wash) or leaves out (a light wash); a cell that names the right field in another notation gets the red mark with no wash. Cells that work stay ink, and so do cells that are right by CodeMeta's definition but not by the page's narrower reading, or that need only another field beside them; a format with no field is a faint dash. Dark mode keeps the roles on charcoal paper (`#181715`) with a lighter red (`#f08c84`).
+- **Mark.** A Venetian red offset-bars stamp (`logo.svg` / `favicon.svg`) shared across the coverage page, Zensical docs header, and social card.
 - **Contrast.** Every text pair clears AA: ink 15.5:1, faint 6.5:1, red 6.2:1 on paper and 5.0:1 on its strong
   wash, navy 8.3:1 (dark mode: red 8.3:1 and 6.4:1, light navy 8.9:1). `--control-border` clears 3:1 against paper and tint in both themes for button and select boundaries.
 - **Marks and words, not colour alone.** ✓ as written, ⊂ scope, ≈ notation, ✎ corrected, + added, – no field, ∅ no CodeMeta property. The status picker and the matrix key use the same marks.

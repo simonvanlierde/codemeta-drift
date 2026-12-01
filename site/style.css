@@ -28,44 +28,44 @@
 :root {
   --serif: Newsreader, Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
   --mono: "JetBrains Mono", ui-monospace, "Cascadia Code", Menlo, Consolas, "Liberation Mono", monospace;
-  --paper: #fbf9f6;
-  --ink: #211f24;
-  --faint: #5c5a60;
-  --rule: #ddd9d4;
-  --control-border: #85817e;
-  --tint: #f2efea;
-  --mark: #b3261e;
-  --mark-wash: #f6dcd9;
-  --mark-light: #fbeceb;
-  --link: #2f4b7c;
+  --paper: #f4f1ea;
+  --ink: #1b1a18;
+  --faint: #59554d;
+  --rule: #cbc5b8;
+  --control-border: #858077;
+  --tint: #eae6dc;
+  --mark: #a42420;
+  --mark-wash: #f5d8d5;
+  --mark-light: #faeae8;
+  --link: #a42420;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --paper: #1a1819;
-    --ink: #ebe7e6;
-    --faint: #a9a2a4;
-    --rule: #3b3639;
-    --control-border: #7c7678;
-    --tint: #262324;
-    --mark: #ff948b;
+    --paper: #181715;
+    --ink: #ece8df;
+    --faint: #b5afa3;
+    --rule: #3d3a34;
+    --control-border: #7c766d;
+    --tint: #22201d;
+    --mark: #f08c84;
     --mark-wash: #4a2220;
     --mark-light: #321e1e;
-    --link: #9fb9ec;
+    --link: #f08c84;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --paper: #1a1819;
-  --ink: #ebe7e6;
-  --faint: #a9a2a4;
-  --rule: #3b3639;
-  --control-border: #7c7678;
-  --tint: #262324;
-  --mark: #ff948b;
+  --paper: #181715;
+  --ink: #ece8df;
+  --faint: #b5afa3;
+  --rule: #3d3a34;
+  --control-border: #7c766d;
+  --tint: #22201d;
+  --mark: #f08c84;
   --mark-wash: #4a2220;
   --mark-light: #321e1e;
-  --link: #9fb9ec;
+  --link: #f08c84;
   color-scheme: dark;
 }
 * {
@@ -85,6 +85,10 @@ select {
 }
 code {
   font-size: 0.85em;
+}
+.brand-mark {
+  vertical-align: -4px;
+  margin-right: 8px;
 }
 ::selection {
   background: var(--mark-wash);

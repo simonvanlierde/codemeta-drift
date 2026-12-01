@@ -2,12 +2,13 @@
    site/DESIGN.md: paper and ink, navy for links. Dark values have their own names because the
    engines mark the dark scheme differently. */
 :root {
-  --docs-paper: #fbf9f6;
-  --docs-ink: #211f24;
-  --docs-accent: #2f4b7c;
-  --docs-paper-dark: #1a1819;
-  --docs-ink-dark: #ebe7e6;
-  --docs-accent-dark: #9fb9ec;
+  --docs-paper: #f4f1ea;
+  --docs-ink: #1b1a18;
+  --docs-accent: #a42420;
+  --docs-paper-dark: #181715;
+  --docs-ink-dark: #ece8df;
+  --docs-accent-dark: #f08c84;
+  --docs-display: Newsreader, Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
   --docs-font: Newsreader, Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
   --docs-mono: "JetBrains Mono", ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
 }

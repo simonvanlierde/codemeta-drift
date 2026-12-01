@@ -6,54 +6,72 @@
 <!-- Source of docs/assets/og.png. Render: `just og-card`. -->
 <style>
   @font-face { font-family: Newsreader; src: url("../site/fonts/newsreader-latin-400-normal.woff2") format("woff2"); font-weight: 400; }
+  @font-face { font-family: Newsreader; src: url("../site/fonts/newsreader-latin-400-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; }
   @font-face { font-family: "JetBrains Mono"; src: url("../site/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2"); font-weight: 400; }
-  @font-face { font-family: "JetBrains Mono"; src: url("../site/fonts/jetbrains-mono-latin-700-normal.woff2") format("woff2"); font-weight: 700; }
   :root {
-    --paper: #fbf9f6; --ink: #211f24; --faint: #5c5a60; --mark: #b3261e; --link: #2f4b7c; --asis: #e8e4de;
-    --serif: Newsreader, Charter, "Bitstream Charter", Cambria, Georgia, serif;
-    --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace;
+    --ground: #f4f1ea; --paper: #faf8f4; --ink: #1b1a18; --muted: #59554d;
+    --line: #cbc5b8; --accent: #a42420; --asis: #e5e0d5;
+    --display: Newsreader, Charter, Cambria, Georgia, serif;
+    --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
   }
   * { box-sizing: border-box; margin: 0; }
-  html, body { width: 1200px; height: 630px; overflow: hidden; background: var(--paper); color: var(--ink); }
-  /* One tile per matrix cell, placed by its row and term. Glyphs are about 55% of the tile. */
-  .c { position: absolute; display: grid; place-items: center; font: 400 var(--g)/1 var(--serif); }
-  .o, .s { background: var(--asis); color: #9a938a; }
-  .q { color: var(--mark); }
-  .x { background: var(--mark); color: var(--paper); }
-  .p { border: 3px solid var(--mark); color: var(--mark); }
-  main { position: absolute; z-index: 1; left: 285px; top: 0; width: 630px; height: 630px; }
-  h1 { position: absolute; font: 700 70px/1 var(--mono); letter-spacing: -0.04em; }
-  .job { position: absolute; font: 400 40px/1.2 var(--serif); width: 600px; }
-  .url { position: absolute; font: 400 32px/1 var(--mono); color: var(--faint); letter-spacing: -0.03em; }
-  .url::before { content: ""; display: block; width: 96px; border-top: 2px dashed var(--link); margin-bottom: 22px; }
-  :root { --g: 30px; }
-  h1 { top: 88px; } .job { top: 178px; } .url { top: 336px; }  .n { border: 2px dashed #cfc9c0; color: #cfc9c0; }
-
+  html, body { width: 1200px; height: 630px; overflow: hidden; background: var(--ground); color: var(--ink); font-family: var(--display); }
+  header {
+    margin: 0 72px; padding: 36px 0 22px; border-bottom: 2px solid var(--ink);
+    display: flex; align-items: baseline; justify-content: space-between;
+  }
+  .brand { display: inline-flex; align-items: center; gap: 18px; }
+  h1 { font: 400 56px/1 var(--display); letter-spacing: -0.02em; color: var(--ink); }
+  .url { font: 400 22px/1 var(--mono); color: var(--accent); }
+  main { padding: 24px 72px 0; }
+  .job { font: italic 400 34px/1.25 var(--display); color: var(--muted); }
+  #m {
+    margin-top: 28px; display: grid; grid-template-columns: repeat(19, 1fr); gap: 6px;
+  }
+  .c {
+    height: 48px; display: grid; place-items: center; border-radius: 2px;
+    font: 400 24px/1 var(--display);
+  }
+  .o, .s { background: var(--asis); color: #7a7469; }
+  .q { background: var(--paper); border: 1px solid var(--line); color: var(--accent); }
+  .x { background: var(--accent); color: var(--paper); }
+  .p { background: var(--paper); border: 2px solid var(--accent); color: var(--accent); }
+  .n { border: 1.5px dashed var(--line); color: #b2aba0; }
+  footer {
+    position: absolute; left: 72px; right: 72px; bottom: 32px;
+    display: flex; justify-content: space-between; align-items: center;
+    padding-top: 16px; border-top: 1px solid var(--line);
+    font: 400 22px/1.2 var(--display); color: var(--muted);
+  }
 </style>
 </head>
 <body>
-<!-- Cells are CodeMeta 4.0's crosswalk status for CFF, Zenodo, DataCite, BibTeX, pyproject.toml, PKG-INFO, Cargo, npm,
-     R DESCRIPTION and Julia (rows) by the 19 terms of the page's matrix, from codemeta_drift.coverage on
-     examples/mapping-4.0.json. o = works as written, s = scope, q = notation, x = wrong, p = missing, - = no field. Each tile keeps its
-     matrix row and term order; a layout only chooses which cells to show. -->
-<div id="m"></div>
+<header>
+  <div class="brand">
+    <svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true">
+      <rect width="24" height="24" rx="3" fill="#a42420"/>
+      <rect x="4.5" y="6" width="10.5" height="4.25" rx="1.5" fill="#ffffff"/>
+      <rect x="9" y="13.75" width="10.5" height="4.25" rx="1.5" fill="#f6c8c4"/>
+    </svg>
+    <h1>codemeta-drift</h1>
+  </div>
+  <span class="url">simonvanlierde.com/codemeta-drift</span>
+</header>
 <main>
-  <h1>codemeta-drift</h1>
   <p class="job">Where CodeMeta's crosswalk cells work as written, and where they don't.</p>
-  <p class="url">simonvanlierde.com/codemeta-drift</p>
+  <!-- Real CodeMeta 4.0 crosswalk status for CFF, Zenodo, DataCite, and BibTeX across 19 terms. -->
+  <div id="m"></div>
 </main>
+<footer>
+  <span>Simon van Lierde · 2026</span>
+  <span>DOI: 10.5281/zenodo.23774728</span>
+</footer>
 <script>
   const rows = ["ooooox----qxsoooo--", "oooppqpppqossqooo--", "qooooqqooqxqspqqsq-", "opopp-----osssopqo-", "ppppp-----p--ppp---", "ooxpp-----s--pxo---", "xoopp-x---o--opx---", "ooopp-qpp-ossooo---", "xoxxxpxxxpossoo-o--", "oppppp-----ss------"];
-  // Top band: DataCite across all 19 terms. Staircase: rows (0, 1, 2, 3, 4, 5, 7, 8), terms 4-15 (the 12 consecutive terms with the fewest no-field cells), snug to the right edge; row i keeps its last k terms.
-  const P = 63, W = 56, H = 56, cols = 12, c0 = 4, sub = [0, 1, 2, 3, 4, 5, 7, 8], ks = [1, 2, 2, 3, 3, 6, 7, 9];
-  const cells = [];
-  for (let c = 0; c < 19; c++) cells.push([2, c, 3 + c * P, 14]);
-  ks.forEach((k, i) => { for (let j = cols - k; j < cols; j++) cells.push([sub[i], c0 + j, 3 + (7 + j) * P, 90 + i * P]); });
   const mark = { o: "✓", s: "⊂", q: "≈", x: "✎", p: "+", "-": "–" };
-  document.getElementById("m").innerHTML = cells.map(([r, c, x, y]) => {
-    const s = rows[r][c];
-    return `<div class="c ${s === "-" ? "n" : s}" style="left:${x}px;top:${y}px;width:${W}px;height:${H}px">${mark[s]}</div>`;
-  }).join("");
+  document.getElementById("m").innerHTML = rows.slice(0, 4).flatMap((row) =>
+    [...row].map((s) => `<div class="c ${s === "-" ? "n" : s}">${mark[s]}</div>`)
+  ).join("");
 </script>
 </body>
 </html>
