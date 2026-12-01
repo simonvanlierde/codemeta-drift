@@ -21,7 +21,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   type-check a codemeta.json without its own vocabulary. See [the file](docs/mapping-export.md#the-file).
 - The checker reports `RANGE_UNKNOWN_TYPE` for a range or context class schema.org doesn't have, such as 4.0's
   `schema:String`, and `RANGE_MISMATCH` where a `codemeta:` term's `rangeIncludes` differs from the property
-  table. CodeMeta 4.0 has one and three. See [every check](docs/checks.md#every-check).
+  table, and `RANGE_MISSING` for a property table row with no type. CodeMeta 4.0 has one, three and none. See
+  [every check](docs/checks.md#every-check).
 
 ### Changed
 

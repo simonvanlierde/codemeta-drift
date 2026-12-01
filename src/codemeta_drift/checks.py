@@ -154,13 +154,15 @@ def term_ranges(files: Mapping[str, str]) -> tuple[dict[str, list[str]], list[Fi
     ``schema:rangeIncludes`` for a term's IRI (the ``codemeta:`` terms, from 4.0), that range wins,
     and a table range that differs is ``RANGE_MISMATCH``. A term listed under several parents gets the
     union of its rows. Types are sorted and in schema.org spelling; a context term with no range is
-    left out, as ``TERM_NO_ROW`` already reports it.
+    left out; ``TERM_NO_ROW`` or ``RANGE_MISSING`` reports it.
     """
     findings: list[Finding] = []
     table: dict[str, set[str]] = {}
-    for _, row in table_rows(files):
+    for line, row in table_rows(files):
         cell = row[2].strip() if len(row) > 2 else ""
         names = re.split(r"\s+or\s+", cell) if cell else []
+        if not names:
+            findings.append(Finding("RANGE_MISSING", TABLE, row[1], f"line {line} has no type"))
         table.setdefault(row[1], set()).update(read_types(names, TABLE, row[1], findings))
     defined = defined_ranges(files, findings)
     ranges = {}

@@ -428,7 +428,8 @@ UNKNOWN = "is not a schema.org v30 type this check knows"
                 )
             ],
         ),
-        ("", {"@id": "schema:URL"}, ["URL"], []),
+        ("", {"@id": "schema:URL"}, ["URL"], ["RANGE_MISSING properties_description.csv: readme: line 3 has no type"]),
+        ("", None, None, ["RANGE_MISSING properties_description.csv: readme: line 3 has no type"]),
         # Nothing known in rangeIncludes: the table's range stays, with no empty RANGE_MISMATCH.
         ("Text", [], ["Text"], []),
         (
@@ -439,15 +440,25 @@ UNKNOWN = "is not a schema.org v30 type this check knows"
         ),
     ],
 )
-def test_term_range_merges_table_and_definitions(cell: str, given: object, ranges: list[str], found: list[str]):
+def test_term_range_merges_table_and_definitions(cell: str, given: object, ranges: list[str] | None, found: list[str]):
     """The definitions' rangeIncludes wins over the table; spellings are normalised; schema:String reads as Text."""
     node = {**DEFINITIONS["@graph"][0], **({"schema:rangeIncludes": given} if given is not None else {})}
     files = snapshot(
         table="\n".join([*TABLE[:2], f"codemeta:SoftwareSourceCode,readme,{cell},x"]), definitions={"@graph": [node]}
     )
     got, findings = term_ranges(files)
-    assert got == {"name": ["Text"], "readme": ranges}
+    assert got == {"name": ["Text"], **({"readme": ranges} if ranges else {})}
     assert [str(f) for f in findings] == found
+
+
+def test_a_table_without_a_type_column_gives_no_range():
+    files = snapshot(table="Parent Type,Property\nschema:Thing,name\ncodemeta:SoftwareSourceCode,readme\n")
+    got, findings = term_ranges(files)
+    assert got == {}
+    assert [str(f) for f in findings] == [
+        "RANGE_MISSING properties_description.csv: name: line 2 has no type",
+        "RANGE_MISSING properties_description.csv: readme: line 3 has no type",
+    ]
 
 
 def test_unknown_context_class_is_a_finding():

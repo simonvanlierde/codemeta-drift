@@ -140,7 +140,7 @@ def test_a_subcommand_whose_output_cannot_be_written_blames_the_output(command: 
 
 def test_no_drift_exits_0(tmp_path: Path):
     (tmp_path / "codemeta.jsonld").write_text('{"@context": {"name": "schema:name"}}')
-    (tmp_path / "properties_description.csv").write_text("Parent Type,Property\nschema:Thing,name\n")
+    (tmp_path / "properties_description.csv").write_text("Parent Type,Property,Type\nschema:Thing,name,Text\n")
     assert main([str(tmp_path)]) == 0
 
 
