@@ -72,7 +72,7 @@ repos:
   # .json files are read as JSON5, so comments and trailing commas in tsconfig
   # and VS Code settings pass; syntax errors and duplicate keys fail.
   - repo: https://github.com/simonvanlierde/jsonvet
-    rev: 5a7903a825c1f525a792a72a6ce92fe7f507df94 # frozen: v4.0.0
+    rev: bcbb9c3eb6199f81d430fbf5643a6b774103e631 # frozen: v4.1.1
     hooks:
       - id: jsonvet
 
@@ -128,9 +128,9 @@ repos:
     rev: bf727bb1f7b3634c26336c93134a5c38f5172a90 # frozen: v0.7.0
     hooks:
       - id: citesync
-        additional_dependencies: [packaging==26.3, ruamel-yaml==0.19.1, tomlkit==0.15.2]
+        additional_dependencies: [packaging==26.4, ruamel-yaml==0.19.1, tomlkit==0.15.2]
       - id: citesync-write
-        additional_dependencies: [packaging==26.3, ruamel-yaml==0.19.1, tomlkit==0.15.2]
+        additional_dependencies: [packaging==26.4, ruamel-yaml==0.19.1, tomlkit==0.15.2]
 
   - repo: https://github.com/kynan/nbstripout
     rev: 512fa4ac6e4674f3a748e7dd5a546c037ec39edf # frozen: 0.9.2
