@@ -110,6 +110,11 @@ test("a reason's URLs become links and trailing punctuation stays text", () => {
   assert.deepEqual(linkParts("no link"), ["no link"]);
 });
 
+test("a URL with no trailing punctuation, at the start or end or inside parentheses, is one link", () => {
+  assert.deepEqual(linkParts("https://example.org/a"), [{ url: "https://example.org/a" }]);
+  assert.deepEqual(linkParts("(https://example.org/a) and"), ["(", { url: "https://example.org/a" }, ") and"]);
+});
+
 test("a source link encodes each path segment and opens the line", () => {
   assert.equal(
     sourceHref("4.0", "crosswalks/Citation File Format 1.2.0.csv", 46),
@@ -196,6 +201,15 @@ test("Alt, Shift, and Ctrl or Meta with an arrow are left to the browser", () =>
     matrixKey(event, cells, [0, 1]);
     assert.deepEqual([event.taken, focused], [false, []], JSON.stringify(mods));
   }
+});
+
+test("an arrow key skips a null cell, such as a format with no column there", () => {
+  const cell = (open) => ({ open, focus() { this.focused = true; } });
+  const cells = [[cell(true), null, cell(true)]];
+  const event = press("ArrowRight");
+  matrixKey(event, cells, [0, 0]);
+  assert.equal(cells[0][2].focused, true);
+  assert.equal(event.taken, true);
 });
 
 test("Ctrl+Home and Meta+End move, and other keys are left alone", () => {
