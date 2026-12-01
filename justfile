@@ -24,8 +24,6 @@ fmt:
 hooks:
     prek run -a
 
-# Check the card at 300 px wide and cropped to the centre square (docs/development.md#social-card).
-
 # Render docs/og-card.html to the 1200x630 social card image, in each place the page serves it from.
 og-card:
     pnpm dlx playwright@1.64.1 install chromium
