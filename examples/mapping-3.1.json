@@ -104,11 +104,21 @@
       "Text",
       "URL"
     ],
+    "author": [
+      "Organization",
+      "Person"
+    ],
+    "buildInstructions": [
+      "URL"
+    ],
     "citation": [
       "CreativeWork",
       "URL"
     ],
     "codeRepository": [
+      "URL"
+    ],
+    "continuousIntegration": [
       "URL"
     ],
     "contributor": [
@@ -134,14 +144,20 @@
     "description": [
       "Text"
     ],
+    "developmentStatus": [
+      "Text"
+    ],
     "downloadUrl": [
       "URL"
+    ],
+    "editor": [
+      "Person"
     ],
     "email": [
       "Text"
     ],
-    "editor": [
-      "Person"
+    "embargoEndDate": [
+      "Date"
     ],
     "encoding": [
       "MediaObject"
@@ -164,11 +180,17 @@
       "Organization",
       "Person"
     ],
+    "funding": [
+      "Text"
+    ],
     "givenName": [
       "Text"
     ],
     "hasPart": [
       "CreativeWork"
+    ],
+    "hasSourceCode": [
+      "SoftwareSourceCode"
     ],
     "identifier": [
       "PropertyValue",
@@ -183,12 +205,21 @@
     "isPartOf": [
       "CreativeWork"
     ],
+    "isSourceCodeOf": [
+      "SoftwareApplication"
+    ],
+    "issueTracker": [
+      "URL"
+    ],
     "keywords": [
       "Text"
     ],
     "license": [
       "CreativeWork",
       "URL"
+    ],
+    "maintainer": [
+      "Person"
     ],
     "memoryRequirements": [
       "Text",
@@ -226,7 +257,17 @@
       "Organization",
       "Person"
     ],
+    "readme": [
+      "URL"
+    ],
+    "referencePublication": [
+      "ScholarlyArticle"
+    ],
     "relatedLink": [
+      "URL"
+    ],
+    "releaseNotes": [
+      "Text",
       "URL"
     ],
     "review": [
@@ -237,10 +278,6 @@
     ],
     "reviewBody": [
       "Text"
-    ],
-    "releaseNotes": [
-      "Text",
-      "URL"
     ],
     "roleName": [
       "Text",
@@ -256,6 +293,9 @@
       "CreativeWork"
     ],
     "softwareRequirements": [
+      "SoftwareSourceCode"
+    ],
+    "softwareSuggestions": [
       "SoftwareSourceCode"
     ],
     "softwareVersion": [
@@ -285,46 +325,6 @@
     "version": [
       "Number",
       "Text"
-    ],
-    "author": [
-      "Organization",
-      "Person"
-    ],
-    "softwareSuggestions": [
-      "SoftwareSourceCode"
-    ],
-    "continuousIntegration": [
-      "URL"
-    ],
-    "buildInstructions": [
-      "URL"
-    ],
-    "developmentStatus": [
-      "Text"
-    ],
-    "embargoEndDate": [
-      "Date"
-    ],
-    "funding": [
-      "Text"
-    ],
-    "readme": [
-      "URL"
-    ],
-    "issueTracker": [
-      "URL"
-    ],
-    "referencePublication": [
-      "ScholarlyArticle"
-    ],
-    "maintainer": [
-      "Person"
-    ],
-    "hasSourceCode": [
-      "SoftwareSourceCode"
-    ],
-    "isSourceCodeOf": [
-      "SoftwareApplication"
     ]
   },
   "class_parents": {

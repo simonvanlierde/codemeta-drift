@@ -607,3 +607,15 @@ def test_format_lists_match_the_formats():
     assert order
     assert listed == list(FORMATS)
     assert re.findall(r"`([a-z0-9.-]+)`", order[1]) == list(FORMATS)
+
+
+@pytest.mark.parametrize("tag", ["3.1", "4.0"])
+def test_reordering_the_context_keeps_the_export_bytes(tag: str):
+    """The export is pinned by its sha256, so a reordered codemeta.jsonld must not change it."""
+    files = read_dir(ROOT / "tests/fixtures" / tag)
+    mapping, _ = export(files, tag)
+    assert list(mapping["term_ranges"]) == sorted(mapping["term_ranges"])
+    context = json.loads(files["codemeta.jsonld"])
+    context["@context"] = dict(reversed(context["@context"].items()))
+    reordered, _ = export({**files, "codemeta.jsonld": json.dumps(context)}, tag)
+    assert json.dumps(reordered) == json.dumps(mapping)
