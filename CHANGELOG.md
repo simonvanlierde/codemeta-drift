@@ -22,13 +22,12 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The checker reports four new range codes. CodeMeta 4.0 has one `RANGE_NONSTANDARD_TYPE` for `schema:String`,
   which exports as `Text`, and three `RANGE_MISMATCH` findings where `rangeIncludes` differs from the property
   table. `RANGE_MISSING` flags a table row with no type. `RANGE_UNKNOWN_TYPE` blocks export when a range type
-  can't be resolved. See [every check](docs/checks.md#every-check).
+  or context class can't be resolved. See [every check](docs/checks.md#every-check).
 
 ### Changed
 
 - The crosswalk matrix keeps its format and term headers in view, filters by format, term and status, shows the
   reviewed path first, and links to a single cell. See [coverage](docs/coverage.md).
-
 - `hub sssom`'s `mapping_set_version` adds a hash of the file's content to the export's generator version, for
   example `0.10.0+3f9c0a1b2d4e`. The site republishes each set on every push under the same `mapping_set_id`, so a
   reader that caches by version now sees each change, not only the ones a release brings. Compare it as a plain
@@ -36,6 +35,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- A CSV field longer than 128 KiB exits 3, as other unreadable input does, instead of a traceback with exit 1.
 - The Zenodo schema snapshot follows the importer's move from `github/` to `vcs/` in zenodo-rdm (pinned to
   `e91a574`), so the live contract check no longer gets HTTP 404. No mapped path changes. See
   [Zenodo schema](docs/zenodo-schema.md).
