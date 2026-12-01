@@ -91,7 +91,7 @@ def context_terms(files: Mapping[str, str]) -> dict[str, str]:
 
 
 def context_types(files: Mapping[str, str]) -> list[str]:
-    """The context's class keys, such as Person and Role, sorted."""
+    """The context's capitalised keys, sorted: classes such as Person and Role, and the data types Text and URL."""
     return sorted(key for key in json.loads(files[CONTEXT])["@context"] if key[:1].isupper())
 
 
@@ -175,12 +175,14 @@ def term_ranges(files: Mapping[str, str]) -> tuple[dict[str, list[str]], list[Fi
 
 
 def defined_ranges(files: Mapping[str, str], findings: list[Finding]) -> dict[str, set[str]]:
-    """Maps each property IRI with a ``schema:rangeIncludes`` in the definitions, if present, to its types."""
+    """Maps each property IRI to the known types its ``schema:rangeIncludes`` names, where the definitions have one."""
     defined = {}
     for node in json.loads(files[DEFINITIONS])["@graph"] if DEFINITIONS in files else []:
         if (given := node.get("schema:rangeIncludes")) is not None:
             names = [g["@id"] for g in (given if isinstance(given, list) else [given])]
-            defined[node["@id"]] = read_types(names, DEFINITIONS, node["rdfs:label"], findings)
+            # An empty or all-unknown rangeIncludes gives no range, so the table's stays.
+            if types := read_types(names, DEFINITIONS, node["rdfs:label"], findings):
+                defined[node["@id"]] = types
     return defined
 
 
@@ -312,9 +314,11 @@ def check_crosswalks(files: Mapping[str, str]) -> Iterator[Finding]:
 
 def check_ranges(files: Mapping[str, str]) -> Iterator[Finding]:
     """Range types are schema.org's, and the table agrees with rangeIncludes; so are the context's classes."""
-    yield from term_ranges(files)[1]
+    _, findings = term_ranges(files)
+    yield from findings
     for name in context_types(files):
-        if why := canonical(name)[1]:
+        _, why = canonical(name)
+        if why:
             yield Finding("RANGE_UNKNOWN_TYPE", CONTEXT, name, f"context class {why}")
 
 

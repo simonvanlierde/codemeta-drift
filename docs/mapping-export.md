@@ -91,7 +91,7 @@ On macOS, use `shasum -a 256 -c -` in place of `sha256sum -c -`.
   "generator": {"name": "codemeta-drift", "version": "0.10.0"},
   "context_terms": ["address", "affiliation", "alternateName", "..."],
   "context_types": ["ContactPoint", "DefinedTerm", "Organization", "Person", "..."],
-  "term_ranges": {"author": ["Organization", "Person"], "citation": ["CreativeWork", "Text"], "...": []},
+  "term_ranges": {"author": ["Organization", "Person"], "citation": ["CreativeWork", "Text"]},
   "class_parents": {"Article": ["CreativeWork"], "ScholarlyArticle": ["Article"], "Thing": [], "...": []},
   "rows": [
     {"format": "cargo", "term": "keywords", "path": "package.keywords",
@@ -106,8 +106,9 @@ On macOS, use `shasum -a 256 -c -` in place of `sha256sum -c -`.
 - `generator` names the tool and version: `0.1.0+hand` marks a hand-written file.
 - `context_terms` lists, sorted, the property terms of the tag's `codemeta.jsonld`. A consumer flags
   any other codemeta.json key as unknown, except JSON-LD keywords and the aliases `type` and `id`.
-- `context_types` (optional, added in schema 1.11) lists, sorted, the class keys of the same
-  context, such as `Person` and `Role`.
+- `context_types` (optional, added in schema 1.11) lists, sorted, the capitalised keys of the same
+  context: classes such as `Person` and `Role`, and the data types `Text` and `URL`, which have no
+  `class_parents` key.
 - `term_ranges` (optional, added in schema 1.11) gives each context term's expected types, sorted:
   a value fits when its type is one of them or a subclass of one. They come from the property table's
   `Type` column. From 4.0 on, the definitions' `schema:rangeIncludes` wins for the `codemeta:` terms

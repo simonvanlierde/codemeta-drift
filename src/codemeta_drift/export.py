@@ -527,7 +527,7 @@ def export(files: Mapping[str, str], tag: str) -> tuple[dict[str, Any], list[Fin
     """The mapping export for one CodeMeta tag, and the findings that block it."""
     rows, findings = build_rows(files, tag, read_curated(tag))
     header = {"schema_version": SCHEMA_VERSION, "codemeta_tag": tag, "generator": generator()}
-    ranges = term_ranges(files)[0]  # its findings are drift the check reports; they don't block the export
+    ranges, _ = term_ranges(files)  # its findings are drift the check reports; they don't block the export
     types = context_types(files)
     return header | {
         "context_terms": sorted(context_terms(files)),

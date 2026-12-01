@@ -429,11 +429,19 @@ UNKNOWN = "is not a schema.org v30 type this check knows"
             ],
         ),
         ("", {"@id": "schema:URL"}, ["URL"], []),
+        # Nothing known in rangeIncludes: the table's range stays, with no empty RANGE_MISMATCH.
+        ("Text", [], ["Text"], []),
+        (
+            "Text",
+            {"@id": "schema:Widget"},
+            ["Text"],
+            [f"RANGE_UNKNOWN_TYPE codemeta_all.jsonld: readme: 'Widget' {UNKNOWN}"],
+        ),
     ],
 )
 def test_term_range_merges_table_and_definitions(cell: str, given: object, ranges: list[str], found: list[str]):
     """The definitions' rangeIncludes wins over the table; spellings are normalised; schema:String reads as Text."""
-    node = {**DEFINITIONS["@graph"][0], **({"schema:rangeIncludes": given} if given else {})}
+    node = {**DEFINITIONS["@graph"][0], **({"schema:rangeIncludes": given} if given is not None else {})}
     files = snapshot(
         table="\n".join([*TABLE[:2], f"codemeta:SoftwareSourceCode,readme,{cell},x"]), definitions={"@graph": [node]}
     )

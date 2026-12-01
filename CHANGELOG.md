@@ -9,17 +9,30 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Upgrade
 
-- Mapping schema 1.11 adds three optional fields. A reader of 1.10 can skip them; replace the schema copy
-  you keep beside the file to validate them. See [the file](docs/mapping-export.md#the-file).
+- Mapping schema 1.11 adds three optional fields. A 1.10 schema copy still validates the file; replace it to
+  check the new fields' shapes. See [the file](docs/mapping-export.md#the-file).
+- The checker reports four more findings on a CodeMeta 4.0 checkout, the new `RANGE_*` codes below. A CI job
+  that counts findings or matches codes sees them.
 
 ### Added
 
-- The mapping export gives each CodeMeta term's expected types in `term_ranges`, the context's classes in
-  `context_types`, and the schema.org v30 parents of every class they name in `class_parents`, so a tool can
+- The mapping export gives each CodeMeta term's expected types in `term_ranges`, the context's capitalised keys
+  in `context_types`, and the schema.org v30 parents of every class they name in `class_parents`, so a tool can
   type-check a codemeta.json without its own vocabulary. See [the file](docs/mapping-export.md#the-file).
 - The checker reports `RANGE_UNKNOWN_TYPE` for a range or context class schema.org doesn't have, such as 4.0's
   `schema:String`, and `RANGE_MISMATCH` where a `codemeta:` term's `rangeIncludes` differs from the property
   table. CodeMeta 4.0 has one and three. See [every check](docs/checks.md#every-check).
+
+### Changed
+
+- The crosswalk matrix keeps its format and term headers in view, filters by format, term and status, shows the
+  reviewed path first, and links to a single cell. See [coverage](docs/coverage.md).
+
+### Fixed
+
+- The Zenodo schema snapshot follows the importer's move from `github/` to `vcs/` in zenodo-rdm (pinned to
+  `e91a574`), so the live contract check no longer gets HTTP 404. No mapped path changes. See
+  [Zenodo schema](docs/zenodo-schema.md).
 
 ## [0.10.0] - 2026-11-30
 

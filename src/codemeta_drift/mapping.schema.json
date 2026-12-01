@@ -31,7 +31,7 @@
       "uniqueItems": true
     },
     "context_types": {
-      "description": "The class keys of the codemeta.jsonld context at codemeta_tag, sorted, such as Person and Role. Optional; emitted since schema 1.11.",
+      "description": "The capitalised keys of the codemeta.jsonld context at codemeta_tag, sorted: classes such as Person and Role, and the data types Text and URL, which have no class_parents key. Optional; emitted since schema 1.11.",
       "type": "array",
       "items": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*$" },
       "uniqueItems": true
