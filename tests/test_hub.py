@@ -1,3 +1,4 @@
+import copy
 import csv
 import io
 import json
@@ -8,6 +9,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+from codemeta_drift import hub
 from codemeta_drift.cli import main
 from codemeta_drift.export import ALL_TERMS, SCHEMA_VERSION, curated_tags
 from codemeta_drift.hub import PREDICATES, _yaml_quoted, codemeta_id, pair_rows, relation, sssom, validate_mapping
@@ -76,7 +78,7 @@ def test_sssom_header_names_the_set_and_its_prefixes(mapping: dict):
     site = "https://w3id.org/codemeta-drift/"
     assert header == {
         "mapping_set_id": f"{site}spokes-{mapping['codemeta_tag']}.sssom.tsv",
-        "mapping_set_version": mapping["generator"]["version"],
+        "mapping_set_version": header["mapping_set_version"],
         "mapping_set_title": f"codemeta-drift crosswalk hub spokes for CodeMeta {mapping['codemeta_tag']}",
         # Counted from the rows, with Go's spoke, so a new format can't leave the number stale. The sentence
         # carries the attribution Apache-2.0 asks for.
@@ -99,13 +101,14 @@ def test_sssom_header_names_the_set_and_its_prefixes(mapping: dict):
             **CONTEXT_PREFIXES[mapping["codemeta_tag"]],
         },
     }
+    assert re.fullmatch(re.escape(mapping["generator"]["version"]) + r"\+[0-9a-f]{12}", header["mapping_set_version"])
 
 
 def test_sssom_header_keeps_a_one_dot_zero_version_a_string(mapping: dict):
     data = mapping
     data["generator"]["version"] = "1.0"
     header = yaml.safe_load("\n".join(line[2:] for line in sssom(data).splitlines() if line.startswith("#")))
-    assert header["mapping_set_version"] == "1.0"
+    assert re.fullmatch(r"1\.0\+[0-9a-f]{12}", header["mapping_set_version"])
 
 
 def test_sssom_rows_run_from_format_fields_to_codemeta_terms(mapping: dict):
@@ -546,8 +549,24 @@ def test_sssom_header_keeps_any_version_string_intact(mapping: dict, version: st
     validate_mapping(mapping)
     lines = sssom(mapping).splitlines()
     header = yaml.safe_load("\n".join(line[2:] for line in lines if line.startswith("#")))
-    assert header["mapping_set_version"] == version
+    assert re.fullmatch(re.escape(version) + r"\+[0-9a-f]{12}", header["mapping_set_version"])
     assert sum(line.startswith("# license:") for line in lines) == 1
+
+
+def _set_version(text: str) -> str:
+    return next(line for line in text.splitlines() if line.startswith("# mapping_set_version:"))
+
+
+def test_sssom_version_changes_with_the_content_and_only_then(mapping: dict, monkeypatch: pytest.MonkeyPatch):
+    # The site republishes the set on every push under one mapping_set_id; a reader caching by version must see edits,
+    # to the rows and to the metadata block alike.
+    before = sssom(mapping)
+    assert _set_version(sssom(copy.deepcopy(mapping))) == _set_version(before)
+    monkeypatch.setattr(hub, "CREATOR", "orcid:0000-0002-1825-0097")
+    assert _set_version(sssom(mapping)) != _set_version(before)
+    monkeypatch.undo()
+    mapping["rows"][0]["comment"] = "edited"
+    assert _set_version(sssom(mapping)) != _set_version(before)
 
 
 @pytest.mark.parametrize("tag", ["main", "v4.0", "4..0", "--help", "4.0\n", "\u0664.\u0660"])
