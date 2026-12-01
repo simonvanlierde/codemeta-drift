@@ -71,21 +71,18 @@ def main(base: str) -> None:
         check=True,
         capture_output=True,
         encoding="utf-8",
-        errors="surrogateescape",
+        errors="replace",
     ).stdout.split("\0")
     untracked = subprocess.run(
         ["git", "ls-files", "-z", "--others", "--exclude-standard", "--", "*.py"],
         check=True,
         capture_output=True,
         encoding="utf-8",
-        errors="surrogateescape",
+        errors="replace",
     ).stdout.split("\0")
     # -z: git quotes a non-ASCII path otherwise, which then names no file.
+    # A name that is not valid UTF-8 decodes with U+FFFD, names no file, and is skipped below.
     for name in filter(None, [*names, *untracked]):
-        try:
-            name.encode()
-        except UnicodeEncodeError:
-            continue  # not valid UTF-8, so not a module mutmut can import or this script can print
         path = Path(name)
         if not path.exists() or not any(path.is_relative_to(r) for r in roots):
             continue
