@@ -47,7 +47,7 @@ not affected files. A finding shared by several crosswalks counts once.
 | `TABLE_NAMESPACE` | 0 | 2 | 2 |
 | `DEFINITION_NO_TERM` | not checked | 2 | 2 |
 | `DEFINITION_IRI` | not checked | 2 | 2 |
-| `RANGE_UNKNOWN_TYPE` | 0 | 1 | 1 |
+| `RANGE_NONSTANDARD_TYPE` | 0 | 1 | 1 |
 | `RANGE_MISMATCH` | not checked | 3 | 3 |
 | `EXAMPLE_NO_TERM` | 0 | 1 | 1 |
 | `CROSSWALK_ROWS` | 3 | 10 | 13 |

@@ -11,7 +11,7 @@ DEFINITION_NO_TERM codemeta_all.jsonld: contiIntegration: defines codemeta:contI
 DEFINITION_NO_TERM codemeta_all.jsonld: embargoDate: defines codemeta:embargoDate but codemeta.jsonld has no embargoDate
 DEFINITION_IRI codemeta_all.jsonld: funding: defines codemeta:funding but codemeta.jsonld maps it to schema:funding
 DEFINITION_IRI codemeta_all.jsonld: maintainer: defines codemeta:maintainer but codemeta.jsonld maps it to schema:maintainer
-RANGE_UNKNOWN_TYPE codemeta_all.jsonld: citeAsID: 'String' is not a schema.org v30 type this check knows; read as Text
+RANGE_NONSTANDARD_TYPE codemeta_all.jsonld: citeAsID: 'String' is not a schema.org v30 type this check knows; read as Text
 RANGE_MISMATCH codemeta_all.jsonld: buildInstructions: rangeIncludes gives CreativeWork or URL, properties_description.csv gives URL
 RANGE_MISMATCH codemeta_all.jsonld: developmentStatus: rangeIncludes gives DefinedTerm or Text or URL, properties_description.csv gives Text
 RANGE_MISMATCH codemeta_all.jsonld: embargoEndDate: rangeIncludes gives Date or DateTime, properties_description.csv gives Date

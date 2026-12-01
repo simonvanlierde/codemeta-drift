@@ -19,10 +19,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The mapping export gives each CodeMeta term's expected types in `term_ranges`, the context's capitalised keys
   in `context_types`, and the schema.org v30 parents of every class they name in `class_parents`, so a tool can
   type-check a codemeta.json without its own vocabulary. See [the file](docs/mapping-export.md#the-file).
-- The checker reports `RANGE_UNKNOWN_TYPE` for a range or context class schema.org doesn't have, such as 4.0's
-  `schema:String`, and `RANGE_MISMATCH` where a `codemeta:` term's `rangeIncludes` differs from the property
-  table, and `RANGE_MISSING` for a property table row with no type. CodeMeta 4.0 has one, three and none. See
-  [every check](docs/checks.md#every-check).
+- The checker reports four new range codes. CodeMeta 4.0 has one `RANGE_NONSTANDARD_TYPE` for `schema:String`,
+  which exports as `Text`, and three `RANGE_MISMATCH` findings where `rangeIncludes` differs from the property
+  table. `RANGE_MISSING` flags a table row with no type. `RANGE_UNKNOWN_TYPE` blocks export when a range type
+  can't be resolved. See [every check](docs/checks.md#every-check).
 
 ### Changed
 

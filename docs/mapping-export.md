@@ -49,6 +49,7 @@ a [JSON report](checks.md#read-json-output) on standard output.
 | `CURATED_PATH`, `CURATED_REPEATS` | A curated path is invalid or repeats its cell |
 | `PATH_SHARED` | Two terms use equal or nested paths |
 | `CELL_PATH` | The expanded cell is an invalid path, such as `authors[][]` |
+| `RANGE_UNKNOWN_TYPE` | The property table or a CodeMeta range definition names a type the exporter can't resolve |
 
 `--schemas DIR` adds a `PATH_NOT_IN_SCHEMA` finding for each path absent from the format's schema.
 In a codemeta-drift checkout, pass `--schemas tests/fixtures/schemas`. The

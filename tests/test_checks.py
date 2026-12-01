@@ -341,7 +341,7 @@ RANGE_FACTS: dict[str, dict[str, Any]] = {
             "buildInstructions": ["CreativeWork", "URL"],
         },
         "found": [
-            ("RANGE_UNKNOWN_TYPE", "citeAsID"),
+            ("RANGE_NONSTANDARD_TYPE", "citeAsID"),
             *(("RANGE_MISMATCH", t) for t in ("buildInstructions", "developmentStatus", "embargoEndDate")),
             *(("TERM_NO_ROW", t) for t in ("archivedAt", "encodingFormat", "featureList")),
             *(("TABLE_NO_TERM", t) for t in ("encoding", "fileFormat", "position", "softwareSuggestions")),
@@ -415,7 +415,7 @@ UNKNOWN = "is not a schema.org v30 type this check knows"
             "Text or URL",
             [{"@id": "schema:String"}, {"@id": "schema:URL"}],
             ["Text", "URL"],
-            [f"RANGE_UNKNOWN_TYPE codemeta_all.jsonld: readme: 'String' {UNKNOWN}; read as Text"],
+            [f"RANGE_NONSTANDARD_TYPE codemeta_all.jsonld: readme: 'String' {UNKNOWN}; read as Text"],
         ),
         (
             "Date or DateTime",
@@ -449,6 +449,56 @@ def test_term_range_merges_table_and_definitions(cell: str, given: object, range
     got, findings = term_ranges(files)
     assert got == {"name": ["Text"], **({"readme": ranges} if ranges else {})}
     assert [str(f) for f in findings] == found
+
+
+@pytest.mark.parametrize(
+    "spelling", ["schema:CreativeWork", "https://schema.org/CreativeWork", "http://schema.org/CreativeWork"]
+)
+def test_range_type_iri_spellings_are_equivalent(spelling: str):
+    node = {**DEFINITIONS["@graph"][0], "schema:rangeIncludes": [{"@id": "schema:URL"}, {"@id": spelling}]}
+    files = snapshot(definitions={"@graph": [node]})
+    ranges, findings = term_ranges(files)
+    assert ranges["readme"] == ["CreativeWork", "URL"]
+    assert [f.code for f in findings] == ["RANGE_MISMATCH"]
+
+
+def test_a_definition_with_a_full_codemeta_iri_overrides_the_table():
+    iri = "https://w3id.org/codemeta/terms/readme"
+    node = {**DEFINITIONS["@graph"][0], "@id": iri, "schema:rangeIncludes": {"@id": "schema:CreativeWork"}}
+    files = snapshot(definitions={"@graph": [node]}, context={"@context": {**CONTEXT, "readme": {"@id": iri}}})
+    ranges, findings = term_ranges(files)
+    assert ranges["readme"] == ["CreativeWork"]
+    assert [f.code for f in findings] == ["RANGE_MISMATCH"]
+
+
+@pytest.mark.parametrize("unknown", [False, True])
+def test_a_definition_without_a_label_keeps_its_range(*, unknown: bool):
+    node = {
+        "@id": "codemeta:readme",
+        "@type": "rdf:Property",
+        "schema:rangeIncludes": [{"@id": "schema:CreativeWork"}, *([{"@id": "schema:EntryPoint"}] if unknown else [])],
+    }
+    files = snapshot(definitions={"@graph": [node]})
+    ranges, _ = term_ranges(files)
+    assert ranges["readme"] == ["CreativeWork"]
+    expected = [("DEFINITION_NO_TERM", ""), ("RANGE_MISMATCH", "readme")]
+    if unknown:
+        expected.insert(1, ("RANGE_UNKNOWN_TYPE", "codemeta:readme"))
+    assert codes(files) == expected
+
+
+def test_a_schema_org_definition_does_not_override_the_table():
+    node = {
+        "@id": "schema:name",
+        "@type": "rdf:Property",
+        "rdfs:label": "name",
+        "schema:rangeIncludes": {"@id": "schema:URL"},
+    }
+    codemeta_node = {**DEFINITIONS["@graph"][0], "schema:rangeIncludes": {"@id": "schema:CreativeWork"}}
+    files = snapshot(definitions={"@graph": [node, codemeta_node]})
+    ranges, findings = term_ranges(files)
+    assert ranges == {"name": ["Text"], "readme": ["CreativeWork"]}
+    assert [(f.code, f.term) for f in findings] == [("RANGE_MISMATCH", "readme")]
 
 
 def test_a_table_without_a_type_column_gives_no_range():

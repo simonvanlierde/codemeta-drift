@@ -137,7 +137,7 @@ NOT_SCHEMA_ORG = {"String": "Text"}
 
 def canonical(name: str) -> tuple[str | None, str | None]:
     """A range's type as schema.org names it, or None, and why it is not one (None when it is)."""
-    name = name.removeprefix("schema:")
+    name = re.sub(r"^(?:schema:|https?://schema\.org/)", "", name)
     name = TYPE_ALIASES.get(name, name)
     if name in DATATYPES or name in CLASS_PARENTS:
         return name, None
@@ -177,24 +177,29 @@ def term_ranges(files: Mapping[str, str]) -> tuple[dict[str, list[str]], list[Fi
 
 
 def defined_ranges(files: Mapping[str, str], findings: list[Finding]) -> dict[str, set[str]]:
-    """Maps each property IRI to the known types its ``schema:rangeIncludes`` names, where the definitions have one."""
+    """Maps CodeMeta property IRIs to the known types their ``schema:rangeIncludes`` names."""
     defined = {}
     for node in json.loads(files[DEFINITIONS])["@graph"] if DEFINITIONS in files else []:
-        if (given := node.get("schema:rangeIncludes")) is not None:
-            names = [g["@id"] for g in (given if isinstance(given, list) else [given])]
-            # An empty or all-unknown rangeIncludes gives no range, so the table's stays.
-            if types := read_types(names, DEFINITIONS, node["rdfs:label"], findings):
-                defined[node["@id"]] = types
+        if (given := node.get("schema:rangeIncludes")) is None:
+            continue
+        iri = node["@id"]
+        if not iri.startswith(("codemeta:", "https://w3id.org/codemeta/terms/")):
+            continue
+        names = [g["@id"] for g in (given if isinstance(given, list) else [given])]
+        # An empty or all-unknown rangeIncludes leaves the table range available to the checker.
+        if types := read_types(names, DEFINITIONS, node.get("rdfs:label", iri), findings):
+            defined[iri] = types
     return defined
 
 
 def read_types(names: list[str], file: str, term: str, findings: list[Finding]) -> set[str]:
-    """``names`` in schema.org spelling, adding a ``RANGE_UNKNOWN_TYPE`` finding for each one schema.org lacks."""
+    """Read schema.org type names and report unknown types and nonstandard types with a fallback."""
     found = set()
     for name in names:
         type_, why = canonical(name)
         if why:
-            findings.append(Finding("RANGE_UNKNOWN_TYPE", file, term, why))
+            code = "RANGE_NONSTANDARD_TYPE" if type_ else "RANGE_UNKNOWN_TYPE"
+            findings.append(Finding(code, file, term, why))
         if type_:
             found.add(type_)
     return found

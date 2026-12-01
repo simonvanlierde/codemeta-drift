@@ -455,6 +455,36 @@ def test_cli_export_lists_refused_cells(tagged: Callable, tmp_path: Path, capsys
     assert not out.exists()
 
 
+@pytest.mark.parametrize("source", ["properties_description.csv", "codemeta_all.jsonld"])
+def test_cli_export_refuses_an_unknown_range_type(
+    source: str, tagged: Callable[[dict[str, str]], Path], tmp_path: Path, capsys: pytest.CaptureFixture[str]
+):
+    files = read_dir(FIXTURE)
+    if source == "properties_description.csv":
+        files[source] = files[source].replace("name,Text,", "name,Text or EntryPoint,", 1)
+        term = "name"
+    else:
+        term = "buildInstructions"
+        files[source] = json.dumps(
+            {
+                "@graph": [
+                    {
+                        "@id": "codemeta:buildInstructions",
+                        "rdfs:label": term,
+                        "schema:rangeIncludes": [{"@id": "schema:URL"}, {"@id": "schema:EntryPoint"}],
+                    }
+                ]
+            }
+        )
+    out = tmp_path / "out.json"
+    assert main(["export", str(tagged(files)), "--tag", "3.1", "--json", "--out", str(out)]) == 1
+    report = json.loads(capsys.readouterr().out)
+    assert report["mapping"] is None
+    assert [(f["code"], f["file"], f["term"]) for f in report["findings"]] == [("RANGE_UNKNOWN_TYPE", source, term)]
+    assert "EntryPoint" in report["findings"][0]["detail"]
+    assert not out.exists()
+
+
 def test_cli_export_path_not_in_schema_exits_1_and_writes_nothing(repo: Path, tmp_path: Path):
     schemas = tmp_path / "schemas"
     shutil.copytree(SCHEMAS, schemas)
