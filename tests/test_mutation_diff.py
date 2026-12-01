@@ -108,3 +108,9 @@ def test_a_module_mutmut_leaves_out_selects_nothing(tmp_path: Path, config: str)
 def test_a_non_ascii_module_path_is_selected(tmp_path: Path) -> None:
     # Without -z, git prints this path quoted and octal-escaped, which names no file.
     assert _patterns(_repo(tmp_path, module="möd.py"), "a + 1", "a + 2", "möd.py") == ["pkg.möd.x_plain__mutmut_*"]
+
+
+@pytest.mark.skipif(sys.platform == "darwin", reason="APFS refuses file names that are not UTF-8")
+def test_a_file_name_that_is_not_utf8_is_skipped(repo: Path) -> None:
+    (repo / "src" / "pkg" / os.fsdecode(b"m\xff.py")).write_text(MODULE, encoding="utf-8")
+    assert _patterns(repo, "a + 1", "a + 2") == ["pkg.mod.x_plain__mutmut_*"]

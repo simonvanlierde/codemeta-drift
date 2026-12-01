@@ -23,6 +23,8 @@ local-check:
 # to mutate only those; that run fails on mutants with no tests and skips the check for stale baseline entries.
 
 # Mutation-test the modules in pyproject's [tool.mutmut].
+# Patterns arrive as "$@", never pasted into the script: mutation-diff builds them from file names.
+[positional-arguments]
 mutation *names:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -32,7 +34,7 @@ mutation *names:
     rm -rf mutants
     # The patterns hold *, so keep the shell from expanding them as file names.
     set -f
-    uv run mutmut run {{ names }}
+    uv run mutmut run "$@"
     results=$(uv run mutmut results)
     survivors=$(sed -n 's/^ *\(.*\): survived$/\1/p' <<<"$results" | sort)
     uncovered=$(sed -n 's/^ *\(.*\): no tests$/\1/p' <<<"$results" | sort)
@@ -42,7 +44,7 @@ mutation *names:
     echo "${new:-none}"
     echo "mutants with no tests (uncovered):"
     echo "${uncovered:-none}"
-    if [ -z "{{ names }}" ]; then
+    if [ "$#" -eq 0 ]; then
         gone=$(comm -13 <(echo "$survivors") <(echo "$listed" | sed '/^$/d'))
         echo "listed but no longer surviving (drop them):"
         echo "${gone:-none}"

@@ -173,6 +173,10 @@ def test_a_scheduled_workflow_reports_its_failure(name: str):
         if key != "notify" and "github.event_name == 'pull_request'" not in job.get("if", "")
     }
     assert set(notify["needs"]) == scheduled
+    # A job left out as pull-request-only must not also run on the schedule.
+    assert not any(
+        "schedule" in workflow["jobs"][key].get("if", "") for key in set(workflow["jobs"]) - scheduled - {"notify"}
+    )
     assert "github.event_name == 'schedule'" in notify["if"]
     # A job past its timeout-minutes ends cancelled, not failed.
     assert "contains(needs.*.result, 'failure')" in notify["if"]
