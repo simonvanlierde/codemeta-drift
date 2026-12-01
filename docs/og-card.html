@@ -15,63 +15,75 @@
     --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
   }
   * { box-sizing: border-box; margin: 0; }
-  html, body { width: 1200px; height: 630px; overflow: hidden; background: var(--ground); color: var(--ink); font-family: var(--display); }
-  header {
-    margin: 0 72px; padding: 36px 0 22px; border-bottom: 2px solid var(--ink);
-    display: flex; align-items: baseline; justify-content: space-between;
+  html, body {
+    position: relative; width: 1200px; height: 630px; overflow: hidden;
+    background: var(--ground); color: var(--ink); font-family: var(--display);
   }
-  .brand { display: inline-flex; align-items: center; gap: 18px; }
-  h1 { font: 400 56px/1 var(--display); letter-spacing: -0.02em; color: var(--ink); }
-  .url { font: 400 22px/1 var(--mono); color: var(--accent); }
-  main { padding: 24px 72px 0; }
-  .job { font: italic 400 34px/1.25 var(--display); color: var(--muted); }
-  #m {
-    margin-top: 28px; display: grid; grid-template-columns: repeat(19, 1fr); gap: 6px;
+  .margin {
+    position: absolute; top: 52px; bottom: 52px; width: 220px;
+    display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(10, 1fr);
+    gap: 6px; opacity: 0.72;
+  }
+  .margin.left { left: 28px; }
+  .margin.right { right: 28px; }
+  .safe {
+    position: absolute; left: 285px; width: 630px; top: 52px; bottom: 52px; padding: 0 16px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  header { padding-bottom: 24px; border-bottom: 2px solid var(--ink); }
+  .brand { display: inline-flex; align-items: center; gap: 20px; }
+  h1 { font: 400 68px/1 var(--display); letter-spacing: -0.02em; color: var(--ink); }
+  .job { font: italic 400 38px/1.28 var(--display); color: var(--muted); }
+  #band {
+    display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px;
   }
   .c {
-    height: 48px; display: grid; place-items: center; border-radius: 2px;
-    font: 400 24px/1 var(--display);
+    display: grid; place-items: center; border-radius: 2px;
+    font: 400 20px/1 var(--display);
   }
+  #band .c { height: 44px; font-size: 22px; }
   .o, .s { background: var(--asis); color: #7a7469; }
   .q { background: var(--paper); border: 1px solid var(--line); color: var(--accent); }
   .x { background: var(--accent); color: var(--paper); }
   .p { background: var(--paper); border: 2px solid var(--accent); color: var(--accent); }
   .n { border: 1.5px dashed var(--line); color: #b2aba0; }
   footer {
-    position: absolute; left: 72px; right: 72px; bottom: 32px;
-    display: flex; justify-content: space-between; align-items: center;
-    padding-top: 16px; border-top: 1px solid var(--line);
-    font: 400 22px/1.2 var(--display); color: var(--muted);
+    padding-top: 22px; border-top: 1px solid var(--line);
+  }
+  .url {
+    display: block; font: 400 32px/1 var(--mono); letter-spacing: -0.04em;
+    color: var(--accent); white-space: nowrap;
   }
 </style>
 </head>
 <body>
-<header>
-  <div class="brand">
-    <svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true">
-      <rect width="24" height="24" rx="3" fill="#a42420"/>
-      <rect x="4.5" y="6" width="10.5" height="4.25" rx="1.5" fill="#ffffff"/>
-      <rect x="9" y="13.75" width="10.5" height="4.25" rx="1.5" fill="#f6c8c4"/>
-    </svg>
-    <h1>codemeta-drift</h1>
-  </div>
-  <span class="url">simonvanlierde.com/codemeta-drift</span>
-</header>
-<main>
+<div class="margin left" id="ml" aria-hidden="true"></div>
+<div class="safe">
+  <header>
+    <div class="brand">
+      <svg width="56" height="56" viewBox="0 0 24 24" aria-hidden="true">
+        <rect width="24" height="24" rx="3" fill="#a42420"/>
+        <rect x="4.5" y="6" width="10.5" height="4.25" rx="1.5" fill="#ffffff"/>
+        <rect x="9" y="13.75" width="10.5" height="4.25" rx="1.5" fill="#f6c8c4"/>
+      </svg>
+      <h1>codemeta-drift</h1>
+    </div>
+  </header>
   <p class="job">Where CodeMeta's crosswalk cells work as written, and where they don't.</p>
-  <!-- Real CodeMeta 4.0 crosswalk status for CFF, Zenodo, DataCite, and BibTeX across 19 terms. -->
-  <div id="m"></div>
-</main>
-<footer>
-  <span>Simon van Lierde · 2026</span>
-  <span>DOI: 10.5281/zenodo.23774728</span>
-</footer>
+  <!-- Real CodeMeta 4.0 crosswalk status across 10 formats and 19 terms. -->
+  <div id="band" aria-hidden="true"></div>
+  <footer>
+    <span class="url">simonvanlierde.com/codemeta-drift</span>
+  </footer>
+</div>
+<div class="margin right" id="mr" aria-hidden="true"></div>
 <script>
   const rows = ["ooooox----qxsoooo--", "oooppqpppqossqooo--", "qooooqqooqxqspqqsq-", "opopp-----osssopqo-", "ppppp-----p--ppp---", "ooxpp-----s--pxo---", "xoopp-x---o--opx---", "ooopp-qpp-ossooo---", "xoxxxpxxxpossoo-o--", "oppppp-----ss------"];
   const mark = { o: "✓", s: "⊂", q: "≈", x: "✎", p: "+", "-": "–" };
-  document.getElementById("m").innerHTML = rows.slice(0, 4).flatMap((row) =>
-    [...row].map((s) => `<div class="c ${s === "-" ? "n" : s}">${mark[s]}</div>`)
-  ).join("");
+  const tile = (s) => `<div class="c ${s === "-" ? "n" : s}">${mark[s]}</div>`;
+  document.getElementById("ml").innerHTML = rows.flatMap((r) => [...r.slice(0, 5)].map(tile)).join("");
+  document.getElementById("mr").innerHTML = rows.flatMap((r) => [...r.slice(10, 15)].map(tile)).join("");
+  document.getElementById("band").innerHTML = [...rows[2].slice(4, 16)].map(tile).join("");
 </script>
 </body>
 </html>
