@@ -1,7 +1,7 @@
 import ast
 import json
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -362,7 +362,7 @@ def test_term_ranges_of_each_release(tag: str):
     assert named <= DATATYPES | CLASS_PARENTS.keys()
     parents = class_parents(named)
     assert named - DATATYPES <= parents.keys()
-    assert {root(parents, name) for name in parents} == {"Thing"}
+    assert set().union(*(roots(parents, name) for name in parents)) == {"Thing"}
     for term, expected in RANGE_FACTS[tag]["ranges"].items():
         assert ranges[term] == expected
     found, facts = codes(files), RANGE_FACTS[tag]["found"]
@@ -372,19 +372,20 @@ def test_term_ranges_of_each_release(tag: str):
     )
 
 
-def root(parents: dict[str, list[str]], name: str) -> str:
-    """Where a class's chain of first parents ends; fails on a cycle."""
-    seen = set()
-    while parents[name]:
-        assert name not in seen, f"cycle at {name}"
-        seen.add(name)
-        name = parents[name][0]
-    return name
+def roots(parents: Mapping[str, Sequence[str]], name: str, path: tuple[str, ...] = ()) -> set[str]:
+    """Where every chain of parents from a class ends; fails on a cycle."""
+    assert name not in path, f"cycle at {name}"
+    if not parents[name]:
+        return {name}
+    return set().union(*(roots(parents, parent, (*path, name)) for parent in parents[name]))
 
 
 def test_every_class_parent_chain_ends_at_thing():
-    table = {name: list(parents) for name, (parents, _) in CLASS_PARENTS.items()}
-    assert {root(table, name) for name in table} == {"Thing"}
+    assert set().union(*(roots(CLASS_PARENTS, name) for name in CLASS_PARENTS)) == {"Thing"}
+
+
+def test_roots_follows_every_parent():
+    assert roots({"A": ["Thing", "B"], "B": ["Other"], "Thing": [], "Other": []}, "A") == {"Thing", "Other"}
 
 
 UNKNOWN = "is not a schema.org v30 type this check knows"
@@ -394,6 +395,8 @@ UNKNOWN = "is not a schema.org v30 type this check knows"
     ("cell", "given", "ranges", "found"),
     [
         ("Datetime  or Text", None, ["DateTime", "Text"], []),
+        (" Text ", None, ["Text"], []),
+        ("   ", None, None, ["RANGE_MISSING properties_description.csv: readme: line 3 has no type"]),
         (
             "Text or Datum",
             None,

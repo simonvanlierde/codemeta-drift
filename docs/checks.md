@@ -33,7 +33,7 @@ a file or to a folder such as `crosswalks/`, are not followed: the target counts
 | `TABLE_NAMESPACE` | A term the property list files under `schema:` but the vocabulary under `codemeta:`, or the other way round |
 | `DEFINITION_NO_TERM` | A definition for a term the vocabulary doesn't have |
 | `DEFINITION_IRI` | A term whose address differs between the definitions and the vocabulary |
-| `RANGE_UNKNOWN_TYPE` | A range type or context class the checker can't resolve using its schema.org v30 type list. An unknown range type blocks the export |
+| `RANGE_UNKNOWN_TYPE` | A range type or context class the checker can't resolve using its schema.org v30 type list. An unknown range type or context class blocks the export |
 | `RANGE_NONSTANDARD_TYPE` | A range type with an explicit replacement, such as `schema:String`, which reads as `Text` |
 | `RANGE_MISSING` | A property list row with an empty type column, so the term has no expected type |
 | `RANGE_MISMATCH` | A `codemeta:` term whose `rangeIncludes` in the definitions differs from the property list's type column |
@@ -75,7 +75,7 @@ The checks test consistency between files. They do not validate every JSON-LD ru
 | 3 | The check could not run, for example because a required file is missing or unreadable, or its output can't be written, including a closed pipe |
 | 130 | Interrupted with Ctrl-C. The command ends by SIGINT, so a shell loop around it stops too; on Windows it exits 130 |
 
-Every `codemeta-drift` command uses these codes. For `export` and `watch`, a finding is a row they could not build.
+Every `codemeta-drift` command uses these codes. For `export` and `watch`, a finding is a row, range type or context class they could not build.
 
 ## Read JSON output
 

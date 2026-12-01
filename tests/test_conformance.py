@@ -22,10 +22,11 @@ def test_vendored_schemas_match_sources():
         assert hashlib.sha256((FIXTURES / "schemas" / name).read_bytes()).hexdigest() == digest
 
 
-def test_3_1_fixture_matches_its_codemeta_tag():
-    lines = (FIXTURES / "3.1.sha256").read_text().splitlines()
+@pytest.mark.parametrize("tag", [p.stem for p in sorted(FIXTURES.glob("*.sha256"))])
+def test_fixture_matches_its_codemeta_tag(tag: str):
+    lines = (FIXTURES / f"{tag}.sha256").read_text().splitlines()
     manifest = {name: digest for digest, name in (line.split("  ", 1) for line in lines if not line.startswith("#"))}
-    files = {p.relative_to(FIXTURES / "3.1").as_posix(): p for p in (FIXTURES / "3.1").rglob("*") if p.is_file()}
+    files = {p.relative_to(FIXTURES / tag).as_posix(): p for p in (FIXTURES / tag).rglob("*") if p.is_file()}
     assert manifest.keys() == files.keys()
     for name, digest in manifest.items():
         assert hashlib.sha256(files[name].read_bytes()).hexdigest() == digest, name

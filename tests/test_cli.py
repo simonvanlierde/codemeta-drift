@@ -85,6 +85,8 @@ def test_project_with_only_a_codemeta_json_exits_3(tmp_path: Path):
         ("codemeta.jsonld", b'{"@context": [{"name": "schema:name"}]}'),
         ("properties_description.csv", b"Parent Type,Property\nschema:Thing,n\xefme\n"),
         ("crosswalk.csv", b""),
+        # Past csv.field_size_limit() (128 KiB), the csv module raises csv.Error.
+        ("properties_description.csv", b"Parent Type,Property,Type\nschema:Thing,name," + b"x" * 200_000 + b"\n"),
     ],
 )
 def test_malformed_file_exits_3_not_1(repo: Path, path: str, content: bytes):

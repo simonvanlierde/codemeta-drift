@@ -455,7 +455,7 @@ def test_cli_export_lists_refused_cells(tagged: Callable, tmp_path: Path, capsys
     assert not out.exists()
 
 
-@pytest.mark.parametrize("source", ["properties_description.csv", "codemeta_all.jsonld"])
+@pytest.mark.parametrize("source", ["properties_description.csv", "codemeta_all.jsonld", "codemeta.jsonld"])
 def test_cli_export_refuses_an_unknown_range_type(
     source: str, tagged: Callable[[dict[str, str]], Path], tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ):
@@ -463,6 +463,11 @@ def test_cli_export_refuses_an_unknown_range_type(
     if source == "properties_description.csv":
         files[source] = files[source].replace("name,Text,", "name,Text or EntryPoint,", 1)
         term = "name"
+    elif source == "codemeta.jsonld":
+        term = "EntryPoint"
+        context = json.loads(files[source])
+        context["@context"][term] = {"@id": "schema:EntryPoint"}
+        files[source] = json.dumps(context)
     else:
         term = "buildInstructions"
         files[source] = json.dumps(

@@ -18,6 +18,7 @@ from typing import Any
 from codemeta_drift.checks import (
     CLASS_PARENTS,
     Finding,
+    context_class_findings,
     context_terms,
     context_types,
     csv_rows,
@@ -529,6 +530,7 @@ def export(files: Mapping[str, str], tag: str) -> tuple[dict[str, Any], list[Fin
     header = {"schema_version": SCHEMA_VERSION, "codemeta_tag": tag, "generator": generator()}
     ranges, range_findings = term_ranges(files)
     findings.extend(f for f in range_findings if f.code == "RANGE_UNKNOWN_TYPE")
+    findings.extend(context_class_findings(files))
     types = context_types(files)
     return header | {
         "context_terms": sorted(context_terms(files)),
@@ -545,6 +547,6 @@ def class_parents(named: set[str]) -> dict[str, list[str]]:
     todo = [name for name in named if name in CLASS_PARENTS]
     while todo:
         if (name := todo.pop()) not in parents:
-            parents[name] = list(CLASS_PARENTS[name][0])
+            parents[name] = list(CLASS_PARENTS[name])
             todo += parents[name]
     return dict(sorted(parents.items()))

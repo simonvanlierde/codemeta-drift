@@ -98,35 +98,35 @@ def context_types(files: Mapping[str, str]) -> list[str]:
 DATATYPES = frozenset({"Boolean", "Date", "DateTime", "Integer", "Number", "Text", "URL"})
 """schema.org data types a range may name. They are not classes, so ``CLASS_PARENTS`` leaves them out."""
 
-CLASS_PARENTS: dict[str, tuple[tuple[str, ...], str]] = {
-    "Thing": ((), "the root every chain ends at"),
-    "CreativeWork": (("Thing",), "in ranges such as citation and documentation"),
-    "Article": (("CreativeWork",), "parent of ScholarlyArticle"),
-    "ScholarlyArticle": (("Article",), "referencePublication's range"),
-    "Dataset": (("CreativeWork",), "parent of DataFeed"),
-    "DataFeed": (("Dataset",), "supportingData's range"),
-    "MediaObject": (("CreativeWork",), "fileFormat's range"),
-    "WebPage": (("CreativeWork",), "archivedAt's range on CodeMeta's main branch"),
-    "Review": (("CreativeWork",), "review's range and a context type"),
-    "SoftwareApplication": (("CreativeWork",), "in ranges such as softwareRequirements, and a context type"),
-    "WebApplication": (("SoftwareApplication",), "a 4.0 context type"),
-    "SoftwareSourceCode": (("CreativeWork",), "in ranges such as hasSourceCode, and a context type"),
-    "Person": (("Thing",), "in ranges such as author, and a context type"),
-    "Organization": (("Thing",), "in ranges such as author, and a context type"),
-    "Intangible": (("Thing",), "parent of ComputerLanguage, Role, StructuredValue and others"),
-    "ComputerLanguage": (("Intangible",), "programmingLanguage's range"),
-    "DefinedTerm": (("Intangible",), "pending.schema.org in v30; developmentStatus's range and a 4.0 context type"),
-    "Grant": (("Intangible",), "pending.schema.org in v30; funding's range from 4.0"),
-    "Role": (("Intangible",), "a context type"),
-    "Service": (("Intangible",), "parent of WebAPI"),
-    "WebAPI": (("Service",), "pending.schema.org in v30; a 4.0 context type"),
-    "StructuredValue": (("Intangible",), "parent of ContactPoint and PropertyValue"),
-    "ContactPoint": (("StructuredValue",), "contactPoint's range from 4.0 and a 4.0 context type"),
-    "PostalAddress": (("ContactPoint",), "address's range"),
-    "PropertyValue": (("StructuredValue",), "identifier's range"),
+CLASS_PARENTS: dict[str, tuple[str, ...]] = {
+    "Thing": (),  # the root every chain ends at
+    "CreativeWork": ("Thing",),  # in ranges such as citation and documentation
+    "Article": ("CreativeWork",),  # parent of ScholarlyArticle
+    "ScholarlyArticle": ("Article",),  # referencePublication's range
+    "Dataset": ("CreativeWork",),  # parent of DataFeed
+    "DataFeed": ("Dataset",),  # supportingData's range
+    "MediaObject": ("CreativeWork",),  # fileFormat's range
+    "WebPage": ("CreativeWork",),  # archivedAt's range on CodeMeta's main branch
+    "Review": ("CreativeWork",),  # review's range and a context type
+    "SoftwareApplication": ("CreativeWork",),  # in ranges such as softwareRequirements, and a context type
+    "WebApplication": ("SoftwareApplication",),  # a 4.0 context type
+    "SoftwareSourceCode": ("CreativeWork",),  # in ranges such as hasSourceCode, and a context type
+    "Person": ("Thing",),  # in ranges such as author, and a context type
+    "Organization": ("Thing",),  # in ranges such as author, and a context type
+    "Intangible": ("Thing",),  # parent of ComputerLanguage, Role, StructuredValue and others
+    "ComputerLanguage": ("Intangible",),  # programmingLanguage's range
+    "DefinedTerm": ("Intangible",),  # pending.schema.org in v30; developmentStatus's range and a 4.0 context type
+    "Grant": ("Intangible",),  # pending.schema.org in v30; funding's range from 4.0
+    "Role": ("Intangible",),  # a context type
+    "Service": ("Intangible",),  # parent of WebAPI
+    "WebAPI": ("Service",),  # pending.schema.org in v30; a 4.0 context type
+    "StructuredValue": ("Intangible",),  # parent of ContactPoint and PropertyValue
+    "ContactPoint": ("StructuredValue",),  # contactPoint's range from 4.0 and a 4.0 context type
+    "PostalAddress": ("ContactPoint",),  # address's range
+    "PropertyValue": ("StructuredValue",),  # identifier's range
 }
 """schema.org v30 ``rdfs:subClassOf`` of each class a CodeMeta range or context type names, plus the
-classes between them and Thing, with why each row is here. CodeMeta ships no class hierarchy; its 4.0
+classes between them and Thing; each row's comment says why it is here. CodeMeta ships no class hierarchy; its 4.0
 context names schema.org v30. A class missing here is reported as ``RANGE_UNKNOWN_TYPE``."""
 
 TYPE_ALIASES = {"Datetime": "DateTime"}
@@ -323,10 +323,16 @@ def check_ranges(files: Mapping[str, str]) -> Iterator[Finding]:
     """Range types are schema.org's, and the table agrees with rangeIncludes; so are the context's classes."""
     _, findings = term_ranges(files)
     yield from findings
-    for name in context_types(files):
-        _, why = canonical(name)
-        if why:
-            yield Finding("RANGE_UNKNOWN_TYPE", CONTEXT, name, f"context class {why}")
+    yield from context_class_findings(files)
+
+
+def context_class_findings(files: Mapping[str, str]) -> list[Finding]:
+    """A ``RANGE_UNKNOWN_TYPE`` finding for each context class that is not a type ``canonical`` resolves."""
+    return [
+        Finding("RANGE_UNKNOWN_TYPE", CONTEXT, name, f"context class {why}")
+        for name in context_types(files)
+        if (why := canonical(name)[1])
+    ]
 
 
 AGGREGATE_FIXED_COLUMNS = 4
