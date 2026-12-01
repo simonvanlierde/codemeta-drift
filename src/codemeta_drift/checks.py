@@ -90,6 +90,112 @@ def context_terms(files: Mapping[str, str]) -> dict[str, str]:
     return terms
 
 
+def context_types(files: Mapping[str, str]) -> list[str]:
+    """The context's class keys, such as Person and Role, sorted."""
+    return sorted(key for key in json.loads(files[CONTEXT])["@context"] if key[:1].isupper())
+
+
+DATATYPES = frozenset({"Boolean", "Date", "DateTime", "Integer", "Number", "Text", "URL"})
+"""schema.org data types a range may name. They are not classes, so ``CLASS_PARENTS`` leaves them out."""
+
+CLASS_PARENTS: dict[str, tuple[tuple[str, ...], str]] = {
+    "Thing": ((), "the root every chain ends at"),
+    "CreativeWork": (("Thing",), "in ranges such as citation and documentation"),
+    "Article": (("CreativeWork",), "parent of ScholarlyArticle"),
+    "ScholarlyArticle": (("Article",), "referencePublication's range"),
+    "Dataset": (("CreativeWork",), "parent of DataFeed"),
+    "DataFeed": (("Dataset",), "supportingData's range"),
+    "MediaObject": (("CreativeWork",), "fileFormat's range"),
+    "WebPage": (("CreativeWork",), "archivedAt's range on CodeMeta's main branch"),
+    "Review": (("CreativeWork",), "review's range and a context type"),
+    "SoftwareApplication": (("CreativeWork",), "in ranges such as softwareRequirements, and a context type"),
+    "WebApplication": (("SoftwareApplication",), "a 4.0 context type"),
+    "SoftwareSourceCode": (("CreativeWork",), "in ranges such as hasSourceCode, and a context type"),
+    "Person": (("Thing",), "in ranges such as author, and a context type"),
+    "Organization": (("Thing",), "in ranges such as author, and a context type"),
+    "Intangible": (("Thing",), "parent of ComputerLanguage, Role, StructuredValue and others"),
+    "ComputerLanguage": (("Intangible",), "programmingLanguage's range"),
+    "DefinedTerm": (("Intangible",), "pending.schema.org in v30; developmentStatus's range and a 4.0 context type"),
+    "Grant": (("Intangible",), "pending.schema.org in v30; funding's range from 4.0"),
+    "Role": (("Intangible",), "a context type"),
+    "Service": (("Intangible",), "parent of WebAPI"),
+    "WebAPI": (("Service",), "pending.schema.org in v30; a 4.0 context type"),
+    "StructuredValue": (("Intangible",), "parent of ContactPoint and PropertyValue"),
+    "ContactPoint": (("StructuredValue",), "contactPoint's range from 4.0 and a 4.0 context type"),
+    "PostalAddress": (("ContactPoint",), "address's range"),
+    "PropertyValue": (("StructuredValue",), "identifier's range"),
+}
+"""schema.org v30 ``rdfs:subClassOf`` of each class a CodeMeta range or context type names, plus the
+classes between them and Thing, with why each row is here. CodeMeta ships no class hierarchy; its 4.0
+context names schema.org v30. A class missing here is reported as ``RANGE_UNKNOWN_TYPE``."""
+
+TYPE_ALIASES = {"Datetime": "DateTime"}
+"""Spellings of a schema.org type in the property table, read as the type without a finding."""
+NOT_SCHEMA_ORG = {"String": "Text"}
+"""Range types schema.org does not have, and the type each is read as. Each one is still reported."""
+
+
+def canonical(name: str) -> tuple[str | None, str | None]:
+    """A range's type as schema.org names it, or None, and why it is not one (None when it is)."""
+    name = name.removeprefix("schema:")
+    name = TYPE_ALIASES.get(name, name)
+    if name in DATATYPES or name in CLASS_PARENTS:
+        return name, None
+    read_as = NOT_SCHEMA_ORG.get(name)
+    return read_as, f"{name!r} is not a schema.org v30 type this check knows" + (
+        f"; read as {read_as}" if read_as else ""
+    )
+
+
+def term_ranges(files: Mapping[str, str]) -> tuple[dict[str, list[str]], list[Finding]]:
+    """Each context term's expected types, and the findings met on the way.
+
+    The table's type cells (``A or B``) give the range of every term; where the definitions give a
+    ``schema:rangeIncludes`` for a term's IRI (the ``codemeta:`` terms, from 4.0), that range wins,
+    and a table range that differs is ``RANGE_MISMATCH``. A term listed under several parents gets the
+    union of its rows. Types are sorted and in schema.org spelling; a context term with no range is
+    left out, as ``TERM_NO_ROW`` already reports it.
+    """
+    findings: list[Finding] = []
+    table: dict[str, set[str]] = {}
+    for _, row in table_rows(files):
+        cell = row[2].strip() if len(row) > 2 else ""
+        names = re.split(r"\s+or\s+", cell) if cell else []
+        table.setdefault(row[1], set()).update(read_types(names, TABLE, row[1], findings))
+    defined = defined_ranges(files, findings)
+    ranges = {}
+    for term, iri in context_terms(files).items():
+        listed, given = table.get(term), defined.get(iri)
+        if given is not None and listed and listed != given:
+            detail = f"rangeIncludes gives {' or '.join(sorted(given))}, {TABLE} gives {' or '.join(sorted(listed))}"
+            findings.append(Finding("RANGE_MISMATCH", DEFINITIONS, term, detail))
+        if found := given if given is not None else listed:
+            ranges[term] = sorted(found)
+    return ranges, findings
+
+
+def defined_ranges(files: Mapping[str, str], findings: list[Finding]) -> dict[str, set[str]]:
+    """Maps each property IRI with a ``schema:rangeIncludes`` in the definitions, if present, to its types."""
+    defined = {}
+    for node in json.loads(files[DEFINITIONS])["@graph"] if DEFINITIONS in files else []:
+        if (given := node.get("schema:rangeIncludes")) is not None:
+            names = [g["@id"] for g in (given if isinstance(given, list) else [given])]
+            defined[node["@id"]] = read_types(names, DEFINITIONS, node["rdfs:label"], findings)
+    return defined
+
+
+def read_types(names: list[str], file: str, term: str, findings: list[Finding]) -> set[str]:
+    """``names`` in schema.org spelling, adding a ``RANGE_UNKNOWN_TYPE`` finding for each one schema.org lacks."""
+    found = set()
+    for name in names:
+        type_, why = canonical(name)
+        if why:
+            findings.append(Finding("RANGE_UNKNOWN_TYPE", file, term, why))
+        if type_:
+            found.add(type_)
+    return found
+
+
 def table_rows(files: Mapping[str, str]) -> list[Row]:
     """Property table records with a property name, header dropped."""
     return csv_rows(files[TABLE], key=1)[1:]
@@ -204,6 +310,14 @@ def check_crosswalks(files: Mapping[str, str]) -> Iterator[Finding]:
         yield from column_diff("CROSSWALK_ROWS", label, list(column), table)
 
 
+def check_ranges(files: Mapping[str, str]) -> Iterator[Finding]:
+    """Range types are schema.org's, and the table agrees with rangeIncludes; so are the context's classes."""
+    yield from term_ranges(files)[1]
+    for name in context_types(files):
+        if why := canonical(name)[1]:
+            yield Finding("RANGE_UNKNOWN_TYPE", CONTEXT, name, f"context class {why}")
+
+
 AGGREGATE_FIXED_COLUMNS = 4
 """crosswalk.csv starts with Parent Type, Property, Type and Description; formats follow."""
 
@@ -231,6 +345,7 @@ def check_aggregate(files: Mapping[str, str]) -> Iterator[Finding]:
 CHECKS = (
     (check_table, (CONTEXT, TABLE)),
     (check_definitions, (CONTEXT, DEFINITIONS)),
+    (check_ranges, (CONTEXT, TABLE)),
     (check_examples, (CONTEXT,)),
     (check_crosswalks, (TABLE,)),
     (check_aggregate, (TABLE, AGGREGATE)),

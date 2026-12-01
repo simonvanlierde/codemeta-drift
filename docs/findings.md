@@ -20,6 +20,9 @@ codemeta-drift codemeta
   `embargoDate`, which the vocabulary doesn't have. The vocabulary only has `embargoEndDate`.
 - `funding` and `maintainer` point to different addresses in the definitions and the
   vocabulary.
+- Three `codemeta:` terms (`buildInstructions`, `developmentStatus`, `embargoEndDate`) accept more
+  types in the definitions than the property list gives, and `citeAsID` names `schema:String`,
+  which schema.org doesn't have. CodeMeta's main branch at `65899d8` has none of these.
 - At `e62eb75`, every crosswalk is missing the same 12 terms and still has the old `position` row.
 - The combined table that the website shows has no column for the GitLab and code.json
   crosswalks.
@@ -44,6 +47,8 @@ not affected files. A finding shared by several crosswalks counts once.
 | `TABLE_NAMESPACE` | 0 | 2 | 2 |
 | `DEFINITION_NO_TERM` | not checked | 2 | 2 |
 | `DEFINITION_IRI` | not checked | 2 | 2 |
+| `RANGE_UNKNOWN_TYPE` | 0 | 1 | 1 |
+| `RANGE_MISMATCH` | not checked | 3 | 3 |
 | `EXAMPLE_NO_TERM` | 0 | 1 | 1 |
 | `CROSSWALK_ROWS` | 3 | 10 | 13 |
 | `AGGREGATE_ROWS` | 2 | 12 | 15 |

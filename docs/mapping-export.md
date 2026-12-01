@@ -86,10 +86,13 @@ On macOS, use `shasum -a 256 -c -` in place of `sha256sum -c -`.
 
 ```json
 {
-  "schema_version": "1.10",
+  "schema_version": "1.11",
   "codemeta_tag": "4.0",
   "generator": {"name": "codemeta-drift", "version": "0.10.0"},
   "context_terms": ["address", "affiliation", "alternateName", "..."],
+  "context_types": ["ContactPoint", "DefinedTerm", "Organization", "Person", "..."],
+  "term_ranges": {"author": ["Organization", "Person"], "citation": ["CreativeWork", "Text"], "...": []},
+  "class_parents": {"Article": ["CreativeWork"], "ScholarlyArticle": ["Article"], "Thing": [], "...": []},
   "rows": [
     {"format": "cargo", "term": "keywords", "path": "package.keywords",
      "crosswalk_cell": "package.keyword",
@@ -103,6 +106,23 @@ On macOS, use `shasum -a 256 -c -` in place of `sha256sum -c -`.
 - `generator` names the tool and version: `0.1.0+hand` marks a hand-written file.
 - `context_terms` lists, sorted, the property terms of the tag's `codemeta.jsonld`. A consumer flags
   any other codemeta.json key as unknown, except JSON-LD keywords and the aliases `type` and `id`.
+- `context_types` (optional, added in schema 1.11) lists, sorted, the class keys of the same
+  context, such as `Person` and `Role`.
+- `term_ranges` (optional, added in schema 1.11) gives each context term's expected types, sorted:
+  a value fits when its type is one of them or a subclass of one. They come from the property table's
+  `Type` column. From 4.0 on, the definitions' `schema:rangeIncludes` wins for the `codemeta:` terms
+  that have one. Names are schema.org's: the table's `Datetime` reads as `DateTime`, and 4.0's
+  `schema:String` for `citeAsID` reads as `Text`. A term listed under two types gets both rows' types,
+  so `identifier` is `PropertyValue` or `URL`. A context term with no range has no key; skip it.
+  `codemeta-drift` reports the gaps as `RANGE_*` and `TERM_NO_ROW` [findings](checks.md#every-check).
+- `class_parents` (optional, added in schema 1.11) gives the schema.org v30 parents of every class
+  that `term_ranges` or `context_types` names, and of each class between them and `Thing`, which
+  maps to `[]`. Follow it to check a subclass: a `ScholarlyArticle` fits `CreativeWork`. CodeMeta
+  ships no class hierarchy, so the table is curated in
+  [`checks.py`](https://github.com/simonvanlierde/codemeta-drift/blob/main/src/codemeta_drift/checks.py)
+  (`CLASS_PARENTS`). The data types `Boolean`, `Date`, `DateTime`, `Integer`, `Number`, `Text` and
+  `URL` are not classes and have no key. In schema.org, `URL` is a kind of `Text` and `Integer` a
+  kind of `Number`.
 
 Each row has:
 

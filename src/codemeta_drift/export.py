@@ -15,13 +15,21 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from codemeta_drift.checks import Finding, context_terms, csv_rows, table_rows
+from codemeta_drift.checks import (
+    CLASS_PARENTS,
+    Finding,
+    context_terms,
+    context_types,
+    csv_rows,
+    table_rows,
+    term_ranges,
+)
 
 PACKAGE = Path(__file__).parent
 """The installed package directory, which holds the schema and curated files: a plain path, cheaper than
 importlib.resources, which this wheel-only package does not need."""
 
-SCHEMA_VERSION = "1.10"
+SCHEMA_VERSION = "1.11"
 
 TERMS = {
     "name": ("schema:Thing", "name"),
@@ -519,4 +527,23 @@ def export(files: Mapping[str, str], tag: str) -> tuple[dict[str, Any], list[Fin
     """The mapping export for one CodeMeta tag, and the findings that block it."""
     rows, findings = build_rows(files, tag, read_curated(tag))
     header = {"schema_version": SCHEMA_VERSION, "codemeta_tag": tag, "generator": generator()}
-    return header | {"context_terms": sorted(context_terms(files)), "rows": rows}, findings
+    ranges = term_ranges(files)[0]  # its findings are drift the check reports; they don't block the export
+    types = context_types(files)
+    return header | {
+        "context_terms": sorted(context_terms(files)),
+        "context_types": types,
+        "term_ranges": ranges,
+        "class_parents": class_parents({*types, *(t for r in ranges.values() for t in r)}),
+        "rows": rows,
+    }, findings
+
+
+def class_parents(named: set[str]) -> dict[str, list[str]]:
+    """The schema.org parents of each class in ``named`` and of every class up to Thing, by class name."""
+    parents: dict[str, list[str]] = {}
+    todo = [name for name in named if name in CLASS_PARENTS]
+    while todo:
+        if (name := todo.pop()) not in parents:
+            parents[name] = list(CLASS_PARENTS[name][0])
+            todo += parents[name]
+    return dict(sorted(parents.items()))

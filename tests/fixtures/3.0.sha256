@@ -1,0 +1,4 @@
+# An unmodified copy of the two files the range check reads at codemeta/codemeta tag 3.0,
+# commit 19a4de2deb55ab7c907984bc9333f45eb5f50412 (https://github.com/codemeta/codemeta/tree/3.0).
+ecf6cfff1f701f5b6b188b9925707c44e6c86134f47aecc6663baf7f6757473f  codemeta.jsonld
+ef9b2fce1f303b43aff8b1cdea46f39efc27b889125f8ea98ebeef849036a645  properties_description.csv

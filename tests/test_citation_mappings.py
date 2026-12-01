@@ -214,4 +214,4 @@ def test_citation_terms_with_a_property_row_join_its_cell(tag: str) -> None:
 
 
 def test_the_export_names_its_schema_version() -> None:
-    assert exported(curated_tags()[-1])["schema_version"] == "1.10"
+    assert exported(curated_tags()[-1])["schema_version"] == "1.11"

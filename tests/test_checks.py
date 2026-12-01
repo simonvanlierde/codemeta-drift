@@ -3,10 +3,22 @@ import json
 import re
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import pytest
 
-from codemeta_drift.checks import VALID_EXAMPLES, Finding, check, code_span, csv_rows
+from codemeta_drift.checks import (
+    CLASS_PARENTS,
+    DATATYPES,
+    VALID_EXAMPLES,
+    Finding,
+    check,
+    code_span,
+    context_types,
+    csv_rows,
+    term_ranges,
+)
+from codemeta_drift.export import class_parents
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -308,6 +320,133 @@ def test_4_0_evidence_for_the_alignment_issue():
         ("AGGREGATE_FORMAT", "code.json"),
     ]:
         assert fact in found
+
+
+RANGE_FACTS: dict[str, dict[str, Any]] = {
+    "3.0": {
+        "ranges": {
+            "author": ["Organization", "Person"],
+            "citation": ["CreativeWork", "URL"],
+            "startDate": ["Date", "DateTime"],
+        },
+        "found": [("RANGE_UNKNOWN_TYPE", "reviewBody")],
+    },
+    "3.1": {"ranges": {"identifier": ["PropertyValue", "URL"], "funding": ["Text"]}, "found": []},
+    "4.0": {
+        "ranges": {
+            "citation": ["CreativeWork", "Text"],
+            "funding": ["Grant", "Text"],
+            "maintainer": ["Organization", "Person"],
+            "citeAsID": ["Text", "URL"],
+            "buildInstructions": ["CreativeWork", "URL"],
+        },
+        "found": [
+            ("RANGE_UNKNOWN_TYPE", "citeAsID"),
+            *(("RANGE_MISMATCH", t) for t in ("buildInstructions", "developmentStatus", "embargoEndDate")),
+            *(("TERM_NO_ROW", t) for t in ("archivedAt", "encodingFormat", "featureList")),
+            *(("TABLE_NO_TERM", t) for t in ("encoding", "fileFormat", "position", "softwareSuggestions")),
+        ],
+    },
+}
+
+
+@pytest.mark.parametrize("tag", RANGE_FACTS)
+def test_term_ranges_of_each_release(tag: str):
+    """Ranges use schema.org names, every class climbs to Thing, and the known gaps are findings.
+
+    3.0 has the type cell 'The actual body of the review' and 'Datetime'; 4.0 has schema:String.
+    """
+    files = load_fixture(tag)
+    ranges, _ = term_ranges(files)
+    named = {*context_types(files), *(t for r in ranges.values() for t in r)}
+    assert named <= DATATYPES | CLASS_PARENTS.keys()
+    parents = class_parents(named)
+    assert named - DATATYPES <= parents.keys()
+    assert {root(parents, name) for name in parents} == {"Thing"}
+    for term, expected in RANGE_FACTS[tag]["ranges"].items():
+        assert ranges[term] == expected
+    found, facts = codes(files), RANGE_FACTS[tag]["found"]
+    assert [f for f in facts if f not in found] == []
+    assert sorted(f for f in found if f[0].startswith("RANGE_")) == sorted(
+        f for f in facts if f[0].startswith("RANGE_")
+    )
+
+
+def root(parents: dict[str, list[str]], name: str) -> str:
+    """Where a class's chain of first parents ends; fails on a cycle."""
+    seen = set()
+    while parents[name]:
+        assert name not in seen, f"cycle at {name}"
+        seen.add(name)
+        name = parents[name][0]
+    return name
+
+
+def test_every_class_parent_chain_ends_at_thing():
+    table = {name: list(parents) for name, (parents, _) in CLASS_PARENTS.items()}
+    assert {root(table, name) for name in table} == {"Thing"}
+
+
+UNKNOWN = "is not a schema.org v30 type this check knows"
+
+
+@pytest.mark.parametrize(
+    ("cell", "given", "ranges", "found"),
+    [
+        ("Datetime  or Text", None, ["DateTime", "Text"], []),
+        (
+            "Text or Datum",
+            None,
+            ["Text"],
+            [f"RANGE_UNKNOWN_TYPE properties_description.csv: readme: 'Datum' {UNKNOWN}"],
+        ),
+        (
+            "URL",
+            [{"@id": "schema:URL"}, {"@id": "schema:CreativeWork"}],
+            ["CreativeWork", "URL"],
+            [
+                (
+                    "RANGE_MISMATCH codemeta_all.jsonld: readme: rangeIncludes gives CreativeWork or URL,"
+                    " properties_description.csv gives URL"
+                )
+            ],
+        ),
+        (
+            "Text or URL",
+            [{"@id": "schema:String"}, {"@id": "schema:URL"}],
+            ["Text", "URL"],
+            [f"RANGE_UNKNOWN_TYPE codemeta_all.jsonld: readme: 'String' {UNKNOWN}; read as Text"],
+        ),
+        (
+            "Date or DateTime",
+            {"@id": "schema:Date"},
+            ["Date"],
+            [
+                (
+                    "RANGE_MISMATCH codemeta_all.jsonld: readme: rangeIncludes gives Date,"
+                    " properties_description.csv gives Date or DateTime"
+                )
+            ],
+        ),
+        ("", {"@id": "schema:URL"}, ["URL"], []),
+    ],
+)
+def test_term_range_merges_table_and_definitions(cell: str, given: object, ranges: list[str], found: list[str]):
+    """The definitions' rangeIncludes wins over the table; spellings are normalised; schema:String reads as Text."""
+    node = {**DEFINITIONS["@graph"][0], **({"schema:rangeIncludes": given} if given else {})}
+    files = snapshot(
+        table="\n".join([*TABLE[:2], f"codemeta:SoftwareSourceCode,readme,{cell},x"]), definitions={"@graph": [node]}
+    )
+    got, findings = term_ranges(files)
+    assert got == {"name": ["Text"], "readme": ranges}
+    assert [str(f) for f in findings] == found
+
+
+def test_unknown_context_class_is_a_finding():
+    files = snapshot(context={"@context": {**CONTEXT, "Widget": {"@id": "schema:Widget"}}})
+    assert [str(f) for f in check(files)] == [
+        f"RANGE_UNKNOWN_TYPE codemeta.jsonld: Widget: context class 'Widget' {UNKNOWN}"
+    ]
 
 
 def drop_zenodo_row(files: dict[str, str]) -> None:

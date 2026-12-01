@@ -7,6 +7,20 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Upgrade
+
+- Mapping schema 1.11 adds three optional fields. A reader of 1.10 can skip them; replace the schema copy
+  you keep beside the file to validate them. See [the file](docs/mapping-export.md#the-file).
+
+### Added
+
+- The mapping export gives each CodeMeta term's expected types in `term_ranges`, the context's classes in
+  `context_types`, and the schema.org v30 parents of every class they name in `class_parents`, so a tool can
+  type-check a codemeta.json without its own vocabulary. See [the file](docs/mapping-export.md#the-file).
+- The checker reports `RANGE_UNKNOWN_TYPE` for a range or context class schema.org doesn't have, such as 4.0's
+  `schema:String`, and `RANGE_MISMATCH` where a `codemeta:` term's `rangeIncludes` differs from the property
+  table. CodeMeta 4.0 has one and three. See [every check](docs/checks.md#every-check).
+
 ## [0.10.0] - 2026-11-30
 
 ### Upgrade

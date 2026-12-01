@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.10",
+  "schema_version": "1.11",
   "codemeta_tag": "4.0",
   "generator": {
     "name": "codemeta-drift",
@@ -85,6 +85,347 @@
     "url",
     "version"
   ],
+  "context_types": [
+    "ContactPoint",
+    "DefinedTerm",
+    "Organization",
+    "Person",
+    "Review",
+    "Role",
+    "SoftwareApplication",
+    "SoftwareSourceCode",
+    "Text",
+    "URL",
+    "WebAPI",
+    "WebApplication"
+  ],
+  "term_ranges": {
+    "address": [
+      "PostalAddress",
+      "Text"
+    ],
+    "affiliation": [
+      "Organization"
+    ],
+    "applicationCategory": [
+      "Text",
+      "URL"
+    ],
+    "applicationSubCategory": [
+      "Text",
+      "URL"
+    ],
+    "citation": [
+      "CreativeWork",
+      "Text"
+    ],
+    "codeRepository": [
+      "URL"
+    ],
+    "contactPoint": [
+      "ContactPoint"
+    ],
+    "contactType": [
+      "Text"
+    ],
+    "contributor": [
+      "Organization",
+      "Person"
+    ],
+    "copyrightHolder": [
+      "Organization",
+      "Person"
+    ],
+    "copyrightYear": [
+      "Number"
+    ],
+    "dateCreated": [
+      "Date"
+    ],
+    "dateModified": [
+      "Date"
+    ],
+    "datePublished": [
+      "Date"
+    ],
+    "description": [
+      "Text"
+    ],
+    "downloadUrl": [
+      "URL"
+    ],
+    "email": [
+      "Text"
+    ],
+    "editor": [
+      "Person"
+    ],
+    "endDate": [
+      "Date",
+      "DateTime"
+    ],
+    "familyName": [
+      "Text"
+    ],
+    "fileSize": [
+      "Text"
+    ],
+    "funder": [
+      "Organization",
+      "Person"
+    ],
+    "funding": [
+      "Grant",
+      "Text"
+    ],
+    "givenName": [
+      "Text"
+    ],
+    "hasPart": [
+      "CreativeWork"
+    ],
+    "identifier": [
+      "PropertyValue",
+      "URL"
+    ],
+    "installUrl": [
+      "URL"
+    ],
+    "isAccessibleForFree": [
+      "Boolean"
+    ],
+    "isPartOf": [
+      "CreativeWork"
+    ],
+    "keywords": [
+      "Text"
+    ],
+    "license": [
+      "CreativeWork",
+      "URL"
+    ],
+    "maintainer": [
+      "Organization",
+      "Person"
+    ],
+    "memoryRequirements": [
+      "Text",
+      "URL"
+    ],
+    "name": [
+      "Text"
+    ],
+    "operatingSystem": [
+      "Text"
+    ],
+    "permissions": [
+      "Text"
+    ],
+    "processorRequirements": [
+      "Text"
+    ],
+    "producer": [
+      "Organization",
+      "Person"
+    ],
+    "programmingLanguage": [
+      "ComputerLanguage",
+      "Text"
+    ],
+    "provider": [
+      "Organization",
+      "Person"
+    ],
+    "publisher": [
+      "Organization",
+      "Person"
+    ],
+    "relatedLink": [
+      "URL"
+    ],
+    "review": [
+      "Review"
+    ],
+    "reviewAspect": [
+      "Text"
+    ],
+    "reviewBody": [
+      "Text"
+    ],
+    "releaseNotes": [
+      "Text",
+      "URL"
+    ],
+    "roleName": [
+      "Text",
+      "URL"
+    ],
+    "runtimePlatform": [
+      "Text"
+    ],
+    "sameAs": [
+      "URL"
+    ],
+    "softwareHelp": [
+      "CreativeWork"
+    ],
+    "softwareRequirements": [
+      "SoftwareSourceCode"
+    ],
+    "softwareVersion": [
+      "Text"
+    ],
+    "sponsor": [
+      "Organization",
+      "Person"
+    ],
+    "startDate": [
+      "Date",
+      "DateTime"
+    ],
+    "storageRequirements": [
+      "Text",
+      "URL"
+    ],
+    "supportingData": [
+      "DataFeed"
+    ],
+    "targetProduct": [
+      "SoftwareApplication"
+    ],
+    "url": [
+      "URL"
+    ],
+    "version": [
+      "Number",
+      "Text"
+    ],
+    "author": [
+      "Organization",
+      "Person"
+    ],
+    "alternateName": [
+      "Text"
+    ],
+    "creditText": [
+      "Text"
+    ],
+    "buildInstructions": [
+      "CreativeWork",
+      "URL"
+    ],
+    "citeAsID": [
+      "Text",
+      "URL"
+    ],
+    "citeWith": [
+      "CreativeWork"
+    ],
+    "continuousIntegration": [
+      "URL"
+    ],
+    "documentation": [
+      "CreativeWork",
+      "URL"
+    ],
+    "developmentStatus": [
+      "DefinedTerm",
+      "Text",
+      "URL"
+    ],
+    "embargoEndDate": [
+      "Date",
+      "DateTime"
+    ],
+    "hasSourceCode": [
+      "SoftwareSourceCode"
+    ],
+    "issueTracker": [
+      "URL"
+    ],
+    "isSourceCodeOf": [
+      "SoftwareApplication"
+    ],
+    "readme": [
+      "URL"
+    ],
+    "referencePublication": [
+      "ScholarlyArticle"
+    ],
+    "relatedSoftware": [
+      "SoftwareApplication",
+      "SoftwareSourceCode"
+    ]
+  },
+  "class_parents": {
+    "Article": [
+      "CreativeWork"
+    ],
+    "ComputerLanguage": [
+      "Intangible"
+    ],
+    "ContactPoint": [
+      "StructuredValue"
+    ],
+    "CreativeWork": [
+      "Thing"
+    ],
+    "DataFeed": [
+      "Dataset"
+    ],
+    "Dataset": [
+      "CreativeWork"
+    ],
+    "DefinedTerm": [
+      "Intangible"
+    ],
+    "Grant": [
+      "Intangible"
+    ],
+    "Intangible": [
+      "Thing"
+    ],
+    "Organization": [
+      "Thing"
+    ],
+    "Person": [
+      "Thing"
+    ],
+    "PostalAddress": [
+      "ContactPoint"
+    ],
+    "PropertyValue": [
+      "StructuredValue"
+    ],
+    "Review": [
+      "CreativeWork"
+    ],
+    "Role": [
+      "Intangible"
+    ],
+    "ScholarlyArticle": [
+      "Article"
+    ],
+    "Service": [
+      "Intangible"
+    ],
+    "SoftwareApplication": [
+      "CreativeWork"
+    ],
+    "SoftwareSourceCode": [
+      "CreativeWork"
+    ],
+    "StructuredValue": [
+      "Intangible"
+    ],
+    "Thing": [],
+    "WebAPI": [
+      "Service"
+    ],
+    "WebApplication": [
+      "SoftwareApplication"
+    ]
+  },
   "rows": [
     {
       "format": "cff-1.2.0",
