@@ -9,15 +9,15 @@ from codemeta_drift.cli import read_dir
 from codemeta_drift.export import export
 
 FIXTURE = Path(__file__).parent / "fixtures/shared-names"
-CORPUS = json.loads((FIXTURE / "people-v3.json").read_text(encoding="utf-8"))
+CORPUS = json.loads((FIXTURE / "people.json").read_text(encoding="utf-8"))
 
 
 def test_canonical_corpus_pin():
-    data = (FIXTURE / "people-v3.json").read_bytes()
+    data = (FIXTURE / "people.json").read_bytes()
     source = json.loads((FIXTURE / "SOURCE.json").read_text(encoding="utf-8"))
-    assert CORPUS["version"] == 3
+    assert CORPUS["version"] == 4
     assert source["source_revision_kind"] == "git-blob"
-    assert source["source_path"] == "conformance/names/people-v3.json"
+    assert source["source_path"] == "conformance/names/people.json"
     assert source["license"] == "MIT"
     assert (FIXTURE / source["license_file"]).is_file()
     assert hashlib.sha256(data).hexdigest() == source["sha256"]
