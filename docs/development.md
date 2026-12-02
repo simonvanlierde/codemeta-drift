@@ -108,8 +108,8 @@ The advisory check fails on unlisted survivors or mutants with no tests. It neve
 
 ## Update expected findings
 
-The [fixtures](https://github.com/simonvanlierde/codemeta-drift/tree/main/tests/fixtures/) are unmodified CodeMeta 3.1 and 4.0 files. Each snapshot
-has a sibling file, `3.1.expected` or `4.0.expected`, with the expected findings.
+The [fixtures](https://github.com/simonvanlierde/codemeta-drift/tree/main/tests/fixtures/) `3.1` and `4.0` are unmodified CodeMeta files. Each has a sibling file, `3.1.expected` or `4.0.expected`, with the expected findings.
+`3.0` holds only the two files the range check reads. `3.0.sha256` and `3.1.sha256` pin the bytes of their tag, and a test checks them.
 
 When you intentionally change that output:
 
