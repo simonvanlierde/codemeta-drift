@@ -10,6 +10,13 @@ it was read from that tag. Its findings are rows it can't make (such as a crossw
 with no path and no curated row, or a path not in its format's schema), printed on standard
 error so standard output is never a partial file. A TAG with no curated rows is a usage error.
 ``--json`` makes standard output one JSON report instead (docs/checks.md, "Read JSON output").
+
+``codemeta-drift hub {pair,sssom,crosswalk,coverage} MAPPING`` joins a mapping export into a pair's
+field correspondences, a CodeMeta-layout crosswalk, SSSOM or coverage (``hub --help`` lists the options).
+
+``codemeta-drift watch CHECKOUT --tag TAG --before DIR --after DIR --citesync-source FILE --latest TAG
+--existing FILE`` compares two schema snapshots and prints issue drafts as a JSON report, errors
+included. It opens no issue.
 """
 
 import argparse
