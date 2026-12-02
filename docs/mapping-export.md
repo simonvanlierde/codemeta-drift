@@ -208,7 +208,7 @@ mapping reviews them.
 | `datePublished` | its publication date | `publisher` | its publisher, as schema.org defines it |
 | `resourceType` | the kind of resource |  |  |
 
-The 1.10 exports also include these curated citation terms where a mapping was reviewed.
+Exports from schema 1.10 on also include these curated citation terms where a mapping was reviewed.
 
 | Term | Meaning |
 | --- | --- |
