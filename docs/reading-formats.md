@@ -19,6 +19,8 @@ handles Cargo workspace inheritance, and npm's `author` and `repository` as stri
 - **R DESCRIPTION.** `Authors@R` becomes a list of persons with `given`, `family`, `role` and
   `comment`, where `comment` is a mapping (`c(ORCID = "...")`). `role` is a list, so `[role=aut]`
   matches `c("aut", "cre")`. No path reads the free-text `Author` field.
+  `URL` can list general links. A consumer must identify a repository URL before mapping it to
+  `codeRepository`.
 - **Julia.** An `authors` element is `Name` or `Name <email>`. Both name sub-terms read that string,
   and the consumer splits it.
 - **DataCite.** Paths start inside `data.attributes` of the REST API JSON, not the XML, so the DOI

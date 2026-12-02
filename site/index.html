@@ -6,12 +6,12 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
 <title>codemeta-drift: where CodeMeta's crosswalk cells work as written, and where they don't</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<meta name="description" content="Every cell of CodeMeta's crosswalks for the formats citation tools read, from CFF and Zenodo to Cargo and npm: which work as written, which need a fix, and which are missing, each with its reason. CodeMeta's main branch is checked each week.">
+<meta name="description" content="Reviewed mappings for selected CodeMeta properties, with the original crosswalk cells and the reasons for any changes. Also includes extra citation fields. CodeMeta's main branch is checked each week.">
 <link rel="canonical" href="https://simonvanlierde.com/codemeta-drift/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="codemeta-drift">
 <meta property="og:title" content="codemeta-drift: where CodeMeta's crosswalk cells work as written, and where they don't">
-<meta property="og:description" content="Every cell of CodeMeta's crosswalks for the formats citation tools read, from CFF and Zenodo to Cargo and npm: which work as written, which need a fix, and which are missing, each with its reason. CodeMeta's main branch is checked each week.">
+<meta property="og:description" content="Reviewed mappings for selected CodeMeta properties, with the original crosswalk cells and the reasons for any changes. Also includes extra citation fields. CodeMeta's main branch is checked each week.">
 <meta property="og:url" content="https://simonvanlierde.com/codemeta-drift/">
 <meta property="og:image" content="https://simonvanlierde.com/codemeta-drift/og.png">
 <meta property="og:image:width" content="1200">
@@ -39,7 +39,9 @@
   <div class="hero">
     <div>
       <h1>CodeMeta crosswalk coverage</h1>
-      <p class="lede">Compare software metadata formats. See which fields work as written, need changes, or are missing from CodeMeta’s crosswalks.</p>
+      <p class="lede">Selected properties used by citation tools, with CodeMeta’s original cells and the paths reviewed here. This is not the full CodeMeta vocabulary.</p>
+      <p class="hint">See the <a id="upstream-properties" href="https://github.com/codemeta/codemeta/blob/4.0/properties_description.csv">CodeMeta property table</a>
+        and the <a id="upstream-crosswalks" href="https://github.com/codemeta/codemeta/tree/4.0/crosswalks">original crosswalk CSVs</a>.</p>
     </div>
     <figure class="score" id="score"></figure>
   </div>
@@ -58,7 +60,7 @@
   <section role="tabpanel" id="panel-matrix" aria-labelledby="tab-matrix" hidden>
     <div id="filters" class="matrix-tools" role="group" aria-label="Filter the matrix">
       <label>Format <select id="matrix-format"></select></label>
-      <label>CodeMeta term <select id="matrix-term"></select></label>
+      <label>Mapping term <select id="matrix-term"></select></label>
       <label>Status <select id="matrix-status"></select></label>
     </div>
     <div class="matrix-meta">
@@ -68,10 +70,10 @@
       </div>
       <details class="key">
         <summary>Matrix key</summary>
-        <p>Rows are formats. Columns are CodeMeta terms, named by where they sit.
-          <code>author.@id</code> is an author's ORCID. <code>identifier</code> here means the software's DOI,
-          a narrower reading than CodeMeta's, which takes any identifier. CodeMeta keeps a Software Heritage identifier in
-          <code>identifier</code>. This matrix gives it its own <code>swhid</code> column.</p>
+        <p>Rows are formats. Columns marked “extra” are citation fields or JSON-LD types, not CodeMeta properties.
+          <code>swhid</code> is derived from CodeMeta’s <code>identifier</code> property. Here <code>identifier</code>
+          means the software’s DOI and <code>author.@id</code> looks for an ORCID. CodeMeta allows other identifiers.
+          <code>preferredCitation</code> is the mapping’s name for <code>referencePublication</code>.</p>
         <p>A blank cell means the export has no row for that format and term. The citation columns have rows
           only where a mapping was reviewed. The last column counts cells across the whole format, even with filters applied.</p>
         <div id="key"></div>
@@ -80,7 +82,7 @@
     <p id="matrix-empty" class="hint" hidden>No cells match these filters. Clear the filters or choose a different format, term or status.</p>
     <div class="board" id="matrix-board">
       <div class="scroll" role="region" tabindex="0" aria-label="Coverage matrix" aria-describedby="matrix-help">
-        <table id="matrix"><caption class="vh">Formats by CodeMeta term, with one status per cell.</caption></table>
+        <table id="matrix"><caption class="vh">Formats by mapping term, with one status per cell.</caption></table>
       </div>
       <p id="matrix-help" class="vh">Use the arrow keys, Home and End to move between cells. Press Enter to inspect a cell, and Tab to reach its details.</p>
       <p id="picked" class="vh" role="status"></p>
@@ -91,14 +93,14 @@
   </section>
 
   <section role="tabpanel" id="panel-route" aria-labelledby="tab-route" hidden>
-    <p class="hint">Compare fields through their shared CodeMeta term. Values can still need converting.</p>
+    <p class="hint">Compare fields through a shared mapping term. Extra citation fields are not CodeMeta properties. Values can still need converting.</p>
     <div class="pickers">
       <label>From <select id="from"></select></label>
       <label>To <select id="to"></select></label>
       <label class="check"><input type="checkbox" id="hide-none" checked> Hide terms neither format has a path for</label>
     </div>
     <p id="route-empty" class="hint" role="status"></p>
-    <div class="route-head" aria-hidden="true"><span id="route-from"></span><span>CodeMeta term</span><span id="route-to"></span></div>
+    <div class="route-head" aria-hidden="true"><span id="route-from"></span><span>Mapping term</span><span id="route-to"></span></div>
     <ol id="route-list" class="route"></ol>
   </section>
 

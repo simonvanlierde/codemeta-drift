@@ -200,21 +200,21 @@ def test_counts_for_the_crosswalks(mapping: dict):
     found = [c["status"] for c in coverage(mapping)["cells"] if c["crosswalk"]]
     expected = {
         "3.1": {
-            "as-is": 115,
+            "as-is": 113,
             "scope": 40,
             "notation": 80,
-            "corrected": 74,
+            "corrected": 76,
             "added": 110,
             "no field": 219,
             "no term": 11,
         },
         "4.0": {
-            "as-is": 124,
+            "as-is": 122,
             "scope": 42,
             "notation": 80,
-            "corrected": 82,
+            "corrected": 81,
             "added": 111,
-            "no field": 237,
+            "no field": 240,
             "no term": 11,
         },
     }

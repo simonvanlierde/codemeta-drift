@@ -3,8 +3,8 @@
 // Every string goes in through textContent: cells and reasons come from crosswalk files.
 
 import {
-  cellHref, cellWords, chosenTag, crosswalkFormats, hubTerm, linkParts, matrixFilter, matrixKey, needed, pageTitle, parseFragment, releaseLinks,
-  routeEmpty, scoreCaption, sourceHref, splitByCrosswalk, tabStop, upstreamLines,
+  cellHref, cellWords, chosenTag, codeMetaSources, crosswalkFormats, hubTerm, linkParts, matrixFilter, matrixKey, needed, pageTitle, parseFragment, releaseLinks,
+  routeEmpty, scoreCaption, sourceHref, splitByCrosswalk, tabStop, termKind, upstreamLines,
 } from "./fragment.mjs";
 
 // Lets the stylesheet hide the controls that do nothing without this script.
@@ -55,8 +55,10 @@ function el(tag, attrs = {}, ...children) {
 
 const code = (text) => el("code", {}, text);
 
-const termCode = (term) =>
-  el("code", {}, ...term.split(/(?<=[.@])|(?<=[a-z])(?=[A-Z])/).flatMap((part, i) => (i ? [el("wbr"), part] : [part])));
+function termCode(term, kind = "") {
+  const parts = term.split(/(?<=[.@])|(?<=[a-z])(?=[A-Z])/).flatMap((part, i) => (i ? [el("wbr"), part] : [part]));
+  return el("code", {}, ...parts, kind ? el("small", {}, ` (${kind})`) : null);
+}
 
 const linked = (text) =>
   el("span", {}, ...linkParts(text).map((part) => (typeof part === "string" ? part : el("a", { href: part.url }, part.url))));
@@ -68,7 +70,7 @@ const source = (tag, path, line) => el("a", { href: sourceHref(tag, path, line) 
 function matrix(data, unreviewed, onPick) {
   const table = document.getElementById("matrix");
   const head = el("tr", {}, el("th", { scope: "col" }, "Format"));
-  for (const term of data.terms) head.append(el("th", { scope: "col", class: "term" }, termCode(term)));
+  for (const term of data.terms) head.append(el("th", { scope: "col", class: "term" }, termCode(term, termKind(term, data.properties?.[term]))));
   head.append(el("th", { scope: "col", class: "tally" }, "As written"));
   table.append(el("thead", {}, head));
   const formats = [...data.formats].sort((a, b) => rank(a) - rank(b)).map((format) => ({ format, label: label(format) }));
@@ -224,7 +226,7 @@ function detail(statuses, formats, coverage, upstream) {
       el("span", { class: `s-${cell.status.replace(" ", "-")}`, "aria-hidden": "true" }, mark), ` ${statusLabel(cell.status)}`);
     list.append(el("dt", {}, "What this status means"), el("dd", {}, meaning));
     box.replaceChildren(
-      el("div", { class: "detail-head" }, el("div", {}, el("p", { class: "detail-format" }, name), el("h2", {}, termCode(cell.term))), close),
+      el("div", { class: "detail-head" }, el("div", {}, el("p", { class: "detail-format" }, name), el("h2", {}, termCode(cell.term, termKind(cell.term, coverage.properties?.[cell.term])))), close),
       el("div", { class: "detail-meta" }, status,
         el("a", { href: cellHref(cell.format, cell.term) }, "Link to this cell")),
       list,
@@ -358,7 +360,7 @@ function route(data) {
     if (from.value !== to.value) {
       for (const term of data.terms) {
         if (hide.checked && !paths.get(`${from.value} ${term}`) && !paths.get(`${to.value} ${term}`)) continue;
-        list.append(el("li", {}, end(from.value, term), el("span", { class: "hub" }, code(term)), end(to.value, term)));
+        list.append(el("li", {}, end(from.value, term), el("span", { class: "hub" }, termCode(term, termKind(term, data.properties?.[term]))), end(to.value, term)));
       }
     }
     const message = routeEmpty(from.value, to.value, list.childElementCount);
@@ -491,7 +493,7 @@ function score(data) {
   }
   document.getElementById("score").append(bar, el("figcaption", {},
     el("p", {}, el("strong", {}, `${asIs} of ${of}`), " cells work as written"),
-    el("details", {}, el("summary", {}, `Across ${formats} CodeMeta crosswalks`),
+    el("details", {}, el("summary", {}, `Selected fields in ${formats} CodeMeta crosswalks`),
       el("p", {}, ...parts.flatMap(([mark, words]) => [el("span", { "aria-hidden": "true" }, mark), words])))));
 }
 
@@ -527,6 +529,9 @@ async function start() {
   else if (!upstream) checked.textContent = `upstream main is compared with ${newest} only`;
   document.getElementById("tag").textContent = `CodeMeta ${coverage.codemeta_tag}`;
   document.title = pageTitle(document.title, coverage.codemeta_tag);
+  const links = codeMetaSources(coverage.codemeta_tag);
+  document.getElementById("upstream-properties").href = links.properties;
+  document.getElementById("upstream-crosswalks").href = links.crosswalks;
   const matrixLink = document.getElementById("matrix-md");
   matrixLink.href = matrixLink.href.replace(/coverage\.md$/, `coverage-${coverage.codemeta_tag}.md`);
   const exportFile = document.getElementById("export-file");

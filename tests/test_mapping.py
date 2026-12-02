@@ -177,7 +177,7 @@ def test_example_null_rows():
         | {(f, "datePublished") for f in ("pep621", "cargo", "npm")}
         | {("composer", t) for t in ("author.@id", "identifier", "swhid", "publisher", "resourceType", *contributor)}
         | {("pkg-info", t) for t in ("author.@id", "identifier", "swhid", "datePublished", *contributor)}
-        | {("r-description", t) for t in ("identifier", "swhid", "keywords")}
+        | {("r-description", t) for t in ("identifier", "swhid", "keywords", "codeRepository")}
         | {("julia", t) for t in ("license", "identifier", "swhid", "codeRepository", "description", "keywords")}
         | {("julia", t) for t in ("datePublished", *contributor)}
         | {("bibtex", t) for t in ("author.@id", *contributor)}
@@ -284,6 +284,7 @@ def test_example_null_rows():
             ("github", t)
             for t in (
                 "version",
+                "author",
                 "author.givenName",
                 "author.familyName",
                 "author.@id",
@@ -431,7 +432,7 @@ def test_example_null_rows():
         | {("vivo-1.8", t) for t in ("license", "codeRepository", *contributor)}
         | {("iso-19115-1-2014", t) for t in ("swhid", "codeRepository")}
         | {("spase-2.6.1", t) for t in ("author.@id", "license", "swhid", "keywords", *contributor[1:])}
-        | {("gitlab", "version"), ("code-json-2.0", "author")}
+        | {("gitlab", "version"), ("gitlab", "author"), ("code-json-2.0", "author")}
         | {(fmt, t) for fmt in ("arxiv", "cff-preferred") for t in contributor}
         | {
             (fmt, t)

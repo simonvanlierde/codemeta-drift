@@ -2135,8 +2135,8 @@
     {
       "format": "r-description",
       "term": "codeRepository",
-      "path": "URL",
-      "source": "crosswalk:crosswalks/R Package Description.csv@3.1",
+      "path": null,
+      "source": "curated:the cell says URL, which lists general links such as the author's homepage (https://cran.r-project.org/doc/manuals/R-exts.html#The-DESCRIPTION-file). DESCRIPTION has no dedicated source repository field",
       "crosswalk_cell": "URL"
     },
     {
@@ -2898,8 +2898,8 @@
     {
       "format": "ruby-gem",
       "term": "codeRepository",
-      "path": "homepage",
-      "source": "crosswalk:crosswalks/Ruby Gem.csv@3.1",
+      "path": "metadata.source_code_uri",
+      "source": "curated:the cell says homepage, which can be a gem's landing page. RubyGems names the codebase in metadata.source_code_uri (https://guides.rubygems.org/specification-reference/#metadata)",
       "crosswalk_cell": "homepage"
     },
     {
@@ -3939,8 +3939,8 @@
     {
       "format": "github",
       "term": "author",
-      "path": "owner.login",
-      "source": "curated:the cell says login; the repository response has no top-level login, the account that owns the repository is owner.login",
+      "path": null,
+      "source": "curated:the cell says login; owner.login names the account that owns the repository, not the software's author (https://docs.github.com/en/rest/repos/repos#get-a-repository). The repository response has no author field",
       "comment": "owner.login is the owner's account name, which may be a user or an organisation. Only a user owner is an author in codemetapy; an organisation becomes producer.",
       "crosswalk_cell": "login"
     },
@@ -3948,7 +3948,7 @@
       "format": "github",
       "term": "author.givenName",
       "path": null,
-      "source": "curated:the cell is empty; the repository response holds only the owner's login, a person's real name needs a second call to /users/{login}",
+      "source": "curated:the project response does not give the software author's name",
       "comment": "codemetapy makes that second call and splits the name field; this export covers the repository response only.",
       "crosswalk_cell": ""
     },
@@ -3956,7 +3956,7 @@
       "format": "github",
       "term": "author.familyName",
       "path": null,
-      "source": "curated:the cell is empty; the repository response holds only the owner's login, a person's real name needs a second call to /users/{login}",
+      "source": "curated:the project response does not give the software author's name",
       "comment": "codemetapy makes that second call and splits the name field; this export covers the repository response only.",
       "crosswalk_cell": ""
     },

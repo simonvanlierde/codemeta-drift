@@ -61,6 +61,19 @@ export function linkParts(text) {
 export const sourceHref = (tag, path, line) =>
   `https://github.com/codemeta/codemeta/blob/${tag}/${path.split("/").map(encodeURIComponent).join("/")}?plain=1#L${line}`;
 
+// Display-only labels, not changes to mapping or fragment identifiers.
+export function termKind(term, property) {
+  if (term === "swhid") return "derived";
+  return property ? "" : "extra";
+}
+
+export function codeMetaSources(tag) {
+  return {
+    properties: `https://github.com/codemeta/codemeta/blob/${tag}/properties_description.csv`,
+    crosswalks: `https://github.com/codemeta/codemeta/tree/${tag}/crosswalks`,
+  };
+}
+
 // Where a key moves focus in the matrix. rows holds one array per format row, true where a cell can take focus
 // (a button not hidden by a filter); at is [row, column]. Up and down keep the column and pass over rows that
 // have no cell there. Returns the new [row, column], or null when the key moves nowhere.

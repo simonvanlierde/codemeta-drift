@@ -368,3 +368,25 @@ def test_development_docs_name_every_mutated_module():
     docs = (ROOT / "docs/development.md").read_text("utf-8").partition("## Mutation tests")[2]
     sentence = docs.partition(".\n")[0]
     assert re.findall(r"`(\w+\.py)`", sentence) == sorted(Path(m).name for m in mutated)
+
+
+@pytest.mark.parametrize(
+    ("tag", "fmt", "term", "original", "path"),
+    [
+        ("3.1", "ruby-gem", "codeRepository", "homepage", "metadata.source_code_uri"),
+        ("4.0", "ruby-gem", "codeRepository", "homepage", "metadata.source_code_uri"),
+        ("3.1", "r-description", "codeRepository", "URL", None),
+        ("4.0", "r-description", "codeRepository", "URL", None),
+        ("3.1", "github", "author", "login", None),
+        ("4.0", "github", "author", "login", None),
+        ("4.0", "gitlab", "author", "creator_id", None),
+    ],
+)
+def test_review_does_not_confuse_homepages_with_repositories_or_owners_with_authors(
+    tag: str, fmt: str, term: str, original: str, path: str | None
+):
+    mapping = json.loads((ROOT / f"examples/mapping-{tag}.json").read_text("utf-8"))
+    cell = next(c for c in coverage(mapping)["cells"] if (c["format"], c["term"]) == (fmt, term))
+    assert cell["cell"] == original
+    assert cell["path"] == path
+    assert cell["status"] == "corrected"

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { codeMetaSources, termKind } from "./fragment.mjs";
 
 // main.mjs touches the DOM on import, so this reads its source instead of running it.
 const source = readFileSync(new URL("./main.mjs", import.meta.url), "utf8");
@@ -52,4 +53,29 @@ test("the headline and row tallies count only the base terms", () => {
   assert.match(source, /needed\(data\.cells, base\)/);
   assert.match(source, /usableTally\(cells, counted\)/);
   assert.doesNotMatch(source, /new Set\(data\.terms\)/);
+});
+
+test("the matrix and route do not call every column a CodeMeta term", () => {
+  const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+  assert.match(html, /Selected properties/);
+  assert.match(html, /id="upstream-properties"/);
+  assert.match(html, /id="upstream-crosswalks"/);
+  assert.match(source, /terms\) head\.append.*termKind/);
+  assert.match(source, /class: "hub".*termKind/);
+});
+
+test("labels extra citation fields and JSON-LD types without renaming mapping terms", () => {
+  for (const term of ["volume", "issue", "containerTitle", "resourceType", "author.resourceType"]) {
+    assert.equal(termKind(term, null), "extra");
+  }
+  assert.equal(termKind("swhid", null), "derived");
+  assert.equal(termKind("preferredCitation", "codemeta:SoftwareSourceCode referencePublication"), "");
+  assert.equal(termKind("author.givenName", "schema:Person givenName"), "");
+});
+
+test("links to the full vocabulary and original crosswalks for the selected release", () => {
+  assert.deepEqual(codeMetaSources("3.1"), {
+    properties: "https://github.com/codemeta/codemeta/blob/3.1/properties_description.csv",
+    crosswalks: "https://github.com/codemeta/codemeta/tree/3.1/crosswalks",
+  });
 });
