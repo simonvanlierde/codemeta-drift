@@ -21,7 +21,7 @@ the project's scope is closed with a link to this section.
 
 ## Set up and check
 
-The [README](../README.md) says how to install the tools, the dependencies and the git hooks.
+The [development guide](../docs/development.md) says how to install the tools, the dependencies and the git hooks.
 `just check` runs the checks CI runs. `just fmt` fixes and formats.
 
 uv locks only releases at least a week old. If `just check` fails on a newer security fix,
