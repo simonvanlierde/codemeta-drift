@@ -15,7 +15,7 @@ CORPUS = json.loads((FIXTURE / "people.json").read_text(encoding="utf-8"))
 def test_canonical_corpus_pin():
     data = (FIXTURE / "people.json").read_bytes()
     source = json.loads((FIXTURE / "SOURCE.json").read_text(encoding="utf-8"))
-    assert CORPUS["version"] == 4
+    assert CORPUS["version"] == 5
     assert source["source_revision_kind"] == "git-blob"
     assert source["source_path"] == "conformance/names/people.json"
     assert source["license"] == "MIT"
