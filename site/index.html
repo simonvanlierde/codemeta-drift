@@ -35,6 +35,19 @@
 </header>
 <main class="wrap" id="content" tabindex="-1">
   <h1 class="page-title">CodeMeta crosswalks</h1>
+  <p class="hint lookup-intro">Find where to put software details like its name, authors and DOI in different formats.</p>
+  <details class="key about-crosswalks">
+    <summary>What can I use this for?</summary>
+    <p>CodeMeta gives software details common names. A crosswalk is a table that connects those names
+      to fields in another format. For example, CodeMeta uses <code>identifier</code> for several kinds of
+      ID. If you want the software’s DOI in Zenodo, look for <code>doi</code>.</p>
+    <p>Use <strong>Look up a property</strong> to see what CodeMeta published for a format and release.
+      If no mapping is listed, the crosswalk leaves that property empty or leaves it out. The format
+      might still support it. Where we’ve checked an entry, we show what we found underneath.</p>
+    <p>Use <strong>Compare formats</strong> to see reviewed citation fields side by side. Paths tell you
+      where to find values, not how to convert them.</p>
+    <p id="reference-context" hidden></p>
+  </details>
   <noscript><p class="note">This page needs JavaScript for lookup and comparison. The documentation has
     <a href="https://simonvanlierde.com/codemeta-drift/docs/coverage/">the same matrix for each release</a>.
     An SSSOM subject id that links here is explained in
@@ -47,7 +60,6 @@
   </div>
 
   <section role="tabpanel" id="panel-reference" aria-labelledby="tab-reference" hidden>
-    <p class="hint lookup-intro">Look up a published CodeMeta mapping and see what codemeta-drift has checked.</p>
     <div class="matrix-tools" role="group" aria-label="Filter the reference">
       <label>CodeMeta release <select class="release-picker"></select></label>
       <label>Format <select id="reference-format"></select></label>
@@ -59,20 +71,9 @@
     </div>
     <p id="reference-notice" class="hint" role="status" hidden></p>
     <p id="reference-copy-status" class="vh" role="status"></p>
-    <details class="key">
-      <summary>How to read the reference</summary>
-      <p>A blank cell exists in the CSV but has no value. A missing row has no entry.
-        An ambiguous row cannot be matched to a parent type without guessing.</p>
-      <p>Checked DataCite paths start inside <code>data.attributes</code>. They locate values,
-        but do not say which value to choose or how to convert it.
-        See DataCite’s <a href="https://support.datacite.org/docs/datacite-xml-to-json-mapping">XML to JSON guide</a>
-        and <a href="https://datacite-metadata-schema.readthedocs.io/en/4.7/properties/format/">Format definition</a>.
-        DataCite’s <code>Format</code> describes technical formats, not programming languages.</p>
-      <p id="reference-context" hidden></p>
-    </details>
     <table class="counts reference">
       <caption class="vh">CodeMeta properties and crosswalk entries by parent type</caption>
-      <thead><tr><th scope="col">CodeMeta property</th><th scope="col">Published CSV entry</th><th class="reference-review" scope="col">Checked interpretation</th></tr></thead>
+      <thead><tr><th scope="col">CodeMeta property</th><th scope="col">What the crosswalk lists</th></tr></thead>
       <tbody id="reference-rows"></tbody>
     </table>
   </section>

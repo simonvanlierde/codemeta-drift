@@ -37,10 +37,16 @@ DATACITE_CSV = "crosswalks/DataCite.csv"
 def reference_data(files: dict[str, str], tag: str, commit: str, mapping: dict[str, Any]) -> dict[str, Any]:
     """The full tagged property table and each original crosswalk, independent of the citation export."""
     # Do not let a changing export silently change which paths the reference calls checked.
-    checked: dict[tuple[str, str, str | None], str | None] = {
-        ("schema:Thing", "name", "title "): "titles[].title",
-        ("schema:CreativeWork", "author", "creators"): "creators[]",
-        ("schema:SoftwareSourceCode", "programmingLanguage", "Format"): None,
+    guide = ("DataCite XML to JSON guide", "https://support.datacite.org/docs/datacite-xml-to-json-mapping")
+    api_root = "Start inside data.attributes in the DataCite API."
+    checked: dict[tuple[str, str, str | None], tuple[str | None, str, tuple[str, str]]] = {
+        ("schema:Thing", "name", "title "): ("titles[].title", api_root, guide),
+        ("schema:CreativeWork", "author", "creators"): ("creators[]", api_root, guide),
+        ("schema:SoftwareSourceCode", "programmingLanguage", "Format"): (
+            None,
+            "DataCite uses Format for technical formats, not programming languages.",
+            ("DataCite Format definition", "https://datacite-metadata-schema.readthedocs.io/en/4.7/properties/format/"),
+        ),
     }
     zenodo: dict[tuple[str, str, str | None], tuple[str, str, str]] = {
         ("schema:Thing", "identifier", "id"): ("identifier", "doi", "DOI only"),
@@ -59,8 +65,8 @@ def reference_data(files: dict[str, str], tag: str, commit: str, mapping: dict[s
         for row in rows:
             cell: dict[str, Any] = {"state": row.state, "cell": row.cell, "line": row.cell_line}
             key = (row.parent, row.property, row.cell)
-            if tag == "4.0" and path == DATACITE_CSV and key in checked:
-                cell["review"] = checked[key]
+            if tag == "4.0" and path == DATACITE_CSV and (review := checked.get(key)) is not None:
+                cell.update(review=review[0], scope=review[1], evidence=review[2])
             if path == "crosswalks/Zenodo.csv" and (interpretation := zenodo.get(key)) is not None:
                 term, reviewed_path, scope = interpretation
                 if exported.get(("zenodo", term)) == reviewed_path:

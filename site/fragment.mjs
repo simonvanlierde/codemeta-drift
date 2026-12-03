@@ -25,6 +25,20 @@ const viewHref = (view, ...parts) => `#${view}${parts.map((p) => `/${encodeURICo
 export const lookupHref = (tag, format, ...property) => `?tag=${encodeURIComponent(tag)}${viewHref("reference", format, ...property)}`;
 export const compareHref = (from, to) => viewHref("route", from, to);
 
+// Keep each group's source order, including properties with no confirmed entry.
+export function lookupRows(properties, cells, query = "", exact = null) {
+  const listed = [];
+  const other = [];
+  for (const [i, property] of properties.entries()) {
+    if (exact) {
+      if (property.parent !== exact.parent || property.property !== exact.property) continue;
+    } else if (!`${property.parent} ${property.property}`.toLowerCase().includes(query)) continue;
+    const cell = cells[i];
+    (cell.state === "populated" ? listed : other).push([property, cell]);
+  }
+  return [...listed, ...other];
+}
+
 // SSSOM identifiers use term, field and format fragments. Cell links name the exact row and column.
 // A bare view name opens its tab.
 // Returns null for a fragment that selects nothing, including a malformed escape.

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  cellHref, cellWords, chosenTag, hubTerm, linkParts, lookupHref, matrixFilter, matrixKey, needed, nextCell, pageTitle, parseFragment, releaseHref,
+  cellHref, cellWords, chosenTag, hubTerm, linkParts, lookupHref, lookupRows, matrixFilter, matrixKey, needed, nextCell, pageTitle, parseFragment, releaseHref,
   releaseLinks, routeEmpty, scoreCaption, sourceHref, splitByCrosswalk, tabStop, upstreamLines,
 } from "./fragment.mjs";
 
@@ -336,4 +336,17 @@ test("routeEmpty explains same-format and empty comparisons", () => {
     routeEmpty("pep621", "cargo", 0),
     "Neither format has a reviewed path for any term. Choose another format or show all terms.",
   );
+});
+
+test("lookup leads with listed mappings and still finds unlisted properties", () => {
+  const properties = [
+    { parent: "schema:Thing", property: "name" },
+    { parent: "schema:Person", property: "name" },
+    { parent: "schema:Person", property: "identifier" },
+    { parent: "schema:Thing", property: "identifier" },
+  ];
+  const cells = [{ state: "blank" }, { state: "populated" }, { state: "missing" }, { state: "ambiguous" }];
+  assert.deepEqual(lookupRows(properties, cells).map(([row]) => row), [properties[1], properties[0], properties[2], properties[3]]);
+  assert.deepEqual(lookupRows(properties, cells, "identifier").map(([row]) => row), properties.slice(2));
+  assert.deepEqual(lookupRows(properties, cells, "", properties[0]), [[properties[0], cells[0]]]);
 });

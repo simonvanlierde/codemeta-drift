@@ -796,21 +796,21 @@ table {
 .reference-permalink {
   width: fit-content;
 }
-.reference-review-inline {
-  display: none;
+.reference-check {
+  margin-top: 6px;
+}
+.reference-unlisted {
+  color: var(--faint);
+}
+.about-crosswalks {
+  margin-bottom: 1rem;
+}
+@media (min-width: 700px) {
+  .reference thead th:first-child {
+    width: 35%;
+  }
 }
 @media (max-width: 560px) {
-  .reference .reference-review {
-    display: none;
-  }
-  .reference-review-inline {
-    display: block;
-    margin-top: 6px;
-  }
-  .reference-review-inline > small {
-    display: block;
-    color: var(--faint);
-  }
   .reference-permalink {
     display: inline-flex;
     align-items: center;

@@ -3,7 +3,7 @@
 // Every string goes in through textContent: cells and reasons come from crosswalk files.
 
 import {
-  cellHref, cellWords, chosenTag, compareHref, crosswalkFormats, hubTerm, linkParts, lookupHref, matrixFilter, matrixKey, needed, pageTitle, parseFragment,
+  cellHref, cellWords, chosenTag, compareHref, crosswalkFormats, hubTerm, linkParts, lookupHref, lookupRows, matrixFilter, matrixKey, needed, pageTitle, parseFragment,
   routeEmpty, scoreCaption, sourceHref, splitByCrosswalk, tabStop, upstreamLines,
 } from "./fragment.mjs";
 
@@ -432,9 +432,13 @@ function permalink(tag, file, property, announcement) {
 
 function interpretation(cell, mapping) {
   if (!Object.hasOwn(cell, "review")) return null;
-  if (cell.review === null) return "No direct equivalent";
-  return el("span", {}, code(cell.review), cell.scope ? el("small", { class: "reference-scope" }, cell.scope) : null,
-    cell.term ? el("a", { class: "reference-evidence", href: cellHref(mapping, cell.term) }, "Citation evidence") : null);
+  const evidence = cell.term
+    ? el("a", { class: "reference-evidence", href: cellHref(mapping, cell.term) }, "Review evidence")
+    : cell.evidence ? el("a", { class: "reference-evidence", href: cell.evidence[1] }, cell.evidence[0]) : null;
+  return el("div", { class: "reference-check" },
+    el("small", { class: "reference-scope" }, "Our check"),
+    cell.review === null ? "No direct equivalent" : code(cell.review),
+    cell.scope ? el("small", { class: "reference-scope" }, cell.scope) : null, evidence);
 }
 
 function crosswalkReference(data, tag) {
@@ -462,36 +466,28 @@ function crosswalkReference(data, tag) {
   const draw = (warning = "") => {
     const selected = formats.find((item) => item.file === format.value) ?? first;
     const query = search.value.trim().toLowerCase();
-    const hasReview = selected.cells.some((cell) => Object.hasOwn(cell, "review"));
-    const rows = [];
-    for (const [i, property] of data.properties.entries()) {
-      if (exact) {
-        if (property.parent !== exact.parent || property.property !== exact.property) continue;
-      } else if (!`${property.parent} ${property.property}`.toLowerCase().includes(query)) continue;
-      const cell = selected.cells[i];
-      const original = cell.state === "populated" ? code(cell.cell) : {
-        blank: "Blank cell", missing: "Missing row", ambiguous: "Ambiguous row",
-      }[cell.state];
+    const matches = lookupRows(data.properties, selected.cells, query, exact);
+    const listed = matches.filter(([, cell]) => cell.state === "populated").length;
+    const rows = matches.map(([property, cell]) => {
+      const original = cell.state === "populated" ? code(cell.cell) : el("span", { class: "reference-unlisted" },
+        cell.state === "ambiguous" ? "Can’t match the source row to this property" : "No mapping listed");
       const raw = cell.line === null ? original : el("a", { href: sourceHref(data.commit, selected.file, cell.line) }, original);
-      const review = interpretation(cell, selected.mapping);
-      rows.push(el("tr", {},
+      return el("tr", {},
         el("th", { scope: "row" }, el("a", { href: sourceHref(data.commit, "properties_description.csv", property.line) }, termCode(property.property)),
           el("small", { class: "reference-scope" }, code(property.parent)), permalink(tag, selected.file, property, announcement)),
-        el("td", { "data-source-state": cell.state }, raw,
-          review ? el("div", { class: "reference-review-inline" }, el("small", {}, "Checked interpretation"), interpretation(cell, selected.mapping)) : null),
-        hasReview ? el("td", { class: "reference-review" }, review) : null));
-    }
-    const table = body.closest("table");
-    table.querySelector("th.reference-review").hidden = !hasReview;
-    table.hidden = rows.length === 0;
+        el("td", { "data-source-state": cell.state }, raw, interpretation(cell, selected.mapping)));
+    });
+    body.closest("table").hidden = rows.length === 0;
     body.replaceChildren(...rows);
     reset.hidden = !query && !exact;
     summary.replaceChildren(
-      rows.length ? `${rows.length} of ${data.properties.length} property rows · ` : "No matching properties · ",
-      el("a", { href: sourceHref(data.commit, selected.file) }, "Published CSV"),
+      rows.length === 1 ? (listed ? "1 property with an entry · " : "1 property without a listed entry · ")
+        : rows.length ? `${listed} of ${rows.length} ${query ? "matching " : ""}properties have an entry · `
+          : "No matching properties · ",
+      el("a", { href: sourceHref(data.commit, selected.file) }, "Source CSV"),
       selected.mapping ? " · " : null,
       selected.mapping ? el("a", { href: `#format/${encodeURIComponent(selected.mapping)}` }, "Citation coverage") : null);
-    notice.textContent = warning || (!hasReview ? "No checked interpretations are shown in this reference for this format." : "");
+    notice.textContent = warning;
     notice.hidden = !notice.textContent;
   };
   const filter = () => {

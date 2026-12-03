@@ -17,9 +17,9 @@ the source of truth for values.
 - **Navigation.** Look up a property opens by default. Compare formats is the other primary tab.
   The coverage matrix is linked from Compare. The footer links the main-branch change report.
   The old `#route`, `#matrix`, `#upstream` and cell links still work.
-- **Lookup.** Release, format and property search share one compact toolbar. Published CSV entries
-  stay separate from checked interpretations. On phones, the interpretation sits under the
-  published entry. Copy links pin the exact property and parent type, not just its name.
+- **Lookup.** Release, format and property search share one toolbar. Rows with an entry come first.
+  A review appears beneath the source entry only where we checked it. All properties stay searchable.
+  Copy links pin the exact property and parent type, not just its name.
 - **Releases.** The active view selects a tagged release. The main-branch report always compares
   with the newest release, even when opened from an older lookup.
 - **Docs.** The header and footer link to the documentation at `docs/`. The docs logo links back here.
