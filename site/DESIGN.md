@@ -5,8 +5,8 @@ the source of truth for values.
 
 - **Paper and ink, one Venetian red.** Shared University Press / Monograph family ground: warm rag paper `#f4f1ea`, ink `#1b1a18`, faint `#59554d`. Venetian red (`--mark`, `#a42420`) marks both the brand accent/links and what a crosswalk gets wrong (a strong wash) or leaves out (a light wash); a cell that names the right field in another notation gets the red mark with no wash. Cells that work stay ink, and so do cells that are right by CodeMeta's definition but not by the page's narrower reading, or that need only another field beside them; a format with no field is a faint dash. Dark mode keeps the roles on charcoal paper (`#181715`) with a lighter red (`#f08c84`).
 - **Mark.** A Venetian red offset-bars stamp (`logo.svg` / `favicon.svg`) shared across the coverage page, Zensical docs header, and social card.
-- **Contrast.** Every text pair clears AA: ink 15.5:1, faint 6.5:1, red 6.2:1 on paper and 5.0:1 on its strong
-  wash, navy 8.3:1 (dark mode: red 8.3:1 and 6.4:1, light navy 8.9:1). `--control-border` clears 3:1 against paper and tint in both themes for button and select boundaries.
+- **Contrast.** Every text pair clears AA. Light: ink 15.4:1, faint 6.6:1, red 6.5:1 on paper and 5.5:1 on its strong
+  wash. Dark: ink 14.7:1, faint 8.2:1, red 7.5:1 on paper and 5.7:1 on its strong wash. Links use the red. `--control-border` clears 3:1 against paper and tint in both themes for button and select boundaries.
 - **Marks and words, not colour alone.** ✓ as written, ⊂ scope, ≈ notation, ✎ corrected, + added, – no field, ∅ no CodeMeta property. The status picker and the matrix key use the same marks.
 - **Type.** Newsreader for prose and JetBrains Mono for every path, term and check code, both OFL and self-hosted as
   latin woff2 in `fonts/` (Newsreader 400 and italic; JetBrains Mono 400 and 700), with the licence texts beside them. The CSP
