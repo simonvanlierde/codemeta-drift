@@ -21,18 +21,27 @@ export const pageTitle = (title, tag) => `${title} (CodeMeta ${tag})`;
 
 export const cellHref = (format, term) => `#cell/${encodeURIComponent(format)}/${encodeURIComponent(term)}`;
 
+const viewHref = (view, ...parts) => `#${view}${parts.map((p) => `/${encodeURIComponent(p)}`).join("")}`;
+export const lookupHref = (tag, format, ...property) => `?tag=${encodeURIComponent(tag)}${viewHref("reference", format, ...property)}`;
+export const compareHref = (from, to) => viewHref("route", from, to);
+
 // SSSOM identifiers use term, field and format fragments. Cell links name the exact row and column.
 // A bare view name opens its tab.
 // Returns null for a fragment that selects nothing, including a malformed escape.
 export function parseFragment(hash) {
   const [kind, ...rest] = hash.replace(/^#/, "").split("/");
-  if (["reference", "matrix", "route", "upstream"].includes(kind)) return { tab: kind };
+  if (!rest.length && ["reference", "matrix", "route", "upstream"].includes(kind)) return { tab: kind };
   let parts;
   try {
     parts = rest.map(decodeURIComponent);
   } catch {
     return null;
   }
+  if (kind === "reference" && [1, 3].includes(parts.length) && parts.every(Boolean)) {
+    const [format, parent, property] = parts;
+    return parent ? { tab: kind, format, parent, property } : { tab: kind, format };
+  }
+  if (kind === "route" && parts.length === 2 && parts.every(Boolean)) return { tab: kind, from: parts[0], to: parts[1] };
   if (kind === "term") return { kind, term: parts[0] };
   if (kind === "format") return { kind, format: parts[0] };
   if (kind === "cell" && parts.length === 2 && parts.every(Boolean)) return { kind, format: parts[0], term: parts[1] };

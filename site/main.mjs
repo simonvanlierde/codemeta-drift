@@ -3,7 +3,7 @@
 // Every string goes in through textContent: cells and reasons come from crosswalk files.
 
 import {
-  cellHref, cellWords, chosenTag, crosswalkFormats, hubTerm, linkParts, matrixFilter, matrixKey, needed, pageTitle, parseFragment, releaseLinks,
+  cellHref, cellWords, chosenTag, compareHref, crosswalkFormats, hubTerm, linkParts, lookupHref, matrixFilter, matrixKey, needed, pageTitle, parseFragment,
   routeEmpty, scoreCaption, sourceHref, splitByCrosswalk, tabStop, upstreamLines,
 } from "./fragment.mjs";
 
@@ -39,8 +39,8 @@ const TERM_NOTES = {
 const STATES = {
   missing: "has no crosswalk file or property table on main",
   unmatched: "can't be compared: on main, CodeMeta's property table and this crosswalk list the property a different number of times",
-  fixed: "now says what the reviewed mapping says, so the correction can go",
-  changed: "has new text",
+  fixed: "now matches the checked path. Review the local override.",
+  changed: "changed. Check the reviewed mapping.",
 };
 
 function el(tag, attrs = {}, ...children) {
@@ -365,53 +365,92 @@ function route(data) {
     heading.hidden = Boolean(message);
     empty.textContent = message;
   };
-  from.addEventListener("change", draw);
-  to.addEventListener("change", draw);
+  for (const select of [from, to]) select.addEventListener("change", () => {
+    history.replaceState(null, "", compareHref(from.value, to.value));
+    draw();
+  });
   hide.addEventListener("change", draw);
   draw();
+  const open = (target) => {
+    if (target.from && formats.includes(target.from)) from.value = target.from;
+    if (target.to && formats.includes(target.to)) to.value = target.to;
+    draw();
+  };
+  return { open, href: () => compareHref(from.value, to.value) };
 }
 
 function upstreamSection(upstream, tag) {
   if (!upstream) return;
-  const tab = document.getElementById("tab-upstream");
-  tab.hidden = false;
-  const date = upstream.date.slice(0, 10);
-  // The build's own day: a quiet upstream keeps its commit date, but the check still ran.
-  document.getElementById("checked").textContent = `upstream main checked ${upstream.checked} at ${upstream.commit.slice(0, 7)}`;
+  document.getElementById("upstream-link").hidden = false;
   const intro = document.getElementById("upstream-intro");
-  intro.append(`CodeMeta's main branch at commit `, el("a", { href: `https://github.com/codemeta/codemeta/commit/${upstream.commit}` },
-    upstream.commit.slice(0, 7)), `, ${date}. `,
-    upstream.cells.length ? `Compared with ${tag}, main changes ${upstream.cells.length} of the matrix's cells:`
-      : `Every cell in the matrix reads the same there as at ${tag}.`);
+  intro.append(`Compared with CodeMeta ${tag}. Checked ${upstream.checked} at `,
+    el("a", { href: `https://github.com/codemeta/codemeta/commit/${upstream.commit}` }, upstream.commit.slice(0, 7)),
+    ` (commit dated ${upstream.date.slice(0, 10)}). `,
+    upstream.cells.length ? `${upstream.cells.length} reviewed cell${upstream.cells.length === 1 ? "" : "s"} changed.`
+      : "No changes in the reviewed cells.");
   const list = document.getElementById("upstream-cells");
-  const lines = upstreamLines(upstream.cells);
-  for (const { term, state, now, formats } of lines) {
+  for (const { term, state, now, formats } of upstreamLines(upstream.cells)) {
     const names = formats.map(label);
     const where = names.length === 1 ? names[0] : `${names.length} formats (${names.join(", ")})`;
-    list.append(el("li", {}, code(term), ` in ${where} ${STATES[state]}`, ...(now === null ? [] : [": ", code(now)])));
+    const original = upstream.cells.find((cell) => cell.term === term && cell.format === formats[0]);
+    const change = now === null ? [] : [" ", code(original.cell?.trim() || "Blank"), " → ", code(now || "Blank"), "."];
+    list.append(el("li", {}, where, " · ", code(term), ...change, " ", STATES[state], " ",
+      el("a", { href: `?tag=${encodeURIComponent(tag)}${cellHref(formats[0], term)}` }, "Reviewed cell")));
   }
-  // One line per cause: 34 cells that share one cause are one thing to look at.
-  document.getElementById("upstream-count").textContent = String(lines.length);
+  document.getElementById("upstream-findings").textContent = `${upstream.drift.length} consistency findings`;
   const counts = new Map();
   for (const f of upstream.drift) counts.set(f.code, (counts.get(f.code) ?? 0) + 1);
   const table = document.getElementById("drift");
-  table.append(el("thead", {}, el("tr", {}, el("th", { scope: "col" }, "Check"), el("th", { scope: "col" }, "Findings"))));
+  table.append(el("thead", {}, el("tr", {}, el("th", {}, "Check"), el("th", {}, "Findings"))));
   const body = el("tbody");
   for (const [name, n] of [...counts].sort()) body.append(el("tr", {}, el("td", {}, code(name)), el("td", {}, String(n))));
   table.append(body);
 }
 
-function crosswalkReference(data) {
-  if (!data?.formats.length) return;
-  document.getElementById("tab-reference").hidden = false;
+function permalink(tag, file, property, announcement) {
+  const { parent } = property;
+  const action = navigator.clipboard ? "Copy link" : "Link";
+  const link = el("a", {
+    class: "reference-permalink", href: lookupHref(tag, file, parent, property.property),
+    "aria-label": `${action} to ${parent} ${property.property}`,
+  }, action);
+  link.addEventListener("click", async (event) => {
+    if (!navigator.clipboard || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    try {
+      await navigator.clipboard.writeText(link.href);
+      announcement.textContent = "";
+      announcement.textContent = `Link copied for ${parent} ${property.property}.`;
+      link.textContent = "Copied";
+      setTimeout(() => { link.textContent = "Copy link"; }, 1600);
+    } catch {
+      location.assign(link.href);
+    }
+  });
+  return link;
+}
+
+function interpretation(cell, mapping) {
+  if (!Object.hasOwn(cell, "review")) return null;
+  if (cell.review === null) return "No direct equivalent";
+  return el("span", {}, code(cell.review), cell.scope ? el("small", { class: "reference-scope" }, cell.scope) : null,
+    cell.term ? el("a", { class: "reference-evidence", href: cellHref(mapping, cell.term) }, "Citation evidence") : null);
+}
+
+function crosswalkReference(data, tag) {
+  if (!data?.formats.length) return null;
   const format = document.getElementById("reference-format");
   const search = document.getElementById("reference-search");
   const body = document.getElementById("reference-rows");
   const summary = document.getElementById("reference-summary");
   const context = document.getElementById("reference-context");
+  const notice = document.getElementById("reference-notice");
+  const reset = document.getElementById("reference-reset");
+  const announcement = document.getElementById("reference-copy-status");
   const formats = [...data.formats].sort((a, b) => a.label.localeCompare(b.label));
   for (const item of formats) format.append(el("option", { value: item.file }, item.label));
-  format.value = formats.find((item) => item.file === "crosswalks/DataCite.csv")?.file ?? formats[0].file;
+  const first = formats.find((item) => item.file === "crosswalks/DataCite.csv") ?? formats[0];
+  format.value = first.file;
   if (data.context_only.length || data.table_only.length) {
     context.hidden = false;
     context.append("This view follows the property table. ",
@@ -419,57 +458,103 @@ function crosswalkReference(data) {
       data.context_only.length ? ` adds ${data.context_only.join(", ")}.` : " differs.",
       data.table_only.length ? ` Only in the property table: ${data.table_only.join(", ")}.` : "");
   }
-  const draw = () => {
-    const selected = formats.find((item) => item.file === format.value);
+  let exact = null;
+  const draw = (warning = "") => {
+    const selected = formats.find((item) => item.file === format.value) ?? first;
     const query = search.value.trim().toLowerCase();
+    const hasReview = selected.cells.some((cell) => Object.hasOwn(cell, "review"));
     const rows = [];
     for (const [i, property] of data.properties.entries()) {
-      if (!`${property.parent} ${property.property}`.toLowerCase().includes(query)) continue;
+      if (exact) {
+        if (property.parent !== exact.parent || property.property !== exact.property) continue;
+      } else if (!`${property.parent} ${property.property}`.toLowerCase().includes(query)) continue;
       const cell = selected.cells[i];
       const original = cell.state === "populated" ? code(cell.cell) : {
         blank: "Blank cell", missing: "Missing row", ambiguous: "Ambiguous row",
       }[cell.state];
       const raw = cell.line === null ? original : el("a", { href: sourceHref(data.commit, selected.file, cell.line) }, original);
-      const reviewed = !Object.hasOwn(cell, "review") ? "Not reviewed" : cell.review === null ? "No direct equivalent" : code(cell.review);
+      const review = interpretation(cell, selected.mapping);
       rows.push(el("tr", {},
         el("th", { scope: "row" }, el("a", { href: sourceHref(data.commit, "properties_description.csv", property.line) }, termCode(property.property)),
-          el("br"), el("small", {}, code(property.parent))),
-        el("td", { "data-source-state": cell.state }, raw),
-        el("td", {}, reviewed)));
+          el("small", { class: "reference-scope" }, code(property.parent)), permalink(tag, selected.file, property, announcement)),
+        el("td", { "data-source-state": cell.state }, raw,
+          review ? el("div", { class: "reference-review-inline" }, el("small", {}, "Checked interpretation"), interpretation(cell, selected.mapping)) : null),
+        hasReview ? el("td", { class: "reference-review" }, review) : null));
     }
+    const table = body.closest("table");
+    table.querySelector("th.reference-review").hidden = !hasReview;
+    table.hidden = rows.length === 0;
     body.replaceChildren(...rows);
+    reset.hidden = !query && !exact;
     summary.replaceChildren(
-      `${rows.length} of ${data.properties.length} property rows · `,
-      el("a", { href: sourceHref(data.commit, selected.file) }, "Original CSV"));
+      rows.length ? `${rows.length} of ${data.properties.length} property rows · ` : "No matching properties · ",
+      el("a", { href: sourceHref(data.commit, selected.file) }, "Published CSV"),
+      selected.mapping ? " · " : null,
+      selected.mapping ? el("a", { href: `#format/${encodeURIComponent(selected.mapping)}` }, "Citation coverage") : null);
+    notice.textContent = warning || (!hasReview ? "No checked interpretations are shown in this reference for this format." : "");
+    notice.hidden = !notice.textContent;
   };
-  format.addEventListener("change", draw);
-  search.addEventListener("input", draw);
+  const filter = () => {
+    exact = null;
+    history.replaceState(null, "", lookupHref(tag, format.value));
+    draw();
+  };
+  format.addEventListener("change", filter);
+  search.addEventListener("input", filter);
+  reset.addEventListener("click", () => {
+    search.value = "";
+    filter();
+    search.focus();
+  });
   draw();
+  const open = (target) => {
+    if (!target.format) return;
+    const selected = formats.find((item) => item.file === target.format);
+    if (!selected) {
+      format.value = first.file;
+      search.value = "";
+      exact = null;
+      draw("That crosswalk is not in this release. Choose another format or release.");
+      return;
+    }
+    format.value = selected.file;
+    exact = target.property ? target : null;
+    search.value = target.property ?? "";
+    draw(exact && !data.properties.some((p) => p.property === exact.property && p.parent === exact.parent)
+      ? "That property is not in this release. Clear search to see this release’s properties." : "");
+  };
+  const href = () => exact ? lookupHref(tag, format.value, exact.parent, exact.property) : lookupHref(tag, format.value);
+  return { open, href };
 }
 
-// Arrow keys, Home and End move between visible tabs. Non-default views have linkable fragments.
-const TABS = ["reference", "matrix", "route", "upstream"];
-const defaultTab = () => document.getElementById("tab-reference").hidden ? "matrix" : "reference";
+// Keep comparison and lookup in the tablist. The matrix and maintainer report are linked views.
+const TABS = ["reference", "route"];
+const VIEWS = [...TABS, "matrix", "upstream"];
+let defaultView = "matrix";
 
-function showTab(name, focus = false) {
-  document.getElementById("score").hidden = name !== "matrix";
-  for (const other of TABS) {
-    const tab = document.getElementById(`tab-${other}`);
+function showView(name, focus = false) {
+  const primary = TABS.includes(name);
+  document.getElementById("tabs").hidden = !primary;
+  for (const other of VIEWS) {
     const on = other === name;
-    tab.setAttribute("aria-selected", String(on));
-    tab.tabIndex = on ? 0 : -1;
     document.getElementById(`panel-${other}`).hidden = !on;
-    if (on && focus) tab.focus();
+    if (TABS.includes(other)) {
+      const tab = document.getElementById(`tab-${other}`);
+      tab.setAttribute("aria-selected", String(on));
+      tab.tabIndex = on ? 0 : -1;
+      if (on && focus) tab.focus();
+    } else if (on && focus) {
+      document.getElementById(`${other}-heading`).focus();
+    }
   }
 }
 
-function tabs() {
+function tabs(lookup, compare) {
   const list = document.getElementById("tabs");
   const visible = () => TABS.filter((name) => !document.getElementById(`tab-${name}`).hidden);
   const choose = (name, focus) => {
-    showTab(name, focus);
-    history.replaceState(null, "", name === defaultTab() ? location.search || "." : `#${name}`);
-    drawReleases();
+    showView(name, focus);
+    history.replaceState(null, "", name === "reference" ? lookup.href() : compare.href());
   };
   for (const name of TABS) document.getElementById(`tab-${name}`).addEventListener("click", () => choose(name, false));
   list.addEventListener("keydown", (event) => {
@@ -484,20 +569,20 @@ function tabs() {
 }
 
 // Opens what the fragment names (see parseFragment). The first matching cell is chosen and scrolled to.
-function follow(hub, clearFilters) {
+function follow(hub, clearFilters, lookup, compare, canShowUpstream, focus = false) {
   const target = parseFragment(location.hash);
   if (!target) {
-    if (!location.hash) showTab(defaultTab());
+    if (!location.hash) showView(defaultView);
     return;
   }
   if (target.tab) {
-    if (!document.getElementById(`tab-${target.tab}`).hidden) showTab(target.tab);
-    else {
-      // Drop links to tabs this release or build does not provide.
-      showTab(defaultTab());
-      history.replaceState(null, "", location.search || ".");
-      drawReleases();
+    if ((target.tab === "reference" && !lookup) || (target.tab === "upstream" && !canShowUpstream)) {
+      showView(defaultView);
+      return;
     }
+    if (target.tab === "reference") lookup.open(target);
+    if (target.tab === "route") compare.open(target);
+    showView(target.tab, focus);
     return;
   }
   const match = {
@@ -510,7 +595,7 @@ function follow(hub, clearFilters) {
   const term = hubTerm(target, hub);
   const button = cells.find(match) ?? (term === undefined ? undefined : cells.find((b) => b.dataset.term === term));
   if (!button) return;
-  showTab("matrix");
+  showView("matrix");
   // A filtered-out cell can't take focus: show every cell first.
   if (button.closest("[hidden], [inert]")) clearFilters();
   button.click();
@@ -546,17 +631,19 @@ function score(data) {
       el("p", {}, ...parts.flatMap(([mark, words]) => [el("span", { "aria-hidden": "true" }, mark), words])))));
 }
 
-// One link per CodeMeta release with a reviewed export. A link reloads the page, which draws everything once.
-// Redraws the release links from the current fragment: called on every tab choice and fragment change.
-let drawReleases = () => {};
-
-function releases(tags, shown) {
-  const nav = document.getElementById("tags");
-  drawReleases = () => nav.replaceChildren(...releaseLinks(tags, shown, location.hash)
-    .map(({ tag, href, current }) => el("a", { href, ...(current && { "aria-current": "page" }) }, tag)));
-  nav.hidden = tags.length < 2;
-  document.getElementById("tag").hidden = !nav.hidden;
-  drawReleases();
+function releases(tags, tag) {
+  for (const select of document.querySelectorAll(".release-picker")) {
+    for (const version of tags) select.append(el("option", { value: version }, version));
+    select.value = tag;
+    select.addEventListener("change", () => {
+      const chosen = parseFragment(location.hash);
+      const format = document.getElementById("reference-format").value;
+      const fragment = (!chosen || (chosen.tab === "reference" && !chosen.format)) && format
+        ? lookupHref(select.value, format).split("#", 2)[1]
+        : location.hash.slice(1);
+      location.assign(`?tag=${encodeURIComponent(select.value)}${fragment ? `#${fragment}` : ""}`);
+    });
+  }
 }
 
 async function load(file) {
@@ -573,9 +660,6 @@ async function start() {
   releases(latest.tags, tag);
   // Only the newest release is compared with CodeMeta's main branch.
   const { coverage, hub, unreviewed, upstream, reference } = tag === newest ? latest : { ...(await load(`data-${tag}.json`)), upstream: null };
-  const checked = document.getElementById("checked");
-  if (!latest.upstream) checked.textContent = "upstream not checked in this build";
-  else if (!upstream) checked.textContent = `upstream main is compared with ${newest} only`;
   document.getElementById("tag").textContent = `CodeMeta ${coverage.codemeta_tag}`;
   document.title = pageTitle(document.title, coverage.codemeta_tag);
   const matrixLink = document.getElementById("matrix-md");
@@ -594,25 +678,23 @@ async function start() {
   roving(document.getElementById("matrix"), inspector.clear);
   const clearFilters = filters(coverage, formats, unreviewed?.statuses, inspector.clear);
   markKey(coverage.statuses, unreviewed?.statuses);
-  route(coverage);
-  crosswalkReference(reference);
-  upstreamSection(upstream, coverage.codemeta_tag);
+  const compare = route(coverage);
+  const lookup = crosswalkReference(reference, tag);
+  document.getElementById("tab-reference").hidden = !lookup;
+  defaultView = lookup ? "reference" : "matrix";
+  upstreamSection(latest.upstream, newest);
   document.getElementById("load-status").hidden = true;
-  document.getElementById("tabs").hidden = false;
-  tabs();
-  showTab(defaultTab());
-  follow(hub, clearFilters);
-  window.addEventListener("hashchange", () => {
-    follow(hub, clearFilters);
-    drawReleases();
-  });
+  tabs(lookup, compare);
+  showView(defaultView);
+  follow(hub, clearFilters, lookup, compare, Boolean(latest.upstream));
+  window.addEventListener("hashchange", () => follow(hub, clearFilters, lookup, compare, Boolean(latest.upstream), true));
 }
 
 start().catch((err) => {
-  document.getElementById("checked").textContent = "";
   const status = document.getElementById("load-status");
   status.replaceChildren("Could not load crosswalk coverage. Reload the page or ",
-    el("a", { href: "https://simonvanlierde.com/codemeta-drift/docs/coverage/" }, "open the coverage docs"), ".");
+    el("a", { href: "https://simonvanlierde.com/codemeta-drift/docs/coverage/" }, "open the coverage docs"),
+    ". The ", el("a", { href: "https://codemeta.github.io/crosswalk/" }, "published CodeMeta crosswalks"), " are also available.");
   status.classList.add("note");
   status.hidden = false;
   console.error(err);

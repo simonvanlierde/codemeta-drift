@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  cellHref, cellWords, chosenTag, hubTerm, linkParts, matrixFilter, matrixKey, needed, nextCell, pageTitle, parseFragment, releaseHref,
+  cellHref, cellWords, chosenTag, hubTerm, linkParts, lookupHref, matrixFilter, matrixKey, needed, nextCell, pageTitle, parseFragment, releaseHref,
   releaseLinks, routeEmpty, scoreCaption, sourceHref, splitByCrosswalk, tabStop, upstreamLines,
 } from "./fragment.mjs";
 
@@ -10,6 +10,23 @@ test("every view has a linkable tab", () => {
   assert.deepEqual(parseFragment("#matrix"), { tab: "matrix" });
   assert.deepEqual(parseFragment("#route"), { tab: "route" });
   assert.deepEqual(parseFragment("#upstream"), { tab: "upstream" });
+});
+
+test("lookup links pin the exact property and distinguish duplicate names", () => {
+  const format = "crosswalks/R Package Description.csv";
+  for (const parent of ["schema:Person", "schema:Thing"]) {
+    const href = lookupHref("4.0", format, parent, "identifier");
+    assert.equal(href, `?tag=4.0#reference/crosswalks%2FR%20Package%20Description.csv/${encodeURIComponent(parent)}/identifier`);
+    assert.deepEqual(parseFragment(href.slice(href.indexOf("#"))), { tab: "reference", format, parent, property: "identifier" });
+  }
+  assert.deepEqual(parseFragment("#reference/crosswalks%2FZenodo.csv"), { tab: "reference", format: "crosswalks/Zenodo.csv" });
+  assert.equal(parseFragment("#reference/crosswalks%2FZenodo.csv/schema%3AThing"), null);
+  assert.equal(parseFragment("#reference/%E0"), null);
+});
+
+test("comparison links restore an ordered format pair", () => {
+  assert.deepEqual(parseFragment("#route/zenodo/cff-1.2.0"), { tab: "route", from: "zenodo", to: "cff-1.2.0" });
+  assert.equal(parseFragment("#route/zenodo"), null);
 });
 
 test("term and format take one decoded name", () => {

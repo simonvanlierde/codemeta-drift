@@ -53,8 +53,9 @@ python3 -m http.server -d _site
 The docs pages are then at `/docs/`. The coverage page opens on the **CodeMeta reference** when
 built with a CodeMeta checkout. This view reads the full property table and per-format CSVs for the
 selected release. It keeps missing and unmatched rows visible and does not use the generated
-aggregate. The checked DataCite 4.0 examples are tied to the exact original cells. Other citation
-mappings remain in the Citation matrix.
+aggregate. Checked interpretations are tied to the exact original cells. A row link keeps the
+release, CSV, parent type and property. **Compare formats** links to the full citation matrix.
+**Changes on CodeMeta’s main branch** lives in the footer and always compares the newest release.
 
 `just docs-serve` previews the docs alone, rebuilt on each
 save, without the coverage page's fonts. The `pages` workflow builds both on every pull request

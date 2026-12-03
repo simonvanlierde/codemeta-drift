@@ -194,6 +194,28 @@ def test_reference_uses_tagged_rows_and_exposes_all_tagged_formats(
     assert 'id="tab-reference"' in (out / "index.html").read_text("utf-8")
 
 
+@pytest.mark.parametrize("filename", ["data.json", "data-3.1.json"])
+def test_reference_does_not_conflate_published_paths_and_scoped_evidence(tmp_path: Path, repo: Path, filename: str):
+    out = tmp_path / "site"
+    result = build(out, "--codemeta", str(repo))
+    assert result.returncode == 0, result.stderr
+    ref = json.loads((out / filename).read_text("utf-8"))["reference"]
+    formats = {fmt["file"]: fmt for fmt in ref["formats"]}
+    zenodo = formats["crosswalks/Zenodo.csv"]
+    assert zenodo["mapping"] == "zenodo"
+    assert {
+        (row["parent"], row["property"]): (cell["cell"], cell["review"], cell["scope"], cell["term"])
+        for row, cell in zip(ref["properties"], zenodo["cells"], strict=True)
+        if "review" in cell
+    } == {
+        ("schema:Thing", "identifier"): ("id", "doi", "DOI only", "identifier"),
+        ("schema:Person", "identifier"): ("ORCID", "creators[].orcid", "Creator ORCID only", "author.@id"),
+    }
+    cargo = formats["crosswalks/Cargo.csv"]
+    assert cargo["mapping"] == "cargo"
+    assert all("review" not in cell for cell in cargo["cells"])
+
+
 def test_asset_urls_carry_their_content_hash(tmp_path: Path):
     out = tmp_path / "site"
     assert build(out).returncode == 0

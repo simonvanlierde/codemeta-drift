@@ -16,21 +16,20 @@ test("main.mjs parses: CI runs it in no browser", () => {
   execFileSync(process.execPath, ["--check", new URL("./main.mjs", import.meta.url).pathname]);
 });
 
-test("choosing the default tab keeps ?tag and stays on the site", () => {
-  assert.match(source, /name === defaultTab\(\) \? location\.search \|\| "\."/);
-  assert.doesNotMatch(source, /location\.pathname/);
+test("only lookup and comparison are top-level tabs", () => {
+  assert.match(source, /const TABS = \["reference", "route"\]/);
+  assert.match(source, /const VIEWS = \[\.\.\.TABS, "matrix", "upstream"\]/);
 });
 
-test("the release links are redrawn on every tab choice and fragment change", () => {
-  // CI runs no browser: this pins the two call sites that keep the links' fragment current.
-  assert.match(source, /history\.replaceState\([^\n]*\n\s*drawReleases\(\);/);
-  assert.match(source, /follow\(hub, clearFilters\);\n\s*drawReleases\(\);/);
+test("changing releases keeps a lookup or comparison fragment", () => {
+  assert.match(source, /location\.assign\(`\?tag=\$\{encodeURIComponent\(select\.value\)\}/);
+  assert.match(source, /location\.hash\.slice\(1\)/);
 });
 
 test("codemeta field ids are looked up through hubTerm with the shown release's map", () => {
   assert.match(source, /const term = hubTerm\(target, hub\);\n.*cells\.find\(match\) \?\? \(term === undefined \? undefined : cells\.find\(\(b\) => b\.dataset\.term === term\)\)/);
-  assert.match(source, /follow\(hub, clearFilters\);\n\s*window\.addEventListener\("hashchange"/);
-  assert.match(source, /^function follow\(hub, clearFilters\) \{/m);
+  assert.match(source, /follow\(hub, clearFilters, lookup, compare, Boolean\(latest\.upstream\)\);\n\s*window\.addEventListener\("hashchange"/);
+  assert.match(source, /^function follow\(hub, clearFilters, lookup, compare, canShowUpstream, focus = false\) \{/m);
   assert.match(source, /const \{ coverage, hub, unreviewed, upstream, reference \} = tag === newest \? latest : \{ \.\.\.\(await load\(`data-\$\{tag\}\.json`\)\)/);
 });
 

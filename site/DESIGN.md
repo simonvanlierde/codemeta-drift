@@ -14,15 +14,16 @@ the source of truth for values.
   Filter labels, row names and counts use the system sans serif.
 - **Flat.** Hairlines and one dashed rule under the slug. No shadows, rounded corners or boxes beyond the
   table's own border. The selected cell gets a 2px ink inset.
-- **Releases.** Beside the site name sits one link per CodeMeta release with a reviewed export. An ink bar marks the selected release. The newest is the bare page; an older one is `?tag=<tag>`, and a
-  link keeps the open view's fragment. Upstream is shown with the newest release only.
-- **Docs.** The slug's right side and the colophon link the documentation at `docs/`; the docs'
-  logo links back here.
-- **Tabs.** Three views under the headline: Matrix (the default), Follow a field, and Upstream (CodeMeta's main branch)
-  with the count of listed causes. One hairline row; the chosen tab is tinted with a 2px ink bar at its
-  foot. `#route` and `#upstream` open their views; the SSSOM fragments open Matrix.
-- **Headline.** A compact bar and the count of cells that work as written sit beside the intro on wide
-  screens and below it on narrower ones. Expand the count to see the breakdown.
+- **Navigation.** Look up a property opens by default. Compare formats is the other primary tab.
+  The coverage matrix is linked from Compare. The footer links the main-branch change report.
+  The old `#route`, `#matrix`, `#upstream` and cell links still work.
+- **Lookup.** Release, format and property search share one compact toolbar. Published CSV entries
+  stay separate from checked interpretations. On phones, the interpretation sits under the
+  published entry. Copy links pin the exact property and parent type, not just its name.
+- **Releases.** The active view selects a tagged release. The main-branch report always compares
+  with the newest release, even when opened from an older lookup.
+- **Docs.** The header and footer link to the documentation at `docs/`. The docs logo links back here.
+- **Coverage counts.** The count and status bar belong to the matrix, not the lookup.
 - **Matrix.** Formats are grouped by reviewed crosswalks, reviewed formats with no CodeMeta crosswalk,
   and unreviewed crosswalks. The reviewed groups use a fixed order that puts citation and repository
   metadata ahead of package manifests. Unreviewed crosswalks are alphabetical by label.

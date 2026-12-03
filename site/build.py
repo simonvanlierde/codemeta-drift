@@ -25,7 +25,7 @@ from typing import Any
 from codemeta_drift.checks import check, context_terms, crosswalk_paths, format_name
 from codemeta_drift.cli import READ_ERRORS, read_ref
 from codemeta_drift.coverage import coverage, unreviewed, upstream
-from codemeta_drift.export import ALL_TERMS, DISPLAY_ONLY, NO_PROPERTY, TERMS, crosswalk_rows, curated_tags
+from codemeta_drift.export import ALL_TERMS, DISPLAY_ONLY, FORMATS, NO_PROPERTY, TERMS, crosswalk_rows, curated_tags
 from codemeta_drift.hub import sssom
 from codemeta_drift.reference import reference_rows
 
@@ -34,14 +34,21 @@ STATIC = ("index.html", "style.css", "main.mjs", "fragment.mjs", "favicon.svg")
 DATACITE_CSV = "crosswalks/DataCite.csv"
 
 
-def reference_data(files: dict[str, str], tag: str, commit: str) -> dict[str, Any]:
+def reference_data(files: dict[str, str], tag: str, commit: str, mapping: dict[str, Any]) -> dict[str, Any]:
     """The full tagged property table and each original crosswalk, independent of the citation export."""
     # Do not let a changing export silently change which paths the reference calls checked.
-    checked = {
+    checked: dict[tuple[str, str, str | None], str | None] = {
         ("schema:Thing", "name", "title "): "titles[].title",
         ("schema:CreativeWork", "author", "creators"): "creators[]",
         ("schema:SoftwareSourceCode", "programmingLanguage", "Format"): None,
     }
+    zenodo: dict[tuple[str, str, str | None], tuple[str, str, str]] = {
+        ("schema:Thing", "identifier", "id"): ("identifier", "doi", "DOI only"),
+        ("schema:Person", "identifier", "ORCID"): ("author.@id", "creators[].orcid", "Creator ORCID only"),
+    }
+    exported = {(r["format"], r["term"]): r["path"] for r in mapping["rows"]}
+    available = {fmt for fmt, _ in exported}
+    mapping_formats = {spec.crosswalk: fmt for fmt, spec in FORMATS.items() if spec.crosswalk and fmt in available}
     formats = []
     properties: list[dict[str, Any]] = []
     for path in crosswalk_paths(files):
@@ -51,12 +58,22 @@ def reference_data(files: dict[str, str], tag: str, commit: str) -> dict[str, An
         cells = []
         for row in rows:
             cell: dict[str, Any] = {"state": row.state, "cell": row.cell, "line": row.cell_line}
-            if tag == "4.0" and path == DATACITE_CSV and row.cell is not None:
-                key = (row.parent, row.property, row.cell)
-                if key in checked:
-                    cell["review"] = checked[key]
+            key = (row.parent, row.property, row.cell)
+            if tag == "4.0" and path == DATACITE_CSV and key in checked:
+                cell["review"] = checked[key]
+            if path == "crosswalks/Zenodo.csv" and (interpretation := zenodo.get(key)) is not None:
+                term, reviewed_path, scope = interpretation
+                if exported.get(("zenodo", term)) == reviewed_path:
+                    cell.update(review=reviewed_path, scope=scope, term=term)
             cells.append(cell)
-        formats.append({"file": path, "label": format_name(files[path]).strip(), "cells": cells})
+        formats.append(
+            {
+                "file": path,
+                "label": format_name(files[path]).strip(),
+                "cells": cells,
+                "mapping": mapping_formats.get(path),
+            }
+        )
     context = context_terms(files).keys()
     table = {row["property"] for row in properties}
     return {
@@ -142,7 +159,7 @@ def tag_matrix(checkout: Path | None, tag: str, mapping: dict[str, Any]) -> dict
         .strip()
     )
     source = read_ref(checkout, commit)
-    return {**matrix(mapping, source), "reference": reference_data(source, tag, commit)}
+    return {**matrix(mapping, source), "reference": reference_data(source, tag, commit, mapping)}
 
 
 def main() -> None:
