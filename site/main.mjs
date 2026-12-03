@@ -3,8 +3,9 @@
 // Every string goes in through textContent: cells and reasons come from crosswalk files.
 
 import {
-  cellHref, cellWords, chosenTag, codeMetaSources, crosswalkFormats, hubTerm, linkParts, matrixFilter, matrixKey, needed, pageTitle, parseFragment, releaseLinks,
-  routeEmpty, scoreCaption, sourceHref, splitByCrosswalk, tabStop, termKind, upstreamLines,
+  cellHref, cellWords, chosenTag, crosswalkFormats, hubTerm, linkParts, matrixFilter, matrixKey, needed, pageTitle, parseFragment, releaseLinks,
+  routeEmpty, scoreCaption, sourceHref, splitByCrosswalk, tabStop, upstreamLines,
+  codeMetaSources, retiredFieldTerm, termKind,
 } from "./fragment.mjs";
 
 // Lets the stylesheet hide the controls that do nothing without this script.
@@ -459,12 +460,18 @@ function follow(hub, clearFilters) {
   }[target.kind];
   const cells = [...document.querySelectorAll("#matrix .cell")];
   const term = hubTerm(target, hub);
-  const button = cells.find(match) ?? (term === undefined ? undefined : cells.find((b) => b.dataset.term === term));
+  const matching = cells.find(match) ?? (term === undefined ? undefined : cells.find((b) => b.dataset.term === term));
+  const retired = matching ? undefined : retiredFieldTerm(target);
+  const button = matching ?? (retired && cells.find((b) => b.dataset.format === target.format && b.dataset.term === retired));
   if (!button) return;
   showTab("matrix");
   // A filtered-out cell can't take focus: show every cell first.
   if (button.closest("[hidden], [inert]")) clearFilters();
   button.click();
+  if (retired) {
+    document.getElementById("detail").prepend(el("p", { class: "hint", role: "status" },
+      "This link names a retired mapping for ", code(target.path), ". The current review is below."));
+  }
   const scroll = button.closest(".scroll");
   if (scroll) {
     const head = scroll.querySelector("thead")?.offsetHeight ?? 0;

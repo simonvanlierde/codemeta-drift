@@ -79,6 +79,7 @@ before it.
 
 - The page has no codemeta.json row, so `field:codemeta/...` opens the first cell of its row's
   term instead. `swhid` shares `identifier`'s, since codemeta.json holds both there.
+- A link to a retired mapping opens the current review for that cell.
 - `format:codemeta`, the Go spoke's `field:gomod/module` and `format:gomod` have no cell.
 
 The header names the set (`mapping_set_id`, title, description and version), its curator by

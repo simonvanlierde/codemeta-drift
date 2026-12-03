@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   cellHref, cellWords, chosenTag, hubTerm, linkParts, matrixFilter, matrixKey, needed, nextCell, pageTitle, parseFragment, releaseHref,
   releaseLinks, routeEmpty, scoreCaption, sourceHref, splitByCrosswalk, tabStop, upstreamLines,
+  retiredFieldTerm,
 } from "./fragment.mjs";
 
 test("route and upstream open their tabs", () => {
@@ -95,6 +96,19 @@ test("a codemeta field id opens its row's term from the hub map", () => {
   // A JSON key named __proto__ is the data's own; an inherited one is not.
   assert.equal(hubTerm(parseFragment("#field/codemeta/__proto__"), JSON.parse('{"__proto__": "x"}')), "x");
   assert.equal(hubTerm(parseFragment("#field/codemeta/__proto__"), hub), undefined);
+});
+
+test("retired field IDs still identify their reviewed cell", () => {
+  const retired = {
+    "github/owner.login": "author",
+    "gitlab/owner.name": "author",
+    "r-description/URL": "codeRepository",
+    "ruby-gem/homepage": "codeRepository",
+  };
+  for (const [field, term] of Object.entries(retired)) {
+    assert.equal(retiredFieldTerm(parseFragment(`#field/${field}`)), term);
+  }
+  assert.equal(retiredFieldTerm(parseFragment("#field/github/html_url")), undefined);
 });
 
 test("a reason's URLs become links and trailing punctuation stays text", () => {

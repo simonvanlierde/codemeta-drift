@@ -40,6 +40,17 @@ export function parseFragment(hash) {
   return { kind, format: parts[0], path: parts.slice(1).join("/") };
 }
 
+// Previously published field IDs still point to the cell that explains the correction.
+const RETIRED_FIELDS = new Map([
+  ["github/owner.login", "author"],
+  ["gitlab/owner.name", "author"],
+  ["r-description/URL", "codeRepository"],
+  ["ruby-gem/homepage", "codeRepository"],
+]);
+
+export const retiredFieldTerm = (target) =>
+  target.kind === "field" ? RETIRED_FIELDS.get(`${target.format}/${target.path}`) : undefined;
+
 // codemeta.json is the hub and has no cells: a codemeta field id opens the term of its row, from the data file's
 // path-to-term map. Undefined for any other target or a path with no row.
 export function hubTerm(target, hub) {

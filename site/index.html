@@ -39,9 +39,7 @@
   <div class="hero">
     <div>
       <h1>CodeMeta crosswalk coverage</h1>
-      <p class="lede">Selected properties used by citation tools, with CodeMeta’s original cells and the paths reviewed here. This is not the full CodeMeta vocabulary.</p>
-      <p class="hint">See the <a id="upstream-properties" href="https://github.com/codemeta/codemeta/blob/4.0/properties_description.csv">CodeMeta property table</a>
-        and the <a id="upstream-crosswalks" href="https://github.com/codemeta/codemeta/tree/4.0/crosswalks">original crosswalk CSVs</a>.</p>
+      <p class="lede">Compare software metadata formats. See which fields work as written, need changes, or are missing from CodeMeta’s crosswalks.</p>
     </div>
     <figure class="score" id="score"></figure>
   </div>
@@ -79,6 +77,9 @@
         <div id="key"></div>
       </details>
     </div>
+    <p class="hint">Selected properties used by citation tools. See the
+      <a id="upstream-properties" href="https://github.com/codemeta/codemeta/blob/4.0/properties_description.csv">CodeMeta property table</a>
+      and the <a id="upstream-crosswalks" href="https://github.com/codemeta/codemeta/tree/4.0/crosswalks">original crosswalk CSVs</a>.</p>
     <p id="matrix-empty" class="hint" hidden>No cells match these filters. Clear the filters or choose a different format, term or status.</p>
     <div class="board" id="matrix-board">
       <div class="scroll" role="region" tabindex="0" aria-label="Coverage matrix" aria-describedby="matrix-help">
@@ -93,7 +94,7 @@
   </section>
 
   <section role="tabpanel" id="panel-route" aria-labelledby="tab-route" hidden>
-    <p class="hint">Compare fields through a shared mapping term. Extra citation fields are not CodeMeta properties. Values can still need converting.</p>
+    <p class="hint lookup-intro">Compare reviewed citation paths side by side. This includes extra citation fields that are not CodeMeta properties. Paths locate values but do not convert them.</p>
     <div class="pickers">
       <label>From <select id="from"></select></label>
       <label>To <select id="to"></select></label>
