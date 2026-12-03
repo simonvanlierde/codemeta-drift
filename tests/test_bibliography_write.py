@@ -34,6 +34,13 @@ PROFILE = ROOT / "examples/bibliography-write-1.json"
         ),
         pytest.param(
             "article",
+            {"pagination": "101-120"},
+            {"pages": "101-120"},
+            {"SP": "101", "EP": "120"},
+            id="plain-hyphenated-range",
+        ),
+        pytest.param(
+            "article",
             {"pagination": "12-15, 20"},
             {"pages": "12-15, 20"},
             {"SP": "12-15, 20"},
