@@ -419,3 +419,13 @@ test("lookup finds published fields and reviewed paths without changing exact li
   assert.deepEqual(lookupRows(properties, cells, "creators", properties[2]), [[properties[2], cells[2]]]);
   assert.deepEqual(lookupRows(properties, cells, "null"), []);
 });
+
+test("lookup ranks exact property and field matches ahead of substrings within each group", () => {
+  const parent = "schema:Thing";
+  const properties = ["funder", "relatedLink", "name", "title", "unnamed", "name"]
+    .map((property) => ({ parent, property }));
+  const cells = ["fundingReferences[].funderName", "relatedIdentifiers.name", "title", "name", null, null]
+    .map((cell) => ({ cell, state: cell ? "populated" : "missing" }));
+  const found = lookupRows(properties, cells, "name").map(([property]) => property.property);
+  assert.deepEqual(found, ["name", "title", "funder", "relatedLink", "name", "unnamed"]);
+});

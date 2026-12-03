@@ -177,9 +177,39 @@ p {
   font-weight: 400;
   letter-spacing: -0.02em;
 }
-.view-purpose {
-  margin: 0 0 8px;
+.view-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 2px 12px;
+  margin-bottom: 8px;
+  color: var(--faint);
   font: var(--label-size) / 1.4 system-ui, sans-serif;
+}
+.view-intro > p {
+  margin: 0;
+  align-self: center;
+  text-wrap: wrap;
+}
+.view-intro .key {
+  grid-column: 2;
+  justify-self: end;
+}
+.view-intro .key[open] {
+  grid-column: 1 / -1;
+  justify-self: stretch;
+  border-top: 1px solid var(--rule);
+}
+.view-intro .key summary {
+  display: list-item;
+  min-height: 36px;
+  padding-block: 8px;
+  color: var(--link);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.view-intro .key summary:hover {
+  text-decoration: underline;
 }
 .score {
   margin: 4px 0 12px;
@@ -251,7 +281,9 @@ p {
   font-variant-numeric: tabular-nums;
 }
 .tabs [role="tab"] {
-  border-color: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
   padding-inline: 12px;
   color: var(--faint);
   font: 600 0.875rem / 1.3 system-ui, sans-serif;
@@ -261,9 +293,9 @@ p {
   background: var(--tint);
 }
 .tabs [role="tab"][aria-selected="true"] {
-  color: var(--paper);
-  background: var(--ink);
-  border-color: var(--ink);
+  color: var(--ink);
+  background: var(--tint);
+  border-bottom-color: var(--mark);
 }
 [role="tabpanel"] > .hint:first-child {
   margin-top: 0;
@@ -294,59 +326,64 @@ select {
   min-height: 44px;
   cursor: pointer;
 }
-.matrix-tools {
+.view-tools {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px 16px;
-  padding: 8px 12px;
-  background: var(--tint);
+  gap: 8px 12px;
+  padding: 8px 0;
   border-block: 1px solid var(--rule);
 }
-.matrix-tools label,
-.reference-filters label,
-.pickers label:not(.check) {
+.matrix-tools {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.view-tools label {
   display: grid;
   gap: 4px;
+  min-width: 0;
+  color: var(--faint);
   font: 600 0.875rem / 1.3 system-ui, sans-serif;
 }
 select,
 #reference-search,
+.view-button,
 :is(.matrix-summary, .reference-actions, .detail-head) button {
+  min-width: 0;
   padding-inline: 10px;
+  color: var(--ink);
   background: var(--paper);
   font: 1rem / 1.3 system-ui, sans-serif;
 }
+.view-button,
 :is(.matrix-summary, .reference-actions, .detail-head) button {
   font-size: 0.875rem;
   font-weight: 600;
 }
 select:hover,
 #reference-search:hover,
+.view-button:hover,
 :is(.matrix-summary, .reference-actions, .detail-head) button:hover {
-  border-color: var(--ink);
   background: var(--tint);
+  border-color: var(--ink);
 }
-:is(.matrix-tools, .reference-filters, .pickers) select,
 #reference-search {
   width: 100%;
-  min-width: 0;
-}
-select {
-  text-overflow: ellipsis;
-}
-#reference-search::placeholder {
-  color: var(--faint);
-  opacity: 1;
-}
-#reference-search {
   min-height: 44px;
-  color: var(--ink);
   border: 1px solid var(--control-border);
   border-radius: var(--control-radius);
 }
+select {
+  width: 100%;
+  text-overflow: ellipsis;
+}
 #matrix-term {
-  font-family: var(--mono);
-  font-size: var(--label-size);
+  font: var(--label-size) var(--mono);
+}
+#reference-search::placeholder {
+  color: var(--faint);
+}
+select:focus-visible,
+#reference-search:focus-visible,
+.view-button:focus-visible {
+  outline-color: var(--mark);
 }
 .key {
   max-width: 68ch;
@@ -363,18 +400,6 @@ select {
   align-items: center;
   flex-wrap: wrap;
   column-gap: 8px;
-}
-:is(.matrix-meta, .reference-meta) .key summary {
-  color: var(--link);
-  font: 600 0.875rem / 1.4 system-ui, sans-serif;
-}
-:is(.matrix-meta, .reference-meta) .key summary:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.matrix-meta .key[open] {
-  flex-basis: 100%;
-  padding-bottom: 12px;
 }
 .key p {
   margin: 12px 0 4px;
@@ -701,21 +726,23 @@ table {
   align-items: center;
   min-height: 44px;
 }
-.pickers {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 24px;
-  margin: 0 0 8px;
+.compare-tools,
+.route li {
+  --compare-columns: minmax(0, 1fr) minmax(8rem, 0.55fr) minmax(0, 1fr);
+  display: grid;
+  grid-template-columns: var(--compare-columns);
+  column-gap: 12px;
 }
-.pickers label:not(.check) {
-  flex: 1 1 13rem;
+.compare-tools label:last-child {
+  grid-column: 3;
 }
-.pickers .check {
+.compare-meta .check {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   min-height: 44px;
   cursor: pointer;
+  font: var(--label-size) / 1.4 system-ui, sans-serif;
 }
 .check input {
   width: 1.125rem;
@@ -731,26 +758,10 @@ table {
   padding: 0;
   margin: 0;
 }
-.route-head,
 .route li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 12rem) minmax(0, 1fr);
   align-items: center;
-  padding: 6px 0;
-}
-.route-head {
-  border-block: 1px solid var(--rule);
-  color: var(--faint);
-  font: 600 0.875rem / 1.4 system-ui, sans-serif;
-}
-.route-head span {
-  padding-inline: 12px;
-}
-.route-head span:first-child {
-  text-align: right;
-}
-.route-head span:nth-child(2) {
-  text-align: center;
+  border-block-start: 1px solid var(--rule);
+  padding-block: 4px;
 }
 .route-format {
   position: absolute;
@@ -761,53 +772,18 @@ table {
   white-space: nowrap;
 }
 .route .hub {
-  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
   overflow-wrap: anywhere;
-  padding: 4px 8px;
-  border: 1px solid var(--rule);
-  background: var(--paper);
-  position: relative;
-  z-index: 1;
-}
-.route .hub:hover {
-  border-color: var(--mark);
 }
 .stop {
   overflow-wrap: anywhere;
-  position: relative;
-  padding: 4px 0;
-}
-/* The line from each end to the hub: solid when both formats have the field, red and dashed where it breaks. */
-.stop::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  height: 0;
-  border-top: 2px solid var(--ink);
-  z-index: 0;
-}
-.stop:first-child {
-  padding-right: 12px;
-  text-align: right;
-}
-.stop:last-child {
-  padding-left: 12px;
-}
-.stop:first-child::after {
-  right: -1px;
-  width: 10px;
-}
-.stop:last-child::after {
-  left: -1px;
-  width: 10px;
 }
 .stop.gap {
   color: var(--mark);
   font-style: italic;
-}
-.stop.gap::after {
-  border-top-style: dashed;
-  border-top-color: var(--mark);
 }
 .changes {
   padding-left: 1.2em;
@@ -828,8 +804,6 @@ table {
 .reference-filters {
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(7.5rem, 1fr);
-  max-width: 46rem;
-  gap: 12px;
 }
 .reference-layout {
   margin-top: 6px;
@@ -856,7 +830,7 @@ table {
 .reference-actions a {
   display: inline-flex;
   align-items: center;
-  min-height: 28px;
+  min-height: 44px;
 }
 .reference-list {
   list-style: none;
@@ -885,16 +859,20 @@ table {
   min-height: 44px;
 }
 .reference-row:hover,
-.reference-row[aria-current="true"] {
+.reference-row[aria-expanded="true"] {
   background: var(--tint);
 }
-.reference-row[aria-current="true"] {
+.reference-row[aria-expanded="true"] {
   border-bottom-color: var(--ink);
 }
 .reference-row:focus-visible {
   outline-offset: -2px;
 }
 .reference-preview {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   color: var(--ink);
   white-space: pre-wrap;
 }
@@ -907,6 +885,10 @@ table {
 }
 .reference-row small {
   display: block;
+  line-height: 1.2;
+}
+.reference-disclosure {
+  margin-block: 8px;
 }
 #reference-unmatched h2 {
   margin-top: 16px;
@@ -943,34 +925,36 @@ table {
   border-top: 1px solid var(--rule);
   font-size: 1rem;
 }
-.reference-meta .about-crosswalks[open] {
-  flex-basis: 100%;
-  padding-bottom: 8px;
+.reference-answer-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 8px;
 }
-@media (max-width: 879px) {
-  .reference-answer-heading {
-    position: absolute;
-    clip-path: inset(50%);
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-  }
-  .reference-published h3 {
-    margin-top: 0;
+.reference-evidence {
+  display: grid;
+  gap: 8px 16px;
+}
+.reference-evidence h3 {
+  margin-top: 8px;
+}
+@media (min-width: 480px) {
+  .reference-single .reference-evidence {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (min-width: 880px) {
-  .reference-layout {
+  .reference-layout:not(.reference-single) {
     display: grid;
     grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
     gap: clamp(20px, 3vw, 40px);
     align-items: start;
   }
-  #reference-dock {
+  .reference-layout:not(.reference-single) #reference-dock {
     position: sticky;
     top: 16px;
   }
-  .reference-answer {
+  .reference-layout:not(.reference-single) .reference-answer {
     max-height: calc(100svh - 32px);
     overflow: auto;
     border-top: 2px solid var(--mark);
@@ -1034,19 +1018,14 @@ table {
   }
   .matrix-tools {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding-inline: 8px;
     gap: 8px;
   }
   .reference-actions {
     margin-inline-start: 0;
   }
-  .pickers {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px 10px;
-  }
-  .pickers .check {
-    grid-column: 1 / -1;
+  .view-intro .key summary {
+    min-height: 34px;
+    padding-block: 7px;
   }
   .scroll {
     --format-width: 8rem;
@@ -1057,34 +1036,19 @@ table {
   #matrix thead code {
     font-size: 0.8125rem;
   }
-  .route-head,
+  .compare-tools,
   .route li {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 10px;
   }
-  .route-head span {
-    overflow-wrap: anywhere;
-    padding: 0;
-  }
-  .route-head span:first-child {
-    text-align: left;
-  }
-  .route-head span:nth-child(2) {
-    display: none;
+  .compare-tools label:last-child {
+    grid-column: 2;
   }
   .route li {
     row-gap: 2px;
     align-items: start;
-    border-bottom: 1px solid var(--rule);
   }
-  .stop:first-child,
-  .stop:last-child {
+  .stop {
     grid-row: 2;
-    text-align: left;
-    padding: 0;
-  }
-  .stop::after {
-    display: none;
   }
   .route .hub {
     grid-area: 1 / 1 / 2 / -1;
@@ -1098,7 +1062,7 @@ table {
     background: Highlight;
     border-color: Highlight;
   }
-  .reference-row[aria-current="true"] {
+  .reference-row[aria-expanded="true"] {
     border-bottom: 2px solid Highlight;
   }
   /* Forced colours drop backgrounds, which are all the headline bar has. */
