@@ -147,6 +147,7 @@ def test_build_writes_the_page_and_upstream_data(tmp_path: Path, repo: Path):
         "spokes-3.1.sssom.tsv",
         "spokes-4.0.sssom.tsv",
         "style.css",
+        "theme-icons.svg",
     ]
     assert sorted(p.name for p in (out / "fonts").iterdir()) == [
         "OFL-JetBrains-Mono.txt",
@@ -230,6 +231,7 @@ def test_asset_urls_carry_their_content_hash(tmp_path: Path):
     assert f'from "./fragment.mjs?v={stamp("fragment.mjs")}";' in (out / "main.mjs").read_text("utf-8")
     assert f'src="main.mjs?v={stamp("main.mjs")}"' in (out / "index.html").read_text("utf-8")
     assert f'href="style.css?v={stamp("style.css")}"' in (out / "index.html").read_text("utf-8")
+    assert f'href="theme-icons.svg?v={stamp("theme-icons.svg")}#system"' in (out / "index.html").read_text("utf-8")
 
 
 def test_build_without_a_clone_has_no_upstream_or_unreviewed(tmp_path: Path):

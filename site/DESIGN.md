@@ -12,18 +12,22 @@ the source of truth for values.
   latin woff2 in `fonts/` (Newsreader 400 and italic; JetBrains Mono 400 and 700), with the licence texts beside them. The CSP
   allows only the page's own files, so no font host. Fallbacks are the system serif and mono stacks. Body text is 18px Newsreader.
   Filter labels, row names and counts use the system sans serif.
-- **Flat.** Hairlines and one dashed rule under the slug. No shadows, rounded corners or boxes beyond the
-  table's own border. The selected cell gets a 2px ink inset.
-- **Navigation.** Look up a property opens by default. Compare formats is the other primary tab.
-  The coverage matrix is linked from Compare. The footer links the main-branch change report.
+- **Flat.** Hairlines and one dashed rule under the slug. Form controls have a 4 px radius. Lookup rows
+  and matrix cells stay square so their edges align with the rules. The selected cell gets a 2 px ink inset.
+- **Navigation.** Lookup opens by default. Compare shows two formats, and Matrix shows citation coverage across formats.
+  The footer links the main-branch change report.
   The old `#route`, `#matrix`, `#upstream` and cell links still work.
-- **Lookup.** Release, format and property search share one toolbar. Rows with an entry come first.
-  A review appears beneath the source entry only where we checked it. All properties stay searchable.
-  Copy links pin the exact property and parent type, not just its name.
-- **Releases.** The active view selects a tagged release. The main-branch report always compares
+- **Lookup.** Search and format sit above a compact list of properties and published fields. Select a row
+  to open the source and review beside it on wide screens, or below it on narrow screens. On a phone,
+  a fresh unfiltered list starts closed. Rows with an entry come first. Unlisted rows start collapsed
+  when there are entries. Search and exact links include them.
+  The answer links to the original row, property definition and matching matrix term when available.
+- **Releases.** One selector applies to Lookup, Compare and Matrix. The main-branch report always compares
   with the newest release, even when opened from an older lookup.
-- **Docs.** The header and footer link to the documentation at `docs/`. The docs logo links back here.
-- **Coverage counts.** The count and status bar belong to the matrix, not the lookup.
+- **Docs.** The header links to `docs/`. The docs logo links back here.
+- **Theme.** The borderless toggle uses the same icons and System, Light, Dark cycle as the docs.
+  The selected theme is remembered by the landing page.
+- **Coverage counts.** Matrix labels the release-wide review, current matches and whole-format tallies separately.
 - **Matrix.** Formats are grouped by reviewed crosswalks, reviewed formats with no CodeMeta crosswalk,
   and unreviewed crosswalks. The reviewed groups use a fixed order that puts citation and repository
   metadata ahead of package manifests. Unreviewed crosswalks are alphabetical by label.
@@ -38,6 +42,7 @@ the source of truth for values.
   puts the reviewed path and reason first, then shows CodeMeta's original cell and property.
   It links to the original crosswalk line when available and to the exact cell in the matrix.
   It sits beside the sheet from 1050 px. At narrower widths it appears at the bottom when a cell is selected.
+  A short red rule marks each selection and appears without motion when reduced motion is requested.
 - **Unreviewed crosswalks.** The marks describe the cell's contents: • path, ¶ prose, ○ empty, ∅ no property-table row, ? unmatched.
   Prose and unmatched cells use red text. The last column counts cells that read as paths.
 - **Keyboard.** The matrix has one cell in the tab order. Arrows move past empty or filtered cells.
@@ -45,7 +50,7 @@ the source of truth for values.
   Enter or Space opens the inspector, Tab reaches its controls and Escape dismisses it.
 - **Route.** The source path, CodeMeta term and target path sit side by side, joined by short rules.
   A missing path is italic red with a dashed rule. On a phone the three stack with format labels.
-  The checked checkbox hides terms without a path in either format.
+  The checked checkbox hides terms without a path in either format. Each term opens its matrix column.
 - **Copy.** Plain and specific. Upstream state names the commit and date it was read from.
 
 Don't add inline script or style, another host, or a mark whose meaning lives only in colour.

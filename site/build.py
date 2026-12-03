@@ -30,7 +30,7 @@ from codemeta_drift.hub import sssom
 from codemeta_drift.reference import reference_rows
 
 ROOT = Path(__file__).resolve().parent.parent
-STATIC = ("index.html", "style.css", "main.mjs", "fragment.mjs", "favicon.svg")
+STATIC = ("index.html", "style.css", "main.mjs", "fragment.mjs", "favicon.svg", "theme-icons.svg")
 DATACITE_CSV = "crosswalks/DataCite.csv"
 
 
@@ -216,6 +216,7 @@ def main() -> None:
         ("main.mjs", '"./{}"', "fragment.mjs"),
         ("index.html", 'src="{}"', "main.mjs"),
         ("index.html", 'href="{}"', "style.css"),
+        ("index.html", 'href="{}#system"', "theme-icons.svg"),
         ("index.html", '/{}"', "og.png"),
     ):
         stamp = hashlib.sha256((args.out / module).read_bytes()).hexdigest()[:12]

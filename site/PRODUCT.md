@@ -22,7 +22,7 @@ footer to find what changed on CodeMeta’s main branch.
 
 ## Constraints
 
-Read-only. No uploads, analytics, external hosts or stored state. The page shows tagged crosswalks, reviewed paths
+Read-only. No uploads, analytics or external hosts. The theme is the only preference stored in the browser. The page shows tagged crosswalks, reviewed paths
 and consistency findings. It never writes to those sources. A path that corresponds is
 not a value that converts, and the copy says so.
 

@@ -24,6 +24,7 @@ export const cellHref = (format, term) => `#cell/${encodeURIComponent(format)}/$
 const viewHref = (view, ...parts) => `#${view}${parts.map((p) => `/${encodeURIComponent(p)}`).join("")}`;
 export const lookupHref = (tag, format, ...property) => `?tag=${encodeURIComponent(tag)}${viewHref("reference", format, ...property)}`;
 export const compareHref = (from, to) => viewHref("route", from, to);
+export const matrixHref = (term) => term ? viewHref("matrix", term) : "#matrix";
 
 // Keep each group's source order, including properties with no confirmed entry.
 export function lookupRows(properties, cells, query = "", exact = null) {
@@ -37,6 +38,14 @@ export function lookupRows(properties, cells, query = "", exact = null) {
     (cell.state === "populated" ? listed : other).push([property, cell]);
   }
   return [...listed, ...other];
+}
+
+// A review can disambiguate a narrower matrix term. Otherwise require the exact CodeMeta property.
+export function lookupMatrixTerm(property, reviewedTerm, properties) {
+  if (reviewedTerm && Object.hasOwn(properties, reviewedTerm)) return reviewedTerm;
+  const { parent, property: name } = property;
+  if (name === "identifier") return undefined; // Matrix uses separate DOI, ORCID and SWHID columns.
+  return Object.hasOwn(properties, name) && properties[name] === `${parent} ${name}` ? name : undefined;
 }
 
 // SSSOM identifiers use term, field and format fragments. Cell links name the exact row and column.
@@ -56,6 +65,7 @@ export function parseFragment(hash) {
     if (property) return { tab: kind, format, parent, property };
     return parent ? { tab: kind, format, query: parent } : { tab: kind, format };
   }
+  if (kind === "matrix" && parts.length === 1 && parts[0]) return { tab: kind, term: parts[0] };
   if (kind === "route" && parts.length === 2 && parts.every(Boolean)) return { tab: kind, from: parts[0], to: parts[1] };
   if (kind === "term") return { kind, term: parts[0] };
   if (kind === "format") return { kind, format: parts[0] };
