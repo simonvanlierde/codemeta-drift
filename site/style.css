@@ -334,6 +334,7 @@ select {
 }
 .matrix-tools {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 0;
 }
 .view-tools label,
 .field {
@@ -460,11 +461,7 @@ select:focus-visible,
   cursor: pointer;
 }
 .matrix-meta {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  column-gap: 8px;
+  margin-block: 4px;
 }
 .key p {
   margin: 12px 0 4px;
@@ -480,23 +477,35 @@ select:focus-visible,
   margin: 0;
 }
 .matrix-quick-key {
-  display: flex;
+  display: none;
   flex-wrap: wrap;
   gap: 2px 10px;
   list-style: none;
-  margin: 0 0 8px;
+  margin: 0;
   padding: 0;
-  color: var(--faint);
-  font: 0.875rem / 1.4 system-ui, sans-serif;
+}
+@media (min-width: 760px) {
+  .matrix-tools label {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+  }
+  .matrix-quick-key {
+    display: flex;
+  }
+  .scroll {
+    --matrix-toolbar-space: 14rem;
+  }
 }
 .matrix-quick-key b {
   color: var(--ink);
 }
 .matrix-summary {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  min-height: 44px;
+  align-self: center;
+  gap: 0 14px;
   color: var(--faint);
   font: 0.875rem / 1.4 system-ui, sans-serif;
 }
@@ -514,7 +523,7 @@ select:focus-visible,
   align-items: start;
 }
 @media (min-width: 1050px) {
-  .board {
+  .board:has(.detail.is-open) {
     grid-template-columns: minmax(0, 1fr) 18rem;
   }
   .detail {
@@ -526,7 +535,7 @@ select:focus-visible,
   --format-width: 10rem;
   position: relative;
   overflow: auto;
-  max-height: min(60svh, 36rem);
+  max-height: max(16rem, calc(100svh - var(--matrix-toolbar-space, 15rem)));
   scroll-padding: 5rem 1rem 0.5rem var(--format-width);
   border: 1px solid var(--rule);
 }
@@ -556,54 +565,22 @@ table {
   vertical-align: bottom;
 }
 #matrix thead th.term {
+  box-shadow: inset 1px 0 var(--rule);
+  width: 6.5rem;
   min-width: 6.5rem;
-  padding-inline: 6px;
+  max-width: 6.5rem;
+  padding: 6px 4px;
   overflow-wrap: anywhere;
   text-align: center;
 }
-#matrix thead code {
-  font-size: var(--label-size);
+#matrix thead .term code {
+  font-size: 0.875rem;
 }
-@media (min-width: 1050px) {
-  /* A single filtered term has room for a horizontal heading. */
-  .scroll:has(.term:not([hidden]) ~ .term:not([hidden])) {
-    --term-header-height: 7rem;
-    --term-angle: 50deg;
-    scroll-padding-top: calc(var(--term-header-height) + 0.5rem);
-
-    & #matrix th.term {
-      position: relative;
-      height: var(--term-header-height);
-      min-width: 3rem;
-      padding: 0;
-    }
-    & #matrix th.term::before,
-    & #matrix th.term code {
-      position: absolute;
-      transform: rotate(calc(-1 * var(--term-angle)));
-      transform-origin: left bottom;
-    }
-    & #matrix th.term::before {
-      content: "";
-      bottom: 0;
-      left: 0;
-      width: calc(var(--term-header-height) / sin(var(--term-angle)));
-      border-bottom: 1px solid var(--rule);
-    }
-    & #matrix th.term code {
-      z-index: 1;
-      bottom: 0.35rem;
-      left: 2.25rem;
-      width: max-content;
-      max-width: 12ch;
-      text-align: left;
-      text-wrap: balance;
-    }
-    & #matrix th.term.on code {
-      text-decoration: underline;
-      text-underline-offset: 0.2em;
-    }
-  }
+#matrix thead .term small {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--faint);
 }
 #matrix :is(thead, tbody) th:first-child {
   min-width: var(--format-width);
@@ -713,7 +690,7 @@ table {
   padding: 0 12px 12px;
 }
 .detail:not(.is-open) {
-  color: var(--faint);
+  display: none;
 }
 .detail-head {
   position: sticky;
@@ -1040,9 +1017,6 @@ table {
   :root {
     --detail-height: min(46svh, 22rem);
   }
-  .detail:not(.is-open) {
-    display: none;
-  }
   .board:has(.detail.is-open) .scroll {
     max-height: min(60svh, calc(100svh - var(--detail-height) - 1rem));
   }
@@ -1080,21 +1054,14 @@ table {
     inset-inline-end: 0.45rem;
   }
   .matrix-tools {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: 6px;
   }
   .view-intro .key summary {
     min-height: 34px;
     padding-block: 7px;
   }
   .scroll {
-    --format-width: 8rem;
-  }
-  #matrix thead th.term {
-    min-width: 7rem;
-  }
-  #matrix thead code {
-    font-size: 0.8125rem;
+    --format-width: 7.25rem;
   }
   .compare-tools,
   .route li {
@@ -1113,6 +1080,15 @@ table {
   .route .hub {
     grid-area: 1 / 1 / 2 / -1;
     justify-self: start;
+  }
+}
+@media (max-width: 440px) {
+  .matrix-key-files {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
   }
 }
 @media (max-width: 360px) {
@@ -1189,15 +1165,6 @@ table {
   .stop.gap::after,
   .stop::after {
     border-top-color: CanvasText;
-  }
-}
-@media (forced-colors: active) and (min-width: 1050px) {
-  .scroll:has(.term:not([hidden]) ~ .term:not([hidden])) #matrix th.term.on {
-    outline: 0;
-  }
-  .scroll:has(.term:not([hidden]) ~ .term:not([hidden])) #matrix th.term.on code {
-    color: Highlight;
-    text-decoration: underline;
   }
 }
 /* The corner sits above both sticky axes. */
