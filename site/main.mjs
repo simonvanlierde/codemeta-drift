@@ -327,7 +327,7 @@ function filters(data, formats, shapes, clearDetails) {
       if (!available[i] && cell.hasAttribute("aria-current")) clearDetails();
     }
     reset.hidden = !controls.some((control) => control.value);
-    results.textContent = `Matches · ${state.summary}`;
+    results.textContent = state.summary;
     scroll.scrollTo(0, 0);
   };
   const open = (requested = "") => {
@@ -763,7 +763,7 @@ function follow(hub, grid, lookup, compare, canShowUpstream, focus = false) {
   button.focus({ preventScroll: true });
 }
 
-// The headline: of the crosswalk cells for a field the format has, how many work as written, as a figure and a bar.
+// Summarise the release-wide review, not the current filter results.
 function score(data) {
   const base = new Set(data.base_terms);
   const fields = needed(data.cells, base);
@@ -776,9 +776,8 @@ function score(data) {
     bar.append(part);
   }
   document.getElementById("score").append(bar, el("figcaption", {},
-    el("p", {}, "Release-wide review · ", el("strong", {}, `${asIs} of ${of}`), " cells work as written"),
-    el("details", {}, el("summary", {}, `What was counted in ${formats} reviewed crosswalks`),
-      el("p", {}, ...parts.flatMap(([mark, words]) => [el("span", { "aria-hidden": "true" }, mark), words])))));
+    el("p", {}, el("strong", {}, `${asIs} of ${of}`), ` cells work as written across selected fields in ${formats} reviewed crosswalks.`),
+    el("p", {}, ...parts.flatMap(([mark, words]) => [el("span", { "aria-hidden": "true" }, mark), words]))));
 }
 
 function releases(tags, tag) {
