@@ -1,13 +1,14 @@
 """List the license of each dependency that ships and fail on one Apache-2.0 cannot take.
 
 `just py-check` and CI run it in an environment that holds only what ships: the locked
-dependencies with every extra and workspace member, no dependency groups. For each of Linux,
-macOS and Windows that it does not run on, uv installs the same selection into a throwaway
-environment, so a dependency that only one platform installs is checked too. With arguments
-it checks those SPDX expressions instead: `python scripts/check_licenses.py 'MIT OR GPL-2.0-only'`.
+dependencies with every extra and workspace member, no dependency groups. uv checks x86-64
+Linux and Windows plus Apple Silicon and Intel macOS, using a throwaway environment for each
+target that differs from the host. To check a single expression, run
+`python scripts/check_licenses.py 'MIT OR GPL-2.0-only'`.
 """
 
 import os
+import platform
 import re
 import subprocess
 import sys
@@ -83,8 +84,13 @@ LEGACY = {
 
 OPERATORS = frozenset({"AND", "OR", "WITH", "(", ")"})
 
-# sys.platform to uv's --python-platform, for the platforms the check covers.
-PLATFORMS = {"linux": "linux", "darwin": "macos", "win32": "windows"}
+# Host OS and architecture, as reported by Python, to uv's wheel target.
+TARGETS = {
+    ("linux", "x86_64"): "x86_64-unknown-linux-gnu",
+    ("darwin", "arm64"): "aarch64-apple-darwin",
+    ("darwin", "x86_64"): "x86_64-apple-darwin",
+    ("win32", "amd64"): "x86_64-pc-windows-msvc",
+}
 
 
 def allowed(expression: str) -> bool:  # noqa: C901 one recursive-descent parser, kept whole
@@ -190,12 +196,13 @@ def shipped() -> set[tuple[str, str]]:
     licenses: set[tuple[str, str]] = set()
     with tempfile.TemporaryDirectory() as tmp:
         paths = [sys.path]
-        for platform in sorted(set(PLATFORMS.values()) - {PLATFORMS.get(sys.platform)}):
-            env = str(Path(tmp, platform))
+        native = TARGETS.get((sys.platform, platform.machine().lower()))
+        for target in sorted(set(TARGETS.values()) - {native}):
+            env = str(Path(tmp, target))
             # uv run sets UV to its own binary.
             uv = [os.environ.get("UV", "uv"), "sync", "--quiet", "--locked", "--no-default-groups"]
             uv += ["--all-extras", "--all-packages", "--no-install-workspace", "--python", sys.executable]
-            uv += ["--python-platform", platform]
+            uv += ["--python-platform", target]
             subprocess.run(uv, check=True, env=os.environ | {"UV_PROJECT_ENVIRONMENT": env})  # noqa: S603 fixed arguments
             # uv lays the environment out for this interpreter, whatever the target platform.
             paths.append([sysconfig.get_path("purelib", "venv", vars={"base": env, "platbase": env})])
