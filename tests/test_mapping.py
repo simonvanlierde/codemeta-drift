@@ -180,6 +180,7 @@ def test_example_null_rows():
         | {("r-description", t) for t in ("identifier", "swhid", "keywords", "codeRepository")}
         | {("julia", t) for t in ("license", "identifier", "swhid", "codeRepository", "description", "keywords")}
         | {("julia", t) for t in ("datePublished", *contributor)}
+        | {("datacite", t) for t in ("swhid", "codeRepository")}
         | {("bibtex", t) for t in ("author.@id", *contributor)}
         | {
             ("setup-py", t)

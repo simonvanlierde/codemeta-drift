@@ -45,9 +45,9 @@ and term:
   `identifier` as the software's DOI and `swhid` as a term of its own, or also reads another
   field, such as a fallback or a newer one. The reviewed mapping gives the path, or says the
   format has none.
-- 81 are wrong, ambiguous or prose. 19 of them name a field the format doesn't have.
-- 110 are blank although the format has the field.
-- 215 are for a term the format has no field for.
+- 81 are wrong, ambiguous or prose. 20 of them have no usable path.
+- 109 are blank although the format has the field.
+- 216 have no usable path in this review.
 
 The matrix also has a `resourceType` column, which has no CodeMeta property, so no crosswalk has a
 cell for it, and a column for each reviewed citation field. CodeMeta has no crosswalk at all for

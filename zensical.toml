@@ -84,7 +84,7 @@ toggle = { icon = "lucide/moon", name = "Switch to system preference" }
 [project.extra]
 # The logo goes back to the coverage page, which the docs sit under.
 homepage = "https://simonvanlierde.com/codemeta-drift/"
-og_image = "assets/og.png?v=c2c79448"
+og_image = "assets/og.png?v=c97634e5"
 generator = false
 
 [[project.extra.social]]
