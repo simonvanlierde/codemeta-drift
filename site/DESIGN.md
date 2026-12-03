@@ -29,16 +29,16 @@ the source of truth for values.
 - **Docs.** The header links to `docs/`. The docs logo links back here.
 - **Theme.** The borderless toggle uses the same icons and System, Light, Dark cycle as the docs.
   The selected theme is remembered by the landing page.
-- **Coverage counts.** The matrix key holds the release-wide review. The visible count follows the
-  active filters. The last column still counts cells across the whole format.
+- **Coverage counts.** The count follows the filters. On wider screens it shares a row with the
+  common marks. The key holds the full legend and release-wide review at every width. The last
+  column counts cells across the whole format.
 - **Matrix.** Formats are grouped by reviewed crosswalks, reviewed formats with no CodeMeta crosswalk,
   and unreviewed crosswalks. The reviewed groups use a fixed order that puts citation and repository
   metadata ahead of package manifests. Unreviewed crosswalks are alphabetical by label.
-  Format names and term headers stay visible inside the scrolling sheet. From 1050 px, term headers
-  angle up to fit more columns. They stay horizontal on smaller screens and when one term is selected.
-  Each cell holds its status mark. The last column counts cells that work as written across the whole
-  format.
-- **Filters.** Format, term and status narrow the sheet together. Only rows with matching cells remain,
+  Format names and term headers stay visible inside the scrolling sheet. Headers wrap horizontally
+  within their columns. The sheet uses the full width before a cell is selected. Each cell holds
+  its status mark.
+- **Filters.** Format, term and status share one row and narrow the sheet together. Only rows with matching cells remain,
   and a selected term limits the sheet to its column. With a status selected, other cells are dimmed
   and cannot receive focus. The result count reflects the filters.
 - **Key and details.** The matrix key explains the terms, statuses and tally. The inspector

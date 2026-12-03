@@ -283,12 +283,12 @@ function filters(data, formats, shapes, clearDetails) {
     }),
   }));
   const cells = [...table.querySelectorAll(".cell")];
-  format.append(el("option", { value: "" }, "All formats"), ...[...formats]
+  format.append(el("option", { value: "" }, "All"), ...[...formats]
     .sort(([, a], [, b]) => a.label.localeCompare(b.label))
     .map(([id, entry]) => el("option", { value: id }, entry.label)));
-  term.append(el("option", { value: "" }, "All terms"), ...[...data.terms].sort()
+  term.append(el("option", { value: "" }, "All"), ...[...data.terms].sort()
     .map((name) => el("option", { value: name }, name)));
-  status.append(el("option", { value: "" }, "All statuses"));
+  status.append(el("option", { value: "" }, "All"));
   for (const [label, set] of [["Reviewed mappings", data.statuses], ["Unreviewed crosswalks", shapes]]) {
     if (set) status.append(el("optgroup", { label }, ...Object.entries(set)
       .map(([name, { mark }]) => el("option", { value: name }, `${mark} ${statusLabel(name)}`))));

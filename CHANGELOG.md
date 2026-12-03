@@ -12,9 +12,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Aligned the coverage page, documentation, favicon, logo, and social card with the shared University Press / Monograph visual family (warm rag paper `#f4f1ea`, 2px ink-ruled docs header, Venetian red `#a42420` accent, and offset-bars mark).
 - Aligned the tools and help across Lookup, Compare and Matrix. Compare's selectors also head the
   path columns. Lookup shows a single match directly and ranks exact matches first.
+- The Matrix uses more room for rows and keeps its filters and key compact.
 
 ### Fixed
 
+- Matrix field labels wrap within their columns instead of overlapping neighboring headers.
 - A Lookup link whose format is unavailable no longer displays another format's crosswalk. The
   property search stays in place. Entries without a reviewed path no longer show `null`.
 
