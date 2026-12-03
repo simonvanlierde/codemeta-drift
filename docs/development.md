@@ -50,10 +50,11 @@ just docs && cp -R _docs _site/docs
 python3 -m http.server -d _site
 ```
 
-The docs pages are then at `/docs/`. The DataCite reference at `/reference/datacite/` is built from
-the tagged 4.0 property table and DataCite CSV. It keeps missing and unmatched rows visible and
-does not use the generated aggregate. The checked REST paths are tied to the exact original cells.
-A build without a CodeMeta checkout omits the reference.
+The docs pages are then at `/docs/`. The coverage page opens on the **CodeMeta reference** when
+built with a CodeMeta checkout. This view reads the full property table and per-format CSVs for the
+selected release. It keeps missing and unmatched rows visible and does not use the generated
+aggregate. The checked DataCite 4.0 examples are tied to the exact original cells. Other citation
+mappings remain in the Citation matrix.
 
 `just docs-serve` previews the docs alone, rebuilt on each
 save, without the coverage page's fonts. The `pages` workflow builds both on every pull request

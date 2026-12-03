@@ -401,11 +401,58 @@ function upstreamSection(upstream, tag) {
   table.append(body);
 }
 
-// Three views as tabs. Arrow keys, Home and End move between them and show the one reached; each
-// view except the matrix has a fragment (#route, #upstream) so it can be linked to.
-const TABS = ["matrix", "route", "upstream"];
+function crosswalkReference(data) {
+  if (!data?.formats.length) return;
+  document.getElementById("tab-reference").hidden = false;
+  const format = document.getElementById("reference-format");
+  const search = document.getElementById("reference-search");
+  const body = document.getElementById("reference-rows");
+  const summary = document.getElementById("reference-summary");
+  const context = document.getElementById("reference-context");
+  const formats = [...data.formats].sort((a, b) => a.label.localeCompare(b.label));
+  for (const item of formats) format.append(el("option", { value: item.file }, item.label));
+  format.value = formats.find((item) => item.file === "crosswalks/DataCite.csv")?.file ?? formats[0].file;
+  if (data.context_only.length || data.table_only.length) {
+    context.hidden = false;
+    context.append("This view follows the property table. ",
+      el("a", { href: sourceHref(data.commit, "codemeta.jsonld") }, "The JSON-LD context"),
+      data.context_only.length ? ` adds ${data.context_only.join(", ")}.` : " differs.",
+      data.table_only.length ? ` Only in the property table: ${data.table_only.join(", ")}.` : "");
+  }
+  const draw = () => {
+    const selected = formats.find((item) => item.file === format.value);
+    const query = search.value.trim().toLowerCase();
+    const rows = [];
+    for (const [i, property] of data.properties.entries()) {
+      if (!`${property.parent} ${property.property}`.toLowerCase().includes(query)) continue;
+      const cell = selected.cells[i];
+      const original = cell.state === "populated" ? code(cell.cell) : {
+        blank: "Blank cell", missing: "Missing row", ambiguous: "Ambiguous row",
+      }[cell.state];
+      const raw = cell.line === null ? original : el("a", { href: sourceHref(data.commit, selected.file, cell.line) }, original);
+      const reviewed = !Object.hasOwn(cell, "review") ? "Not reviewed" : cell.review === null ? "No direct equivalent" : code(cell.review);
+      rows.push(el("tr", {},
+        el("th", { scope: "row" }, el("a", { href: sourceHref(data.commit, "properties_description.csv", property.line) }, termCode(property.property)),
+          el("br"), el("small", {}, code(property.parent))),
+        el("td", { "data-source-state": cell.state }, raw),
+        el("td", {}, reviewed)));
+    }
+    body.replaceChildren(...rows);
+    summary.replaceChildren(
+      `${rows.length} of ${data.properties.length} property rows · `,
+      el("a", { href: sourceHref(data.commit, selected.file) }, "Original CSV"));
+  };
+  format.addEventListener("change", draw);
+  search.addEventListener("input", draw);
+  draw();
+}
+
+// Arrow keys, Home and End move between visible tabs. Non-default views have linkable fragments.
+const TABS = ["reference", "matrix", "route", "upstream"];
+const defaultTab = () => document.getElementById("tab-reference").hidden ? "matrix" : "reference";
 
 function showTab(name, focus = false) {
+  document.getElementById("score").hidden = name !== "matrix";
   for (const other of TABS) {
     const tab = document.getElementById(`tab-${other}`);
     const on = other === name;
@@ -421,7 +468,7 @@ function tabs() {
   const visible = () => TABS.filter((name) => !document.getElementById(`tab-${name}`).hidden);
   const choose = (name, focus) => {
     showTab(name, focus);
-    history.replaceState(null, "", name === "matrix" ? location.search || "." : `#${name}`);
+    history.replaceState(null, "", name === defaultTab() ? location.search || "." : `#${name}`);
     drawReleases();
   };
   for (const name of TABS) document.getElementById(`tab-${name}`).addEventListener("click", () => choose(name, false));
@@ -439,11 +486,15 @@ function tabs() {
 // Opens what the fragment names (see parseFragment). The first matching cell is chosen and scrolled to.
 function follow(hub, clearFilters) {
   const target = parseFragment(location.hash);
-  if (!target) return;
+  if (!target) {
+    if (!location.hash) showTab(defaultTab());
+    return;
+  }
   if (target.tab) {
-    if (target.tab === "route" || !document.getElementById("tab-upstream").hidden) showTab(target.tab);
+    if (!document.getElementById(`tab-${target.tab}`).hidden) showTab(target.tab);
     else {
-      // An older release has no Upstream tab, so drop the fragment its links would carry.
+      // Drop links to tabs this release or build does not provide.
+      showTab(defaultTab());
       history.replaceState(null, "", location.search || ".");
       drawReleases();
     }
@@ -521,7 +572,7 @@ async function start() {
   // Before the older file loads, so a failed load still leaves the way back to the newest.
   releases(latest.tags, tag);
   // Only the newest release is compared with CodeMeta's main branch.
-  const { coverage, hub, unreviewed, upstream } = tag === newest ? latest : { ...(await load(`data-${tag}.json`)), upstream: null };
+  const { coverage, hub, unreviewed, upstream, reference } = tag === newest ? latest : { ...(await load(`data-${tag}.json`)), upstream: null };
   const checked = document.getElementById("checked");
   if (!latest.upstream) checked.textContent = "upstream not checked in this build";
   else if (!upstream) checked.textContent = `upstream main is compared with ${newest} only`;
@@ -541,14 +592,15 @@ async function start() {
   const inspector = detail(statuses, formats, coverage, upstream);
   matrix(coverage, unreviewed, inspector.pick);
   roving(document.getElementById("matrix"), inspector.clear);
-  document.getElementById("panel-matrix").hidden = false;
   const clearFilters = filters(coverage, formats, unreviewed?.statuses, inspector.clear);
   markKey(coverage.statuses, unreviewed?.statuses);
   route(coverage);
+  crosswalkReference(reference);
   upstreamSection(upstream, coverage.codemeta_tag);
   document.getElementById("load-status").hidden = true;
   document.getElementById("tabs").hidden = false;
   tabs();
+  showTab(defaultTab());
   follow(hub, clearFilters);
   window.addEventListener("hashchange", () => {
     follow(hub, clearFilters);

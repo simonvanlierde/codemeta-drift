@@ -5,7 +5,9 @@ import {
   releaseLinks, routeEmpty, scoreCaption, sourceHref, splitByCrosswalk, tabStop, upstreamLines,
 } from "./fragment.mjs";
 
-test("route and upstream open their tabs", () => {
+test("every view has a linkable tab", () => {
+  assert.deepEqual(parseFragment("#reference"), { tab: "reference" });
+  assert.deepEqual(parseFragment("#matrix"), { tab: "matrix" });
   assert.deepEqual(parseFragment("#route"), { tab: "route" });
   assert.deepEqual(parseFragment("#upstream"), { tab: "upstream" });
 });
@@ -115,7 +117,8 @@ test("a URL with no trailing punctuation, at the start or end or inside parenthe
   assert.deepEqual(linkParts("(https://example.org/a) and"), ["(", { url: "https://example.org/a" }, ") and"]);
 });
 
-test("a source link encodes each path segment and opens the line", () => {
+test("a source link encodes each path segment and can open a whole file or a line", () => {
+  assert.equal(sourceHref("abc123", "crosswalks/R Package.csv"), "https://github.com/codemeta/codemeta/blob/abc123/crosswalks/R%20Package.csv");
   assert.equal(
     sourceHref("4.0", "crosswalks/Citation File Format 1.2.0.csv", 46),
     "https://github.com/codemeta/codemeta/blob/4.0/crosswalks/Citation%20File%20Format%201.2.0.csv?plain=1#L46",

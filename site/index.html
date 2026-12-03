@@ -32,7 +32,6 @@
   </div>
   <div class="side">
     <p id="checked"></p>
-    <!-- DataCite reference link -->
     <a href="https://simonvanlierde.com/codemeta-drift/docs/">Documentation</a>
   </div>
 </header>
@@ -51,10 +50,37 @@
 
   <p id="load-status" class="hint" role="status">Loading crosswalk coverage…</p>
   <div class="tabs" id="tabs" role="tablist" aria-label="Views" hidden>
-    <button type="button" role="tab" id="tab-matrix" aria-controls="panel-matrix" aria-selected="true">Matrix</button>
+    <button type="button" role="tab" id="tab-reference" aria-controls="panel-reference" aria-selected="false" tabindex="-1" hidden>CodeMeta reference</button>
+    <button type="button" role="tab" id="tab-matrix" aria-controls="panel-matrix" aria-selected="true">Citation matrix</button>
     <button type="button" role="tab" id="tab-route" aria-controls="panel-route" aria-selected="false" tabindex="-1">Follow a field</button>
     <button type="button" role="tab" id="tab-upstream" aria-controls="panel-upstream" aria-selected="false" tabindex="-1" hidden>Upstream <span class="n" id="upstream-count"></span></button>
   </div>
+
+  <section role="tabpanel" id="panel-reference" aria-labelledby="tab-reference" hidden>
+    <h2>All properties in the CodeMeta table</h2>
+    <p>Choose an original crosswalk. Only the checked examples in DataCite 4.0 show a reviewed path.</p>
+    <div class="matrix-tools" role="group" aria-label="Filter the reference">
+      <label>Crosswalk <select id="reference-format"></select></label>
+      <label>Find a property <input id="reference-search" type="search"></label>
+    </div>
+    <p id="reference-summary" role="status"></p>
+    <details class="key">
+      <summary>How to read the reference</summary>
+      <p>A blank cell exists in the CSV but has no value. A missing row has no entry.
+        An ambiguous row cannot be matched to a parent type without guessing.</p>
+      <p>Checked DataCite paths start inside <code>data.attributes</code>. They locate values,
+        but do not say which value to choose or how to convert it.
+        See DataCite’s <a href="https://support.datacite.org/docs/datacite-xml-to-json-mapping">XML to JSON guide</a>
+        and <a href="https://datacite-metadata-schema.readthedocs.io/en/4.7/properties/format/">Format definition</a>.
+        DataCite’s <code>Format</code> describes technical formats, not programming languages.</p>
+      <p id="reference-context" hidden></p>
+    </details>
+    <table class="counts reference">
+      <caption class="vh">CodeMeta properties and crosswalk entries by parent type</caption>
+      <thead><tr><th scope="col">CodeMeta property</th><th scope="col">Original CSV entry</th><th scope="col">Reviewed path</th></tr></thead>
+      <tbody id="reference-rows"></tbody>
+    </table>
+  </section>
 
   <section role="tabpanel" id="panel-matrix" aria-labelledby="tab-matrix" hidden>
     <div id="filters" class="matrix-tools" role="group" aria-label="Filter the matrix">

@@ -16,8 +16,8 @@ test("main.mjs parses: CI runs it in no browser", () => {
   execFileSync(process.execPath, ["--check", new URL("./main.mjs", import.meta.url).pathname]);
 });
 
-test("choosing the Matrix tab keeps ?tag and stays on the site", () => {
-  assert.match(source, /name === "matrix" \? location\.search \|\| "\."/);
+test("choosing the default tab keeps ?tag and stays on the site", () => {
+  assert.match(source, /name === defaultTab\(\) \? location\.search \|\| "\."/);
   assert.doesNotMatch(source, /location\.pathname/);
 });
 
@@ -31,7 +31,7 @@ test("codemeta field ids are looked up through hubTerm with the shown release's 
   assert.match(source, /const term = hubTerm\(target, hub\);\n.*cells\.find\(match\) \?\? \(term === undefined \? undefined : cells\.find\(\(b\) => b\.dataset\.term === term\)\)/);
   assert.match(source, /follow\(hub, clearFilters\);\n\s*window\.addEventListener\("hashchange"/);
   assert.match(source, /^function follow\(hub, clearFilters\) \{/m);
-  assert.match(source, /const \{ coverage, hub, unreviewed, upstream \} = tag === newest \? latest : \{ \.\.\.\(await load\(`data-\$\{tag\}\.json`\)\)/);
+  assert.match(source, /const \{ coverage, hub, unreviewed, upstream, reference \} = tag === newest \? latest : \{ \.\.\.\(await load\(`data-\$\{tag\}\.json`\)\)/);
 });
 
 test("the route distinguishes an absent citation row from a null path", () => {

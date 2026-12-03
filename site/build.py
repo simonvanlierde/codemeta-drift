@@ -6,8 +6,8 @@ data.json is the newest tag's matrix and lists every tag with an export; data-<t
 older tag's matrix. With ``--codemeta``, data.json also holds that checkout's HEAD: its drift
 findings and the crosswalk cells that read differently there than at the newest tag. Every
 matrix also holds the crosswalks nobody has reviewed, read at its tag, so the clone needs the tags,
-and each cell's line in its crosswalk file, so the page can link it. A checkout also supplies the
-CodeMeta 4.0 DataCite reference at reference/datacite/.
+and each cell's line in its crosswalk file, so the page can link it. Its reference view covers
+every property and per-format crosswalk in the tag, independently of the citation export.
 """
 
 # ruff: noqa: INP001
@@ -22,51 +22,50 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from codemeta_drift.checks import check, context_terms
+from codemeta_drift.checks import check, context_terms, crosswalk_paths, format_name
 from codemeta_drift.cli import READ_ERRORS, read_ref
 from codemeta_drift.coverage import coverage, unreviewed, upstream
 from codemeta_drift.export import ALL_TERMS, DISPLAY_ONLY, NO_PROPERTY, TERMS, crosswalk_rows, curated_tags
 from codemeta_drift.hub import sssom
 from codemeta_drift.reference import reference_rows
-from codemeta_drift.reference_html import render_reference
 
 ROOT = Path(__file__).resolve().parent.parent
 STATIC = ("index.html", "style.css", "main.mjs", "fragment.mjs", "favicon.svg")
-REFERENCE_TAG = "4.0"
-REFERENCE_PAGE = "reference/datacite/index.html"
 DATACITE_CSV = "crosswalks/DataCite.csv"
 
 
-def datacite_reference(checkout: Path) -> str:
-    """One released source snapshot, with two checked paths and one checked non-equivalence."""
-    commit = subprocess.check_output(  # noqa: S603 - fixed git call, no shell
-        ["git", "-C", str(checkout), "rev-parse", "--verify", f"refs/tags/{REFERENCE_TAG}^{{commit}}"],  # noqa: S607
-        text=True,
-    ).strip()
-    files = read_ref(checkout, commit)
-    rows = reference_rows(files, DATACITE_CSV)
-    # A changing export must not silently change which paths this reference calls reviewed.
+def reference_data(files: dict[str, str], tag: str, commit: str) -> dict[str, Any]:
+    """The full tagged property table and each original crosswalk, independent of the citation export."""
+    # Do not let a changing export silently change which paths the reference calls checked.
     checked = {
         ("schema:Thing", "name", "title "): "titles[].title",
         ("schema:CreativeWork", "author", "creators"): "creators[]",
         ("schema:SoftwareSourceCode", "programmingLanguage", "Format"): None,
     }
-    reviewed = {
-        (row.parent, row.property): checked[key]
-        for row in rows
-        if row.cell is not None and (key := (row.parent, row.property, row.cell)) in checked
-    }
+    formats = []
+    properties: list[dict[str, Any]] = []
+    for path in crosswalk_paths(files):
+        rows = reference_rows(files, path)
+        if not properties:
+            properties = [{"parent": row.parent, "property": row.property, "line": row.property_line} for row in rows]
+        cells = []
+        for row in rows:
+            cell: dict[str, Any] = {"state": row.state, "cell": row.cell, "line": row.cell_line}
+            if tag == "4.0" and path == DATACITE_CSV and row.cell is not None:
+                key = (row.parent, row.property, row.cell)
+                if key in checked:
+                    cell["review"] = checked[key]
+            cells.append(cell)
+        formats.append({"file": path, "label": format_name(files[path]).strip(), "cells": cells})
     context = context_terms(files).keys()
-    table = {row.property for row in rows}
-    return render_reference(
-        rows,
-        tag=REFERENCE_TAG,
-        commit=commit,
-        crosswalk=DATACITE_CSV,
-        reviewed=reviewed,
-        context_only=sorted(context - table),
-        table_only=sorted(table - context),
-    )
+    table = {row["property"] for row in properties}
+    return {
+        "commit": commit,
+        "properties": properties,
+        "formats": formats,
+        "context_only": sorted(context - table),
+        "table_only": sorted(table - context),
+    }
 
 
 def upstream_data(checkout: Path, mapping: dict[str, Any]) -> dict[str, Any]:
@@ -129,44 +128,21 @@ def matrix(mapping: dict[str, Any], files: dict[str, str] | None) -> dict[str, A
     }
 
 
-def write_site(out: Path, files: dict[str, str]) -> None:
-    """Replace the validated output directory and stamp the static assets."""
-    shutil.rmtree(out, ignore_errors=True)
-    out.mkdir(parents=True)
-    # data.json first: a write that fails later (a full disk) leaves a directory the next build may replace.
-    for name, text in files.items():
-        dest = out / name
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_text(text, encoding="utf-8")
-    for name in STATIC:
-        shutil.copy(ROOT / "site" / name, out / name)
-    if REFERENCE_PAGE in files:
-        index = out / "index.html"
-        html = index.read_text("utf-8")
-        index.write_text(
-            html.replace(
-                "<!-- DataCite reference link -->",
-                '<a href="reference/datacite/">DataCite reference</a>',
-            ),
-            "utf-8",
+def tag_matrix(checkout: Path | None, tag: str, mapping: dict[str, Any]) -> dict[str, Any]:
+    """Build both views from the same commit when a checkout is available."""
+    if checkout is None:
+        return {**matrix(mapping, None), "reference": None}
+    commit = (
+        subprocess.run(  # noqa: S603 - fixed git call, no shell
+            ["git", "-C", str(checkout), "rev-parse", "--verify", f"refs/tags/{tag}^{{commit}}"],  # noqa: S607
+            check=True,
+            capture_output=True,
         )
-    shutil.copytree(ROOT / "site" / "fonts", out / "fonts")
-    # The docs site's card, which `just og-card` renders.
-    shutil.copy(ROOT / "docs/assets/og.png", out / "og.png")
-    # Pages caches each file for 10 minutes. Content hashes keep each page with its own scripts and stylesheet.
-    # Link previews also cache the card by URL, so a redrawn card needs a new one.
-    assets = (
-        ("main.mjs", '"./{}"', "fragment.mjs"),
-        ("index.html", 'src="{}"', "main.mjs"),
-        ("index.html", 'href="{}"', "style.css"),
-        ("index.html", '/{}"', "og.png"),
+        .stdout.decode()
+        .strip()
     )
-    if REFERENCE_PAGE in files:
-        assets += ((REFERENCE_PAGE, 'href="../../{}"', "style.css"),)
-    for page, ref, module in assets:
-        stamp = hashlib.sha256((out / module).read_bytes()).hexdigest()[:12]
-        text = (out / page).read_text("utf-8")
-        (out / page).write_text(text.replace(ref.format(module), ref.format(f"{module}?v={stamp}")), "utf-8")
+    source = read_ref(checkout, commit)
+    return {**matrix(mapping, source), "reference": reference_data(source, tag, commit)}
 
 
 def main() -> None:
@@ -178,20 +154,15 @@ def main() -> None:
     tags = curated_tags()
     mappings = {tag: json.loads((ROOT / f"examples/mapping-{tag}.json").read_text("utf-8")) for tag in tags}
 
-    def tag_matrix(tag: str) -> dict[str, Any]:
-        return matrix(mappings[tag], read_ref(args.codemeta, tag) if args.codemeta else None)
-
     newest = tags[-1]
     # Every file is computed before --out is touched, so a failure leaves the last build in place.
     try:
         head = upstream_data(args.codemeta, mappings[newest]) if args.codemeta else None
-        data = {"data.json": {"tags": tags, **tag_matrix(newest), "upstream": head}}
-        data |= {f"data-{tag}.json": tag_matrix(tag) for tag in tags[:-1]}
+        data = {"data.json": {"tags": tags, **tag_matrix(args.codemeta, newest, mappings[newest]), "upstream": head}}
+        data |= {f"data-{tag}.json": tag_matrix(args.codemeta, tag, mappings[tag]) for tag in tags[:-1]}
         files = {name: json.dumps(value, indent=1, ensure_ascii=False) + "\n" for name, value in data.items()}
         # The SSSOM export's mapping_set_id points here, for every tag with an export, so an older set's id resolves.
         files |= {f"spokes-{tag}.sssom.tsv": sssom(mappings[tag]) for tag in tags}
-        if args.codemeta is not None:
-            files[REFERENCE_PAGE] = datacite_reference(args.codemeta)
     except subprocess.CalledProcessError as err:
         parser.error(
             f"cannot read {args.codemeta}, which needs the tags {', '.join(tags)}: {err.stderr.decode().strip()}"
@@ -205,7 +176,27 @@ def main() -> None:
         parser.error(f"{args.out} is a file, not a directory")
     if args.out.exists() and any(args.out.iterdir()) and not (args.out / "data.json").exists():
         parser.error(f"{args.out} is not empty and has no data.json; refusing to replace it")
-    write_site(args.out, files)
+    shutil.rmtree(args.out, ignore_errors=True)
+    args.out.mkdir(parents=True)
+    # data.json first: a write that fails later (a full disk) leaves a directory the next build may replace.
+    for name, text in files.items():
+        (args.out / name).write_text(text, encoding="utf-8")
+    for name in STATIC:
+        shutil.copy(ROOT / "site" / name, args.out / name)
+    shutil.copytree(ROOT / "site" / "fonts", args.out / "fonts")
+    # The docs site's card, which `just og-card` renders.
+    shutil.copy(ROOT / "docs/assets/og.png", args.out / "og.png")
+    # Pages caches each file for 10 minutes. Content hashes keep each page with its own scripts and stylesheet.
+    # Link previews also cache the card by URL, so a redrawn card needs a new one.
+    for page, ref, module in (
+        ("main.mjs", '"./{}"', "fragment.mjs"),
+        ("index.html", 'src="{}"', "main.mjs"),
+        ("index.html", 'href="{}"', "style.css"),
+        ("index.html", '/{}"', "og.png"),
+    ):
+        stamp = hashlib.sha256((args.out / module).read_bytes()).hexdigest()[:12]
+        text = (args.out / page).read_text("utf-8")
+        (args.out / page).write_text(text.replace(ref.format(module), ref.format(f"{module}?v={stamp}")), "utf-8")
 
 
 if __name__ == "__main__":

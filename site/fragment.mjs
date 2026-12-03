@@ -22,11 +22,11 @@ export const pageTitle = (title, tag) => `${title} (CodeMeta ${tag})`;
 export const cellHref = (format, term) => `#cell/${encodeURIComponent(format)}/${encodeURIComponent(term)}`;
 
 // SSSOM identifiers use term, field and format fragments. Cell links name the exact row and column.
-// #route and #upstream open their tabs.
+// A bare view name opens its tab.
 // Returns null for a fragment that selects nothing, including a malformed escape.
 export function parseFragment(hash) {
   const [kind, ...rest] = hash.replace(/^#/, "").split("/");
-  if (kind === "route" || kind === "upstream") return { tab: kind };
+  if (["reference", "matrix", "route", "upstream"].includes(kind)) return { tab: kind };
   let parts;
   try {
     parts = rest.map(decodeURIComponent);
@@ -59,7 +59,7 @@ export function linkParts(text) {
 
 // A crosswalk file at a CodeMeta tag, opened at one 1-based line.
 export const sourceHref = (tag, path, line) =>
-  `https://github.com/codemeta/codemeta/blob/${tag}/${path.split("/").map(encodeURIComponent).join("/")}?plain=1#L${line}`;
+  `https://github.com/codemeta/codemeta/blob/${tag}/${path.split("/").map(encodeURIComponent).join("/")}${line === undefined ? "" : `?plain=1#L${line}`}`;
 
 // Where a key moves focus in the matrix. rows holds one array per format row, true where a cell can take focus
 // (a button not hidden by a filter); at is [row, column]. Up and down keep the column and pass over rows that

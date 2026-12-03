@@ -1,12 +1,10 @@
 import csv
 from collections import Counter
-from html.parser import HTMLParser
 from pathlib import Path
 
 import pytest
 
 from codemeta_drift.reference import reference_rows
-from codemeta_drift.reference_html import render_reference
 
 FIXTURE = Path(__file__).parent / "fixtures/4.0"
 TABLE = "properties_description.csv"
@@ -93,97 +91,6 @@ schema:Thing,url,URL,Page
         "title\nand related titles ",
     )
     assert (url.property_line, url.cell_line) == (4, 4)
-
-
-class ReferenceMarkup(HTMLParser):
-    def __init__(self) -> None:
-        super().__init__()
-        self.tags: set[str] = set()
-        self.links: list[str] = []
-        self.rows: list[list[str]] = []
-        self.in_row = False
-
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        self.tags.add(tag)
-        if tag == "a" and (href := dict(attrs).get("href")):
-            self.links.append(href)
-        if tag == "tr":
-            self.in_row = True
-            self.rows.append([])
-
-    def handle_endtag(self, tag: str) -> None:
-        if tag == "tr":
-            self.in_row = False
-
-    def handle_data(self, data: str) -> None:
-        if self.in_row and data.strip():
-            self.rows[-1].append(data)
-
-
-def test_reference_html_separates_raw_text_and_reviewed_paths_and_pins_links():
-    markup = ReferenceMarkup()
-    snippet = "<img src=bad onerror=bad>"
-    crosswalk = "crosswalks/DataCite draft.csv"
-    files = {
-        TABLE: "Parent Type,Property,Type,Description\n"
-        f"schema:Thing,identifier,URL,{snippet}\n"
-        "schema:Person,identifier,URL,Person identifier\n",
-        crosswalk: f"Property,DataCite\nidentifier,{snippet}\nidentifier,nameIdentifier\n",
-    }
-    commit = "3657b0fa6c75cbf8e541ac1ab9af9acfb080f2c0"
-    markup.feed(
-        render_reference(
-            reference_rows(files, crosswalk),
-            tag="4.0",
-            commit=commit,
-            crosswalk=crosswalk,
-            reviewed={("schema:Thing", "identifier"): "doi"},
-        )
-    )
-    assert {"table", "th", "td"} <= markup.tags
-    assert not ({"img", "script"} & markup.tags)
-    assert len(markup.rows) == 3
-    assert snippet in "".join(markup.rows[1])
-    assert "schema:Thing" in "".join(markup.rows[1])
-    assert "doi" in markup.rows[1]
-    assert "schema:Person" in "".join(markup.rows[2])
-    assert "nameIdentifier" in "".join(markup.rows[2])
-    assert "doi" not in markup.rows[2]
-    base = f"https://github.com/codemeta/codemeta/blob/{commit}"
-    for source in ("properties_description.csv", "crosswalks/DataCite%20draft.csv"):
-        for line in (2, 3):
-            assert any(link.startswith(f"{base}/{source}") and link.endswith(f"#L{line}") for link in markup.links)
-
-
-def test_reference_statuses_distinguish_source_gaps_from_review_outcomes():
-    files = {
-        TABLE: (
-            "Parent Type,Property,Type,Description\n"
-            "schema:Thing,identifier,URL,Software identifier\n"
-            "schema:Person,identifier,URL,Person identifier\n"
-            "schema:Thing,url,URL,Page\n"
-            "schema:Thing,name,Text,Title\n"
-            "schema:Thing,description,Text,Description\n"
-        ),
-        CROSSWALK: "Property,DataCite\nidentifier,orcid\nidentifier,doi\nunknown,extra\nurl,\nname,title\n",
-    }
-    markup = ReferenceMarkup()
-    markup.feed(
-        render_reference(
-            reference_rows(files, CROSSWALK),
-            tag="4.0",
-            commit="3657b0fa6c75cbf8e541ac1ab9af9acfb080f2c0",
-            crosswalk=CROSSWALK,
-            reviewed={("schema:Thing", "url"): None},
-        )
-    )
-    _, identifier, person_id, url, name, description = (" ".join(part) for part in markup.rows)
-    assert "Ambiguous row" in identifier
-    assert "Ambiguous row" in person_id
-    assert "Blank cell" in url
-    assert "No direct equivalent" in url
-    assert "Not reviewed" in name
-    assert "Missing row" in description
 
 
 @pytest.mark.parametrize(

@@ -131,7 +131,7 @@ def test_build_writes_the_page_and_upstream_data(tmp_path: Path, repo: Path):
     assert old.startswith("# mapping_set_id: https://w3id.org/codemeta-drift/spokes-3.1.sssom.tsv\n")
     # An older release has its own matrix, read at its own tag, and no upstream check.
     older = json.loads((out / "data-3.1.json").read_text("utf-8"))
-    assert sorted(older) == ["coverage", "hub", "unreviewed"]
+    assert sorted(older) == ["coverage", "hub", "reference", "unreviewed"]
     assert older["coverage"]["codemeta_tag"] == older["unreviewed"]["codemeta_tag"] == "3.1"
     # Read at 3.1, not the newest tag: these two crosswalks exist only in the 4.0 fixture.
     assert {f["format"] for f in older["unreviewed"]["formats"]}.isdisjoint({"GitLab", "code-json"})
@@ -144,7 +144,6 @@ def test_build_writes_the_page_and_upstream_data(tmp_path: Path, repo: Path):
         "index.html",
         "main.mjs",
         "og.png",
-        "reference",
         "spokes-3.1.sssom.tsv",
         "spokes-4.0.sssom.tsv",
         "style.css",
@@ -159,7 +158,7 @@ def test_build_writes_the_page_and_upstream_data(tmp_path: Path, repo: Path):
     ]
 
 
-def test_datacite_reference_uses_the_release_even_when_head_has_changed(
+def test_reference_uses_tagged_rows_and_exposes_all_tagged_formats(
     tmp_path: Path, repo: Path, git: Callable[..., None]
 ):
     crosswalk = repo / "crosswalks/DataCite.csv"
@@ -168,36 +167,31 @@ def test_datacite_reference_uses_the_release_even_when_head_has_changed(
     out = tmp_path / "site"
     result = build(out, "--codemeta", str(repo))
     assert result.returncode == 0, result.stderr
-    page = (out / "reference/datacite/index.html").read_text("utf-8")
-    assert "not_the_release_title" not in page
-    assert "titles[].title" in page
-    assert "creators[]" in page
-    assert "creatorName" in page
-    assert "creators[].name" not in page  # This path can also return organization names.
-    assert "IsSupplementTo" not in page  # This conditional proxy is not a reviewed repository path in the reference.
-    assert "formats[]" not in page  # DataCite Format is not a programming language.
-    assert "No direct equivalent" in page
-    assert "softwareSuggestions" in page
-    assert "encodingFormat" in page
-    release = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "4.0"], text=True).strip()
-    assert f"/blob/{release}/crosswalks/DataCite.csv" in page
-    assert 'href="reference/datacite/"' in (out / "index.html").read_text("utf-8")
-
-
-def test_datacite_reference_drops_examples_when_the_original_cell_changes(
-    tmp_path: Path, repo: Path, git: Callable[..., None]
-):
-    crosswalk = repo / "crosswalks/DataCite.csv"
-    crosswalk.write_text(crosswalk.read_text("utf-8").replace("name,title", "name,different"), "utf-8")
-    git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "changed source cell")
-    git(repo, "tag", "-f", "4.0")
-    out = tmp_path / "site"
-    result = build(out, "--codemeta", str(repo))
-    assert result.returncode == 0, result.stderr
-    page = (out / "reference/datacite/index.html").read_text("utf-8")
-    assert "different" in page
-    assert "titles[].title" not in page
-    assert "creators[]" in page
+    for tag, name, count in (("4.0", "data.json", 83), ("3.1", "data-3.1.json", 73)):
+        ref = json.loads((out / name).read_text("utf-8"))["reference"]
+        assert ref["commit"] == subprocess.check_output(["git", "-C", str(repo), "rev-parse", tag], text=True).strip()
+        assert len(ref["properties"]) == count
+        checkout_files = subprocess.check_output(
+            ["git", "-C", str(repo), "ls-tree", "-r", "--name-only", tag, "crosswalks"], text=True
+        ).splitlines()
+        assert {fmt["file"] for fmt in ref["formats"]} == {path for path in checkout_files if path.endswith(".csv")}
+        for fmt in ref["formats"]:
+            assert len(fmt["cells"]) == count
+        data = next(fmt for fmt in ref["formats"] if fmt["file"] == "crosswalks/DataCite.csv")
+        by_key = {
+            (row["parent"], row["property"]): cell for row, cell in zip(ref["properties"], data["cells"], strict=True)
+        }
+        assert by_key["schema:Thing", "name"]["cell"] == "title "
+        assert by_key["schema:Person", "name"]["cell"] == "creatorName "
+        assert "review" not in by_key["schema:Person", "name"]
+        if tag == "4.0":
+            assert by_key["schema:Thing", "name"]["review"] == "titles[].title"
+            assert by_key["schema:SoftwareSourceCode", "programmingLanguage"]["review"] is None
+            assert "encodingFormat" in ref["context_only"]
+        else:
+            assert "review" not in by_key["schema:Thing", "name"]
+    assert not (out / "reference").exists()
+    assert 'id="tab-reference"' in (out / "index.html").read_text("utf-8")
 
 
 def test_asset_urls_carry_their_content_hash(tmp_path: Path):
@@ -219,7 +213,7 @@ def test_build_without_a_clone_has_no_upstream_or_unreviewed(tmp_path: Path):
     older = json.loads((out / "data-3.1.json").read_text("utf-8"))
     assert data["upstream"] is data["unreviewed"] is older["unreviewed"] is None
     assert not (out / "reference").exists()
-    assert 'href="reference/datacite/"' not in (out / "index.html").read_text("utf-8")
+    assert data["reference"] is older["reference"] is None
 
 
 def test_a_clone_without_an_older_tag_fails_cleanly(tmp_path: Path, repo: Path, git: Callable[..., None]):
