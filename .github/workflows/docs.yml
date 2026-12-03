@@ -40,6 +40,8 @@ jobs:
         with:
           cache-dependency-glob: docs-site/uv.lock
           save-cache: ${{ github.event_name != 'pull_request' }}
-          version: "0.13.6"
+          version: "0.13.9"
 
       - run: just docs
+
+      - run: just docs-page-weight

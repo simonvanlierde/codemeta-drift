@@ -52,7 +52,10 @@ it a week later ([how](https://github.com/simonvanlierde/project-templates/blob/
 
 ## Make a release
 
-The maintainer runs `just release X.Y.Z`. [Publishing](https://github.com/simonvanlierde/project-templates/blob/main/docs/setup.md#publishing) has the steps and the one-time setup.
+Run `just release X.Y.Z` to prepare the changelog. After reviewing the release, run
+`just review-stamp` and merge the release and stamp commits. Run `just release X.Y.Z`
+again from main to tag the reviewed tree.
+[Publishing](https://github.com/simonvanlierde/project-templates/blob/main/docs/setup.md#publishing) covers setup.
 
 ## Sign off your commits
 
