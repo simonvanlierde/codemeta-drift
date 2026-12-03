@@ -53,10 +53,12 @@ python3 -m http.server -d _site
 The docs pages are then at `/docs/`. The coverage page opens on **Lookup** when
 built with a CodeMeta checkout. This view reads the full property table and per-format CSVs for the
 selected release without using the generated aggregate. The reference shows missing entries and
-lists CSV rows outside the property table separately. Changing releases keeps the property search.
-Checked interpretations are tied to the exact original cells. A row link keeps the release, CSV,
-parent type and property. Select a row to see its source and review. **Compare** shows reviewed paths
-for two formats. **Matrix** opens the full citation matrix. The release selector applies to all three views. **Upstream changes** in the footer always compares the newest release.
+lists CSV rows outside the property table separately. Search by property, published field or reviewed path.
+Changing releases keeps the search. Checked interpretations are tied to the exact original cells. A row
+link keeps the release, CSV, parent type and property. Select a row to see its source and review.
+**Compare** shows reviewed paths for two formats. If a format is missing from the selected release,
+choose a replacement to see results. **Matrix** opens the full citation matrix. The release selector
+applies to all three views. **Upstream changes** in the footer always compares the newest release.
 
 `just docs-serve` previews the docs alone, rebuilt on each
 save, without the coverage page's fonts. The `pages` workflow builds both on every pull request

@@ -21,7 +21,7 @@ const LABELS = {
   pubspec: "Dart pubspec", cabal: "Haskell Cabal", debian: "Debian source", leiningen: "Leiningen project.clj", octave: "Octave DESCRIPTION",
   "publiccode-0.8": "publiccode.yml 0.8", typst: "typst.toml", quarto: "Quarto extension",
 };
-const label = (fmt) => LABELS[fmt] ?? fmt;
+const label = (fmt) => Object.hasOwn(LABELS, fmt) ? LABELS[fmt] : fmt;
 const ORDER = Object.keys(LABELS);
 const rank = (fmt) => (ORDER.includes(fmt) ? ORDER.indexOf(fmt) : ORDER.length);
 const statusLabel = (name) => ({
@@ -368,10 +368,12 @@ function route(data) {
   const hide = document.getElementById("hide-none");
   const empty = document.getElementById("route-empty");
   const draw = () => {
+    const unavailable = [from.value, to.value].filter((fmt) => !formats.includes(fmt)).map(label);
+    hide.disabled = unavailable.length > 0;
     sourceName.textContent = label(from.value);
     targetName.textContent = label(to.value);
     list.replaceChildren();
-    if (from.value !== to.value) {
+    if (!unavailable.length && from.value !== to.value) {
       for (const term of data.terms) {
         if (hide.checked && !paths.get(`${from.value} ${term}`) && !paths.get(`${to.value} ${term}`)) continue;
         const link = el("a", { class: "hub", href: matrixHref(term), "aria-label": `See ${term} across formats in the matrix` },
@@ -379,22 +381,29 @@ function route(data) {
         list.append(el("li", {}, end(from.value, term), link, end(to.value, term)));
       }
     }
-    const message = routeEmpty(from.value, to.value, list.childElementCount);
+    const message = routeEmpty(from.value, to.value, list.childElementCount, unavailable);
     heading.hidden = Boolean(message);
     empty.textContent = message;
   };
+  const href = () => compareHref(from.value, to.value);
   for (const select of [from, to]) select.addEventListener("change", () => {
-    history.replaceState(null, "", compareHref(from.value, to.value));
+    select.querySelector("option:disabled")?.remove();
+    history.replaceState(null, "", href());
     draw();
   });
   hide.addEventListener("change", draw);
   draw();
   const open = (target) => {
-    if (target.from && formats.includes(target.from)) from.value = target.from;
-    if (target.to && formats.includes(target.to)) to.value = target.to;
+    for (const [select, fmt] of [[from, target.from], [to, target.to]]) {
+      if (!fmt) continue;
+      select.querySelector("option:disabled")?.remove();
+      // Keep the requested format in the link so switching back restores it.
+      if (!formats.includes(fmt)) select.prepend(el("option", { value: fmt, disabled: "" }, "Choose…"));
+      select.value = fmt;
+    }
     draw();
   };
-  return { open, href: () => compareHref(from.value, to.value) };
+  return { open, href };
 }
 
 function upstreamSection(upstream, tag) {
@@ -599,7 +608,8 @@ function crosswalkReference(data, tag, matrixProperties) {
     unlisted.replaceChildren(...entries.slice(listed).map(({ row }) => row));
     unlisted.hidden = listed === entries.length || folded;
     pick(next, current);
-    const extras = exact ? [] : current.unmatched.filter((row) => row.property.toLowerCase().includes(query));
+    const extras = exact ? [] : current.unmatched.filter((row) =>
+      [row.property, row.cell].some((value) => value.toLowerCase().includes(query)));
     unmatched.querySelector("ul").replaceChildren(...extras.map((row) => el("li", {},
       el("a", { class: "reference-row", href: sourceHref(data.commit, current.file, row.line) },
         termCode(row.property), row.cell.trim() ? code(row.cell) : "Empty cell"))));
@@ -610,7 +620,7 @@ function crosswalkReference(data, tag, matrixProperties) {
     reset.hidden = !query && !exact;
     const count = entries.length === 1 ? (listed ? "1 property with an entry" : "1 property without a listed entry")
       : entries.length ? `${listed} of ${entries.length} ${query ? "matching " : ""}properties have an entry`
-        : extras.length ? "No matching CodeMeta properties" : "No matching properties. Try another name.";
+        : extras.length ? "No matching CodeMeta properties" : "No matches. Try another property or field.";
     summary.textContent = extras.length ? `${count} · ${extras.length} CSV-only ${extras.length === 1 ? "row" : "rows"}` : count;
     source.href = sourceHref(data.commit, current.file);
     notice.textContent = warning;

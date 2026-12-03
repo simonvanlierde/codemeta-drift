@@ -1013,11 +1013,18 @@ table {
   }
 }
 @media (max-width: 560px) {
+  /* Filtering can remove the page scrollbar. Keep the controls on the same row. */
+  html {
+    scrollbar-gutter: stable;
+  }
   .side {
     gap: 4px 10px;
   }
+  .tabs {
+    gap: 2px;
+  }
   .tabs [role="tab"] {
-    padding-inline: 6px;
+    padding-inline: 5px;
   }
   .release-control {
     font-size: 0.8125rem;
@@ -1050,27 +1057,29 @@ table {
   #matrix thead code {
     font-size: 0.8125rem;
   }
-  .route-head {
+  .route-head,
+  .route li {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 10px;
+  }
+  .route-head span {
+    overflow-wrap: anywhere;
+    padding: 0;
+  }
+  .route-head span:first-child {
+    text-align: left;
+  }
+  .route-head span:nth-child(2) {
     display: none;
   }
-  .route-format {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip-path: none;
-    white-space: normal;
-    display: block;
-    color: var(--faint);
-    font: var(--label-size) / 1.4 system-ui, sans-serif;
-  }
   .route li {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 2px;
+    row-gap: 2px;
+    align-items: start;
     border-bottom: 1px solid var(--rule);
   }
   .stop:first-child,
   .stop:last-child {
+    grid-row: 2;
     text-align: left;
     padding: 0;
   }
@@ -1078,6 +1087,7 @@ table {
     display: none;
   }
   .route .hub {
+    grid-area: 1 / 1 / 2 / -1;
     justify-self: start;
   }
 }

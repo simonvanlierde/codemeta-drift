@@ -21,7 +21,8 @@ the source of truth for values.
 - **Lookup.** Search and format sit above a compact list of properties and published fields. Select a row
   to open the source and review beside it on wide screens, or below it on narrow screens. On a phone,
   a fresh unfiltered list starts closed. Rows with an entry come first. Unlisted rows start collapsed
-  when there are entries. Search and exact links include them.
+  when there are entries. Search matches property names, published fields and reviewed paths.
+  Search and exact links include unlisted properties.
   The answer links to the original row, property definition and matching matrix term when available.
 - **Releases.** One selector applies to Lookup, Compare and Matrix. The main-branch report always compares
   with the newest release, even when opened from an older lookup.
@@ -51,7 +52,8 @@ the source of truth for values.
   Home and End go to the ends of the row and Ctrl+Home and Ctrl+End go to the first and last cell.
   Enter or Space opens the inspector, Tab reaches its controls and Escape dismisses it.
 - **Route.** The source path, CodeMeta term and target path sit side by side, joined by short rules.
-  A missing path is italic red with a dashed rule. On a phone the three stack with format labels.
+  A missing path is italic red with a dashed rule on wide screens. On a phone each term sits above
+  two paths aligned under the format headings.
   The checked checkbox hides terms without a path in either format. Each term opens its matrix column.
 - **Copy.** Plain and specific. Upstream state names the commit and date it was read from.
 

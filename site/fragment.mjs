@@ -31,10 +31,11 @@ export function lookupRows(properties, cells, query = "", exact = null) {
   const listed = [];
   const other = [];
   for (const [i, property] of properties.entries()) {
+    const cell = cells[i];
     if (exact) {
       if (property.parent !== exact.parent || property.property !== exact.property) continue;
-    } else if (!`${property.parent} ${property.property}`.toLowerCase().includes(query)) continue;
-    const cell = cells[i];
+    } else if (![`${property.parent} ${property.property}`, cell.cell, cell.review]
+      .some((value) => value?.toLowerCase().includes(query))) continue;
     (cell.state === "populated" ? listed : other).push([property, cell]);
   }
   return [...listed, ...other];
@@ -248,7 +249,13 @@ export function matrixFilter(groups, terms, { format = "", term = "", status = "
   return { column, colSpan, groups: out, matches, visibleRows, summary };
 }
 
-export function routeEmpty(from, to, count) {
+export function routeEmpty(from, to, count, unavailable = []) {
+  if (unavailable.length) {
+    const names = [...new Set(unavailable)];
+    const verb = names.length === 1 ? "is" : "are";
+    const action = unavailable.length === 1 ? "Choose a different format." : "Choose two other formats.";
+    return `${names.join(" and ")} ${verb} not in this release. ${action}`;
+  }
   if (count > 0) return "";
   return from === to
     ? "Choose two different formats to compare their fields."
