@@ -12,18 +12,18 @@ the source of truth for values.
   latin woff2 in `fonts/` (Newsreader 400 and italic; JetBrains Mono 400 and 700), with the licence texts beside them. The CSP
   allows only the page's own files, so no font host. Fallbacks are the system serif and mono stacks. Body text is 18px Newsreader.
   Filter labels, row names and counts use the system sans serif.
-- **Flat.** Hairlines and one dashed rule under the masthead. The selected tab uses ink. Form controls
-  have a 4 px radius and use the paper tint on hover. Lookup rows and matrix cells stay square so their
+- **Flat.** Hairlines and one dashed rule under the masthead. A red rule marks the selected tab. Form controls use tinted paper and an ink rule, with an editorial red focus ring. Selects keep their native menus. Lookup rows and matrix cells stay square so their
   edges align with the rules. The selected cell gets a 2 px ink inset.
 - **Navigation.** Lookup opens by default. Compare shows two formats, and Matrix shows citation coverage across formats.
   The footer links the main-branch change report.
   The old `#route`, `#matrix`, `#upstream` and cell links still work.
-- **Lookup.** Search and format sit above a compact list of properties and published fields. Select a row
-  to open the source and review beside it on wide screens, or below it on narrow screens. On a phone,
-  a fresh unfiltered list starts closed. Rows with an entry come first. Unlisted rows start collapsed
-  when there are entries. Search matches property names, published fields and reviewed paths.
-  Search and exact links include unlisted properties.
-  The answer links to the original row, property definition and matching matrix term when available.
+- **Tabs.** Each view starts with a short purpose, an optional explanation and a ruled control row.
+- **Lookup.** Search matches property names, published fields and reviewed paths. Exact matches come
+  first within each group. Clear search inside the field or open the full CSV beside Format. One match shows its evidence directly, without a repeated result row.
+  When browsing, select a row to open the evidence beside it on wide screens or below it on phones.
+  Clipped field previews keep the list readable. The evidence shows the full field, exact source,
+  review status and a matching Matrix term when available. Properties without a published entry
+  follow the listed rows, with their own disclosure while browsing.
 - **Releases.** One selector applies to Lookup, Compare and Matrix. The main-branch report always compares
   with the newest release, even when opened from an older lookup.
 - **Docs.** The header links to `docs/`. The docs logo links back here.
@@ -51,10 +51,9 @@ the source of truth for values.
 - **Keyboard.** The matrix has one cell in the tab order. Arrows move past empty or filtered cells.
   Home and End go to the ends of the row and Ctrl+Home and Ctrl+End go to the first and last cell.
   Enter or Space opens the inspector, Tab reaches its controls and Escape dismisses it.
-- **Route.** The source path, CodeMeta term and target path sit side by side, joined by short rules.
-  A missing path is italic red with a dashed rule on wide screens. On a phone each term sits above
-  two paths aligned under the format headings.
-  The checked checkbox hides terms without a path in either format. Each term opens its matrix column.
+- **Compare.** The two format selectors head their result columns. The term links to Matrix.
+  On narrow screens the term sits above both paths. Compare options can include terms with no
+  path in either format. A missing path is italic red with words that explain why.
 - **Copy.** Plain and specific. Upstream state names the commit and date it was read from.
 
 Don't add inline script or style, another host, or a mark whose meaning lives only in colour.

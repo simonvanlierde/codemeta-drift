@@ -351,9 +351,6 @@ function route(data) {
   const from = document.getElementById("from");
   const to = document.getElementById("to");
   const list = document.getElementById("route-list");
-  const heading = document.querySelector(".route-head");
-  const sourceName = document.getElementById("route-from");
-  const targetName = document.getElementById("route-to");
   const formats = [...data.formats].sort((a, b) => rank(a) - rank(b));
   for (const select of [from, to]) for (const fmt of formats) select.append(el("option", { value: fmt }, label(fmt)));
   from.value = "pep621";
@@ -361,29 +358,27 @@ function route(data) {
   const paths = new Map(data.cells.map((c) => [`${c.format} ${c.term}`, c.path]));
   const end = (fmt, term) => {
     const path = paths.get(`${fmt} ${term}`);
+    const field = path
+      ? el("code", {}, ...path.split(".").flatMap((part, i) => i ? [".", el("wbr"), part] : [part]))
+      : path === null ? "No usable path" : "No reviewed path";
     return el("span", { class: path ? "stop" : "stop gap" },
-      el("span", { class: "route-format" }, `${label(fmt)} `),
-      path ? code(path) : path === null ? "No usable path" : "No reviewed path");
+      el("span", { class: "route-format" }, `${label(fmt)} `), field);
   };
-  const hide = document.getElementById("hide-none");
+  const showUnmapped = document.getElementById("show-unmapped");
   const empty = document.getElementById("route-empty");
   const draw = () => {
     const unavailable = [from.value, to.value].filter((fmt) => !formats.includes(fmt)).map(label);
-    hide.disabled = unavailable.length > 0;
-    sourceName.textContent = label(from.value);
-    targetName.textContent = label(to.value);
+    showUnmapped.disabled = Boolean(unavailable.length || from.value === to.value);
     list.replaceChildren();
     if (!unavailable.length && from.value !== to.value) {
       for (const term of data.terms) {
-        if (hide.checked && !paths.get(`${from.value} ${term}`) && !paths.get(`${to.value} ${term}`)) continue;
+        if (!showUnmapped.checked && !paths.get(`${from.value} ${term}`) && !paths.get(`${to.value} ${term}`)) continue;
         const link = el("a", { class: "hub", href: matrixHref(term), "aria-label": `See ${term} across formats in the matrix` },
           termCode(term, termKind(term, data.properties?.[term])));
         list.append(el("li", {}, end(from.value, term), link, end(to.value, term)));
       }
     }
-    const message = routeEmpty(from.value, to.value, list.childElementCount, unavailable);
-    heading.hidden = Boolean(message);
-    empty.textContent = message;
+    empty.textContent = routeEmpty(from.value, to.value, list.childElementCount, unavailable);
   };
   const href = () => compareHref(from.value, to.value);
   for (const select of [from, to]) select.addEventListener("change", () => {
@@ -391,7 +386,7 @@ function route(data) {
     history.replaceState(null, "", href());
     draw();
   });
-  hide.addEventListener("change", draw);
+  showUnmapped.addEventListener("change", draw);
   draw();
   const open = (target) => {
     for (const [select, fmt] of [[from, target.from], [to, target.to]]) {
@@ -463,7 +458,7 @@ function interpretation(cell, mapping) {
     ? el("a", { href: cellHref(mapping, cell.term) }, "Review evidence")
     : cell.evidence ? el("a", { href: cell.evidence[1] }, cell.evidence[0]) : null;
   return el("div", { class: "reference-check" },
-    el("h3", {}, "Reviewed interpretation"),
+    el("h3", {}, "Reviewed path"),
     cell.review === null ? "No direct equivalent" : code(cell.review),
     cell.scope ? el("p", { class: "reference-secondary" }, cell.scope) : null, evidence);
 }
@@ -521,6 +516,7 @@ function crosswalkReference(data, tag, matrixProperties) {
   const announcement = document.getElementById("reference-copy-status");
   const answer = document.getElementById("reference-answer");
   const dock = document.getElementById("reference-dock");
+  const layout = document.getElementById("reference-layout");
   const wide = matchMedia("(min-width: 880px)");
   const formats = [...data.formats].sort((a, b) => a.label.localeCompare(b.label));
   for (const item of formats) format.append(el("option", { value: item.file }, item.label));
@@ -540,17 +536,22 @@ function crosswalkReference(data, tag, matrixProperties) {
   const value = (cell) => cell.state === "populated" ? code(cell.cell) : el("span", { class: "reference-secondary" },
     cell.state === "ambiguous" ? "Can’t match the source row to this property" : "No mapping listed");
   const placeAnswer = () => {
-    const parent = wide.matches || !selected ? dock : selected.row;
+    const parent = wide.matches || !selected?.row ? dock : selected.row;
     if (answer.parentElement === parent) return;
     const focused = answer.contains(document.activeElement) ? document.activeElement : null;
     parent.append(answer);
     focused?.focus({ preventScroll: true });
   };
+  const dismiss = () => {
+    const button = selected?.button;
+    pick(null);
+    button?.focus();
+  };
   answer.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") selected?.button.focus();
+    if (event.key === "Escape" && selected?.button) dismiss();
   });
   const pick = (entry, current, focus = false) => {
-    selected?.button.removeAttribute("aria-current");
+    selected?.button?.setAttribute("aria-expanded", "false");
     selected = entry ?? null;
     placeAnswer();
     answer.hidden = !entry;
@@ -559,72 +560,81 @@ function crosswalkReference(data, tag, matrixProperties) {
       return;
     }
     const { property, cell, button } = entry;
-    button.setAttribute("aria-current", "true");
+    button?.setAttribute("aria-expanded", "true");
     const heading = el("h2", { id: "reference-property", tabindex: "-1" }, termCode(property.property));
     const term = lookupMatrixTerm(property, cell.term, matrixProperties);
     answer.replaceChildren(
       el("div", { class: "reference-answer-heading" },
-        el("p", { class: "reference-secondary" }, current.label),
-        heading,
-        el("p", { class: "reference-secondary" }, termCode(property.parent))),
-      el("div", { class: "reference-published" },
-        el("h3", {}, "Published crosswalk"), el("p", {}, value(cell)),
-        cell.line === null ? null : el("a", { href: sourceHref(data.commit, current.file, cell.line) }, "Original CSV row")),
-      interpretation(cell, current.mapping),
+        el("div", {}, heading, el("p", { class: "reference-secondary" }, termCode(property.parent), " · ", current.label)),
+        button ? el("button", { class: "view-button", type: "button" }, "Close") : null),
+      el("div", { class: "reference-evidence" },
+        el("div", { class: "reference-published" },
+          el("h3", {}, "Published field"), el("p", {}, value(cell)),
+          cell.line === null ? null : el("a", { href: sourceHref(data.commit, current.file, cell.line) }, "Original CSV row")),
+        interpretation(cell, current.mapping) ?? el("div", {}, el("h3", {}, "Review"), el("p", {}, "No reviewed path for this entry."))),
       el("div", { class: "reference-links" },
         el("a", { href: sourceHref(data.commit, "properties_description.csv", property.line) }, "Property definition"),
         permalink(tag, current.file, property, announcement),
         term ? el("a", { href: matrixHref(term) }, "See across formats") : null),
     );
-    if (focus) (wide.matches ? heading : answer).focus();
+    answer.querySelector("button")?.addEventListener("click", dismiss);
+    if (focus) heading.focus({ preventScroll: !wide.matches });
   };
 
-  const draw = (warning = "") => {
-    const current = formats.find((item) => item.file === format.value) ?? first;
+  const draw = () => {
+    const current = formats.find((item) => item.file === format.value);
     const query = search.value.trim().toLowerCase();
-    const matches = lookupRows(data.properties, current.cells, query, exact);
+    const matches = current ? lookupRows(data.properties, current.cells, query, exact) : [];
     const listed = matches.filter(([, cell]) => cell.state === "populated").length;
-    const entries = matches.map(([property, cell]) => {
+    const single = Boolean(query && matches.length === 1);
+    layout.classList.toggle("reference-single", single);
+    const entries = single ? [] : matches.map(([property, cell]) => {
       const row = el("li");
-      const review = Object.hasOwn(cell, "review")
-        ? el("small", { class: "reference-secondary" }, cell.review === null ? "No direct equivalent" : "Reviewed")
-        : null;
-      const button = el("button", { type: "button", class: "reference-row", "aria-controls": "reference-answer" },
-        el("span", {}, termCode(property.property), el("small", { class: "reference-secondary" }, termCode(property.parent))),
-        el("span", { class: "reference-preview" }, value(cell), review));
+      const button = el("button", { type: "button", class: "reference-row", "aria-controls": "reference-answer", "aria-expanded": "false" },
+        el("span", { class: "reference-name" }, termCode(property.property),
+          el("small", { class: "reference-secondary" }, el("span", { class: "vh" }, "Class "), code(property.parent.replace(/^schema:/, "")))),
+        el("span", { class: "reference-preview" }, value(cell)));
       const entry = { property, cell, button, row };
-      button.addEventListener("click", (event) => pick(entry, current, event.detail === 0));
+      button.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && selected === entry) dismiss();
+      });
+      button.addEventListener("click", () => {
+        if (selected === entry) return dismiss();
+        pick(entry, current, true);
+      });
       row.append(button);
       return entry;
     });
-    const fold = !query && !exact && listed > 0 && listed < entries.length;
+    const fold = !query && listed > 0 && listed < entries.length;
     const folded = fold && !expanded;
     const visible = folded ? entries.slice(0, listed) : entries;
-    const next = visible.find(({ property }) => property === selected?.property)
-      ?? (wide.matches || query || exact ? visible[0] : null);
+    const previous = selected?.button ? visible.find(({ property }) => property === selected.property) : null;
     columns.hidden = !entries.length;
-    body.hidden = !listed;
+    body.hidden = single || !listed;
     body.replaceChildren(...entries.slice(0, listed).map(({ row }) => row));
     unlisted.replaceChildren(...entries.slice(listed).map(({ row }) => row));
-    unlisted.hidden = listed === entries.length || folded;
-    pick(next, current);
-    const extras = exact ? [] : current.unmatched.filter((row) =>
+    unlisted.hidden = single || listed === entries.length || folded;
+    pick(single ? { property: matches[0][0], cell: matches[0][1] } : previous, current);
+    const extras = exact || !current ? [] : current.unmatched.filter((row) =>
       [row.property, row.cell].some((value) => value.toLowerCase().includes(query)));
     unmatched.querySelector("ul").replaceChildren(...extras.map((row) => el("li", {},
       el("a", { class: "reference-row", href: sourceHref(data.commit, current.file, row.line) },
         termCode(row.property), row.cell.trim() ? code(row.cell) : "Empty cell"))));
     unmatched.hidden = !extras.length;
     disclosure.hidden = !fold;
-    disclosure.textContent = expanded ? "Hide unlisted" : `Show ${entries.length - listed} unlisted`;
+    disclosure.textContent = expanded ? "Hide properties without an entry" : `Show ${entries.length - listed} without an entry`;
     disclosure.setAttribute("aria-expanded", String(!unlisted.hidden));
     reset.hidden = !query && !exact;
-    const count = entries.length === 1 ? (listed ? "1 property with an entry" : "1 property without a listed entry")
-      : entries.length ? `${listed} of ${entries.length} ${query ? "matching " : ""}properties have an entry`
-        : extras.length ? "No matching CodeMeta properties" : "No matches. Try another property or field.";
-    summary.textContent = extras.length ? `${count} · ${extras.length} CSV-only ${extras.length === 1 ? "row" : "rows"}` : count;
-    source.href = sourceHref(data.commit, current.file);
+    source.hidden = !current;
+    if (current) source.href = sourceHref(data.commit, current.file);
+    const warning = !current ? `${format.selectedOptions[0]?.dataset.missing ?? "That crosswalk"} is not in this release. Choose a format or switch releases.`
+      : exact && !matches.length ? "This property is not in the selected release. Clear search to see its properties." : "";
     notice.textContent = warning;
     notice.hidden = !warning;
+    const count = matches.length === 1 ? "1 match"
+      : matches.length ? (query ? `${matches.length} matches` : `${listed} of ${matches.length} properties have a published entry`)
+        : extras.length ? "No matching CodeMeta properties" : "No matches. Try another property or field.";
+    summary.textContent = warning ? "" : extras.length ? `${count} · ${extras.length} CSV-only ${extras.length === 1 ? "row" : "rows"}` : count;
   };
   const href = () => {
     const query = search.value.trim();
@@ -632,17 +642,14 @@ function crosswalkReference(data, tag, matrixProperties) {
     return lookupHref(tag, format.value, ...parts);
   };
   const filter = () => {
-    exact = null;
+    exact = selected = null;
     history.replaceState(null, "", href());
     draw();
   };
-  wide.addEventListener("change", () => {
-    if (wide.matches && !selected) draw(notice.textContent);
-    else placeAnswer();
-  });
+  wide.addEventListener("change", placeAnswer);
   format.addEventListener("change", () => {
+    format.querySelector("option:disabled")?.remove();
     expanded = false;
-    selected = null;
     filter();
   });
   disclosure.addEventListener("click", () => {
@@ -658,24 +665,18 @@ function crosswalkReference(data, tag, matrixProperties) {
   draw();
   const open = (target) => {
     if (!target.format) return;
+    format.querySelector("option:disabled")?.remove();
     const current = formats.find((item) => item.file === target.format);
     if (!current) {
-      format.value = first.file;
-      search.value = "";
-      exact = selected = null;
-      expanded = false;
-      draw("That crosswalk is not in this release. Choose another format or release.");
-      return;
+      const name = target.format.split("/").at(-1).replace(/\.csv$/, "") || "That crosswalk";
+      format.prepend(el("option", { value: target.format, disabled: "", "data-missing": name }, "Choose…"));
     }
-    if (format.value !== current.file) {
-      expanded = false;
-      selected = null;
-    }
-    format.value = current.file;
+    format.value = target.format;
     exact = target.property ? target : null;
     search.value = target.property ?? target.query ?? "";
-    draw(exact && !data.properties.some((p) => p.property === exact.property && p.parent === exact.parent)
-      ? "That property is not in this release. Clear search to see this release’s properties." : "");
+    selected = null;
+    expanded = false;
+    draw();
   };
   return { open, href };
 }

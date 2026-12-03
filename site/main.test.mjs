@@ -27,6 +27,13 @@ test("changing releases keeps a lookup or comparison fragment", () => {
   assert.match(source, /location\.hash\.slice\(1\)/);
 });
 
+test("opening and closing a lookup result leaves the search URL alone", () => {
+  const close = source.match(/^  const dismiss = \(\) => \{([\s\S]*?)\n  \};/m);
+  const open = source.match(/if \(selected === entry\) return dismiss\(\);([\s\S]*?)\n      \}\);/);
+  assert.ok(close && open);
+  assert.doesNotMatch(close[1] + open[1], /history\.replaceState/);
+});
+
 test("codemeta field ids are looked up through hubTerm with the shown release's map", () => {
   assert.match(source, /const term = hubTerm\(target, hub\);\n.*cells\.find\(match\) \?\? \(term === undefined \? undefined : cells\.find\(\(b\) => b\.dataset\.term === term\)\)/);
   assert.match(source, /follow\(hub, grid, lookup, compare, Boolean\(latest\.upstream\)\);\n\s*window\.addEventListener\("hashchange"/);
@@ -35,7 +42,7 @@ test("codemeta field ids are looked up through hubTerm with the shown release's 
 });
 
 test("the route distinguishes an absent citation row from a null path", () => {
-  assert.match(source, /path \? code\(path\) : path === null \? "No usable path" : "No reviewed path"/);
+  assert.match(source, /: path === null \? "No usable path" : "No reviewed path"/);
 });
 
 test("the unreviewed group follows the same term columns as reviewed groups", () => {

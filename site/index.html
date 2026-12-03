@@ -51,39 +51,51 @@
       <button type="button" role="tab" id="tab-route" aria-controls="panel-route" aria-selected="false" tabindex="-1">Compare</button>
       <button type="button" role="tab" id="tab-matrix" aria-controls="panel-matrix" aria-selected="false" tabindex="-1">Matrix</button>
     </div>
-    <label class="release-control" id="release-control" hidden>Release
-      <select id="release-picker" aria-label="CodeMeta release"></select>
+    <label class="release-control" id="release-control" hidden><span class="release-label">Release</span>
+      <span class="select-control"><select id="release-picker" aria-label="CodeMeta release"></select></span>
     </label>
   </div>
 
   <section role="tabpanel" id="panel-reference" aria-labelledby="tab-reference" hidden>
-    <div class="reference-filters" role="group" aria-label="Filter the reference">
-      <label>Property or field <input id="reference-search" type="search" placeholder="e.g. creators"></label>
-      <label>Format <select id="reference-format"></select></label>
+    <div class="view-intro">
+      <p>Find a published crosswalk entry.</p>
+      <details class="key">
+        <summary>About<span class="vh"> Lookup</span></summary>
+        <p>CodeMeta gives software details common names. Its crosswalks connect those names to fields in another format.</p>
+        <p>A published entry might be wrong or incomplete. A missing entry does not mean the format lacks the field.</p>
+        <p id="reference-context" hidden></p>
+      </details>
+    </div>
+    <div class="view-tools reference-filters" role="group" aria-label="Filter the reference">
+      <div class="field">
+        <label for="reference-search">Property or field</label>
+        <div class="search-control">
+          <input id="reference-search" type="search" placeholder="e.g. creators">
+          <button id="reference-reset" type="button" aria-label="Clear search" title="Clear search" hidden>
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+              <path d="m4 4 8 8m0-8-8 8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="field format-field">
+        <label for="reference-format">Format</label>
+        <span class="select-control"><select id="reference-format"></select></span>
+        <a id="reference-source" aria-label="CSV for the selected crosswalk" title="Open the full crosswalk CSV">CSV</a>
+      </div>
     </div>
     <p id="reference-notice" class="hint" role="status" hidden></p>
     <p id="reference-copy-status" class="vh" role="status"></p>
-    <div class="reference-layout">
+    <div class="reference-layout" id="reference-layout">
       <div>
         <div class="reference-meta">
           <p id="reference-summary" role="status"></p>
-          <div class="reference-actions">
-            <button id="reference-reset" type="button" hidden>Clear search</button>
-            <button id="reference-disclosure" type="button" aria-controls="reference-unlisted" aria-expanded="false" hidden></button>
-            <a id="reference-source">Source CSV</a>
-          </div>
-          <details class="key about-crosswalks">
-            <summary>Help<span class="vh"> with lookup</span></summary>
-            <p>CodeMeta gives software details common names. A crosswalk connects those names to fields in another format.
-              A published entry might be wrong or incomplete. A missing entry does not mean that the format lacks the field.</p>
-            <p>Paths tell you where to find values, not how to convert them.</p>
-            <p id="reference-context" hidden></p>
-          </details>
         </div>
         <div id="reference-columns" class="reference-columns" aria-hidden="true" hidden>
           <span>Property</span><span>Published field</span>
         </div>
         <ul class="reference-list" id="reference-rows" aria-label="Properties with an entry" hidden></ul>
+        <button class="view-button reference-disclosure" id="reference-disclosure" type="button" aria-controls="reference-unlisted" aria-expanded="false" hidden></button>
         <ul class="reference-list" id="reference-unlisted" aria-label="Properties without an entry" hidden></ul>
         <div id="reference-unmatched" hidden>
           <h2>Only in the crosswalk CSV</h2>
@@ -98,20 +110,11 @@
 
   <section role="tabpanel" id="panel-matrix" aria-labelledby="tab-matrix" hidden>
     <h2 class="vh">Citation coverage across formats</h2>
-    <div id="filters" class="matrix-tools" role="group" aria-label="Filter the matrix">
-      <label>Format <select id="matrix-format"></select></label>
-      <label>Mapping term <select id="matrix-term"></select></label>
-      <label>Status <select id="matrix-status"></select></label>
-    </div>
-    <div class="matrix-meta">
-      <div class="matrix-summary">
-        <p id="matrix-results" role="status"></p>
-        <button type="button" id="matrix-reset" hidden>Clear filters</button>
-      </div>
+    <div class="view-intro">
+      <p>Scan coverage across formats.</p>
       <details class="key">
         <summary>Key &amp; files</summary>
         <figure class="score" id="score"></figure>
-        <p>Open any cell to see its source and review status.</p>
         <p>Selected properties used by citation tools appear in columns. Rows are formats. Columns marked “extra” are citation fields or JSON-LD types, not CodeMeta properties.
           <code>swhid</code> is derived from CodeMeta’s <code>identifier</code> property. Here <code>identifier</code>
           means the software’s DOI and <code>author.@id</code> looks for an ORCID. CodeMeta allows other identifiers.
@@ -129,6 +132,17 @@
           See the <a href="https://simonvanlierde.com/codemeta-drift/docs/mapping-export/">mapping export docs</a>.</p>
       </details>
     </div>
+    <div id="filters" class="view-tools matrix-tools" role="group" aria-label="Filter the matrix">
+      <label>Format <span class="select-control"><select id="matrix-format"></select></span></label>
+      <label>Mapping term <span class="select-control"><select id="matrix-term"></select></span></label>
+      <label>Status <span class="select-control"><select id="matrix-status"></select></span></label>
+    </div>
+    <div class="matrix-meta">
+      <div class="matrix-summary">
+        <p id="matrix-results" role="status"></p>
+        <button type="button" id="matrix-reset" hidden>Clear filters</button>
+      </div>
+    </div>
     <ul class="matrix-quick-key" id="matrix-quick-key" aria-label="Common matrix marks"></ul>
     <p id="matrix-empty" class="hint" hidden>No cells match these filters. Clear the filters or choose a different format, term or status.</p>
     <div class="board" id="matrix-board">
@@ -144,14 +158,20 @@
   </section>
 
   <section role="tabpanel" id="panel-route" aria-labelledby="tab-route" hidden>
-    <p class="hint view-purpose">Compare reviewed citation paths in two formats. Select a term to see its coverage across formats.</p>
-    <div class="pickers">
-      <label>First format <select id="from"></select></label>
-      <label>Second format <select id="to"></select></label>
-      <label class="check"><input type="checkbox" id="hide-none" checked> Hide terms neither format has a path for</label>
+    <div class="view-intro">
+      <p>Compare field paths.</p>
+      <details class="key">
+        <summary>Options<span class="vh"> for Compare</span></summary>
+        <label class="compare-option"><input type="checkbox" id="show-unmapped"> Include terms with no path in either format</label>
+        <p>“No usable path” means the review found none. “No reviewed path” means the mapping has no review for that entry.</p>
+        <p>Open a term to see its coverage in Matrix. Paths locate values and do not convert them.</p>
+      </details>
+    </div>
+    <div class="view-tools compare-tools" role="group" aria-label="Formats to compare">
+      <label>First format <span class="select-control"><select id="from"></select></span></label>
+      <label>Second format <span class="select-control"><select id="to"></select></span></label>
     </div>
     <p id="route-empty" class="hint" role="status"></p>
-    <div class="route-head" aria-hidden="true"><span id="route-from"></span><span>Term in Matrix</span><span id="route-to"></span></div>
     <ol id="route-list" class="route"></ol>
   </section>
 

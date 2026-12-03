@@ -26,7 +26,7 @@ export const lookupHref = (tag, format, ...property) => `?tag=${encodeURICompone
 export const compareHref = (from, to) => viewHref("route", from, to);
 export const matrixHref = (term) => term ? viewHref("matrix", term) : "#matrix";
 
-// Keep each group's source order, including properties with no confirmed entry.
+// Keep listed and unlisted rows separate. Within each group, rank exact matches before substrings.
 export function lookupRows(properties, cells, query = "", exact = null) {
   const listed = [];
   const other = [];
@@ -37,6 +37,14 @@ export function lookupRows(properties, cells, query = "", exact = null) {
     } else if (![`${property.parent} ${property.property}`, cell.cell, cell.review]
       .some((value) => value?.toLowerCase().includes(query))) continue;
     (cell.state === "populated" ? listed : other).push([property, cell]);
+  }
+  if (query && !exact) {
+    const rank = ([property, cell]) => {
+      if (property.property.toLowerCase() === query) return 0;
+      if ([cell.cell, cell.review].some((value) => value?.toLowerCase() === query)) return 1;
+      return 2;
+    };
+    for (const group of [listed, other]) group.sort((a, b) => rank(a) - rank(b));
   }
   return [...listed, ...other];
 }
