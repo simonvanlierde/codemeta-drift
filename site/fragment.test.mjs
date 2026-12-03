@@ -367,6 +367,18 @@ test("routeEmpty explains same-format and empty comparisons", () => {
     routeEmpty("pep621", "cargo", 0),
     "Neither format has a reviewed path for any term. Choose another format or show all terms.",
   );
+  assert.equal(
+    routeEmpty("gitlab", "cargo", 0, ["GitLab API"]),
+    "GitLab API is not in this release. Choose a different format.",
+  );
+  assert.equal(
+    routeEmpty("gitlab", "code-json-2.0", 0, ["GitLab API", "code.json 2.0"]),
+    "GitLab API and code.json 2.0 are not in this release. Choose two other formats.",
+  );
+  assert.equal(
+    routeEmpty("gitlab", "gitlab", 0, ["GitLab API", "GitLab API"]),
+    "GitLab API is not in this release. Choose two other formats.",
+  );
 });
 
 test("lookup leads with listed mappings and still finds unlisted properties", () => {
@@ -387,4 +399,23 @@ test("lookup links carry a text search as well as an exact property", () => {
   const query = "author / name";
   const href = lookupHref("3.1", format, query);
   assert.deepEqual(parseFragment(href.slice(href.indexOf("#"))), { tab: "reference", format, query });
+});
+
+test("lookup finds published fields and reviewed paths without changing exact links", () => {
+  const properties = [
+    { parent: "schema:CreativeWork", property: "author" },
+    { parent: "schema:SoftwareSourceCode", property: "programmingLanguage" },
+    { parent: "schema:Thing", property: "identifier" },
+  ];
+  const cells = [
+    { state: "populated", cell: "Creators", review: "creators[]" },
+    { state: "populated", cell: "Format", review: null },
+    { state: "missing", cell: null },
+  ];
+  const author = [[properties[0], cells[0]]];
+  assert.deepEqual(lookupRows(properties, cells, "creators"), author);
+  assert.deepEqual(lookupRows(properties, cells, "creators[]"), author);
+  assert.deepEqual(lookupRows(properties, cells, "schema:creativework author"), author);
+  assert.deepEqual(lookupRows(properties, cells, "creators", properties[2]), [[properties[2], cells[2]]]);
+  assert.deepEqual(lookupRows(properties, cells, "null"), []);
 });
