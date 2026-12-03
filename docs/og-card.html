@@ -78,7 +78,7 @@
 </div>
 <div class="margin right" id="mr" aria-hidden="true"></div>
 <script>
-  const rows = ["ooooox----qxsoooo--", "oooppqpppqossqooo--", "qooooqqooqxqspqqsq-", "opopp-----osssopqo-", "ppppp-----p--ppp---", "ooxpp-----s--pxo---", "xoopp-x---o--opx---", "ooopp-qpp-ossooo---", "xoxxxpxxxpossoo-o--", "oppppp-----ss------"];
+  const rows = ["ooooox----qxsoooo--", "oooppqpppqossqooo--", "qooooqqooqsqx-qqsq-", "opopp-----osssopqo-", "ppppp-----p--ppp---", "ooxpp-----s--pxo---", "xoopp-x---o--opx---", "ooopp-qpp-ossooo---", "xoxxxpxxxpossxo-o--", "oppppp-----ss------"];
   const mark = { o: "✓", s: "⊂", q: "≈", x: "✎", p: "+", "-": "–" };
   const tile = (s) => `<div class="c ${s === "-" ? "n" : s}">${mark[s]}</div>`;
   document.getElementById("ml").innerHTML = rows.flatMap((r) => [...r.slice(0, 5)].map(tile)).join("");

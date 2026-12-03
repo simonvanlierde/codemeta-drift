@@ -64,6 +64,17 @@ export function parseFragment(hash) {
   return { kind, format: parts[0], path: parts.slice(1).join("/") };
 }
 
+// Previously published field IDs still point to the cell that explains the correction.
+const RETIRED_FIELDS = new Map([
+  ["github/owner.login", "author"],
+  ["gitlab/owner.name", "author"],
+  ["r-description/URL", "codeRepository"],
+  ["ruby-gem/homepage", "codeRepository"],
+]);
+
+export const retiredFieldTerm = (target) =>
+  target.kind === "field" ? RETIRED_FIELDS.get(`${target.format}/${target.path}`) : undefined;
+
 // codemeta.json is the hub and has no cells: a codemeta field id opens the term of its row, from the data file's
 // path-to-term map. Undefined for any other target or a path with no row.
 export function hubTerm(target, hub) {
@@ -84,6 +95,19 @@ export function linkParts(text) {
 // A crosswalk file at a CodeMeta tag, opened at one 1-based line.
 export const sourceHref = (tag, path, line) =>
   `https://github.com/codemeta/codemeta/blob/${tag}/${path.split("/").map(encodeURIComponent).join("/")}${line === undefined ? "" : `?plain=1#L${line}`}`;
+
+// Display-only labels, not changes to mapping or fragment identifiers.
+export function termKind(term, property) {
+  if (term === "swhid") return "derived";
+  return property ? "" : "extra";
+}
+
+export function codeMetaSources(tag) {
+  return {
+    properties: `https://github.com/codemeta/codemeta/blob/${tag}/properties_description.csv`,
+    crosswalks: `https://github.com/codemeta/codemeta/tree/${tag}/crosswalks`,
+  };
+}
 
 // Where a key moves focus in the matrix. rows holds one array per format row, true where a cell can take focus
 // (a button not hidden by a filter); at is [row, column]. Up and down keep the column and pass over rows that

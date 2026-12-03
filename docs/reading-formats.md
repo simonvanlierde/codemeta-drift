@@ -19,10 +19,15 @@ handles Cargo workspace inheritance, and npm's `author` and `repository` as stri
 - **R DESCRIPTION.** `Authors@R` becomes a list of persons with `given`, `family`, `role` and
   `comment`, where `comment` is a mapping (`c(ORCID = "...")`). `role` is a list, so `[role=aut]`
   matches `c("aut", "cre")`. No path reads the free-text `Author` field.
+  `URL` can list general links. A consumer must identify a repository URL before mapping it to
+  `codeRepository`.
 - **Julia.** An `authors` element is `Name` or `Name <email>`. Both name sub-terms read that string,
   and the consumer splits it.
-- **DataCite.** Paths start inside `data.attributes` of the REST API JSON, not the XML, so the DOI
-  is `doi`.
+- **DataCite.** Paths start inside `data.attributes` of the REST API JSON, not the XML. The DOI is
+  `doi` and `url` is the DOI landing page, not necessarily a source code repository. A related SWHID
+  does not necessarily identify the software itself. The generic export supplies no path for either
+  of those inferences. The licence path reads a URI only from an entry marked with the SPDX scheme.
+  Other licence representations need format-specific interpretation.
 - **SPDX.** Paths address the JSON form: a package is an element of `packages`, with keys such as
   `versionInfo`. The crosswalk cells use tag-value names (`PackageName`), which are not JSON keys.
   With several packages, read the one SPDXRef-DOCUMENT's `DESCRIBES` relationship names.

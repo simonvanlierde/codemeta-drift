@@ -200,21 +200,21 @@ def test_counts_for_the_crosswalks(mapping: dict):
     found = [c["status"] for c in coverage(mapping)["cells"] if c["crosswalk"]]
     expected = {
         "3.1": {
-            "as-is": 115,
+            "as-is": 113,
             "scope": 40,
             "notation": 80,
-            "corrected": 74,
-            "added": 110,
-            "no field": 219,
+            "corrected": 76,
+            "added": 109,
+            "no field": 220,
             "no term": 11,
         },
         "4.0": {
-            "as-is": 124,
+            "as-is": 122,
             "scope": 42,
             "notation": 80,
-            "corrected": 82,
-            "added": 111,
-            "no field": 237,
+            "corrected": 81,
+            "added": 110,
+            "no field": 241,
             "no term": 11,
         },
     }
@@ -240,9 +240,9 @@ def test_readme_figures_match_the_counts():
         f" such as `identifier` as the software's DOI and `swhid` as a term of its own, or also reads another field,"
         f" such as a fallback or a newer one. The reviewed mapping gives the path, or says the format has none."
         f" - {count['corrected']} are wrong, ambiguous or prose."
-        f" {null_corrected} of them name a field the format doesn't have."
+        f" {null_corrected} of them have no usable path."
         f" - {count['added']} are blank although the format has the field."
-        f" - {count['no field']} are for a term the format has no field for."
+        f" - {count['no field']} have no usable path in this review."
     ) in text
 
 

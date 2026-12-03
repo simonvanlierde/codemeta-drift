@@ -260,8 +260,6 @@ def test_sssom_datacite_rows_follow_codemetas_sssom_methodology(mapping: dict):
         "author.@id": "term:author.%40id",
         "contributor.@id": "term:contributor.%40id",
         "license": "schema:license",
-        "swhid": "term:swhid",
-        "codeRepository": "schema:codeRepository",
         "description": "schema:description",
         "datePublished": "schema:datePublished",
         "publisher": "schema:publisher",
@@ -278,11 +276,11 @@ def test_sssom_datacite_rows_follow_codemetas_sssom_methodology(mapping: dict):
     assert {term: row["object_id"] for term, row in rows.items()} == exact | related
     assert _predicates(rows) == {
         "skos:exactMatch": exact.keys(),
-        # The sheet's close_match rows: Rights, Publisher and creatorName.
-        "skos:closeMatch": {"license", "publisher", "author.name"},
+        # Our SPDX-only locator is narrower than the sheet's Rights close match.
+        "skos:closeMatch": {"publisher", "author.name"},
     }
     assert "/datacite/" in rows["version"]["see_also"]
-    assert rows["license"]["see_also"] == rows["version"]["see_also"]
+    assert rows["license"]["see_also"] == ""
     assert rows["author.givenName"]["subject_id"] == "field:datacite/creators%5B%5D.givenName"
     assert rows["author.givenName"]["subject_label"] == "creators[].givenName"
     # The comment column is the row's source, then its comment when it has one.

@@ -4,7 +4,8 @@ description: "Find which fields correspond between two metadata formats, write S
 
 # Find corresponding fields in two formats
 
-Each CodeMeta term is a hub. Each format's field for that term is a spoke. Two spokes on the same
+Each reviewed mapping term is a hub. Most map to a CodeMeta property, but some represent
+extra citation fields or JSON-LD types. Each format's field for that term is a spoke. Two spokes on the same
 hub are corresponding fields. `codemeta-drift hub` reads the reviewed mapping export and joins it
 by term. It tells you which fields correspond, not how to convert their values. A Cargo author
 string and a CFF person object still need different parsers, and a Go module path is not a
@@ -78,6 +79,7 @@ before it.
 
 - The page has no codemeta.json row, so `field:codemeta/...` opens the first cell of its row's
   term instead. `swhid` shares `identifier`'s, since codemeta.json holds both there.
+- A link to a retired mapping opens the current review for that cell.
 - `format:codemeta`, the Go spoke's `field:gomod/module` and `format:gomod` have no cell.
 
 The header names the set (`mapping_set_id`, title, description and version), its curator by

@@ -201,6 +201,59 @@ def test_every_citation_provider_row_resolves_in_a_sample(tag: str, fmt: str) ->
 
 
 @pytest.mark.parametrize("tag", curated_tags())
+@pytest.mark.parametrize(
+    ("term", "attributes"),
+    [
+        ("codeRepository", {"url": DATACITE["url"]}),
+        (
+            "codeRepository",
+            {
+                "relatedIdentifiers": [
+                    {
+                        "relationType": "IsSupplementTo",
+                        "relatedIdentifierType": "DOI",
+                        "relatedIdentifier": "10.5555/paper",
+                    },
+                ]
+            },
+        ),
+        (
+            "swhid",
+            {
+                "relatedIdentifiers": [
+                    {
+                        "relationType": "Requires",
+                        "relatedIdentifierType": "SWHID",
+                        "relatedIdentifier": "swh:1:rev:0123456789abcdef0123456789abcdef01234567",
+                    },
+                ]
+            },
+        ),
+    ],
+)
+def test_datacite_link_target_does_not_establish_repository_or_identity(
+    tag: str, term: str, attributes: dict[str, Any]
+) -> None:
+    rows = {r["term"]: r["path"] for r in exported(tag)["rows"] if r["format"] == "datacite"}
+    path = rows[term]
+    assert (resolve(attributes, path) if path else []) == []
+    assert resolve(DATACITE, rows["url"]) == [DATACITE["url"]]
+
+
+@pytest.mark.parametrize("tag", curated_tags())
+def test_datacite_license_uri_requires_explicit_license_evidence(tag: str) -> None:
+    license_url = "https://spdx.org/licenses/MIT.html"
+    rights = [
+        {"rights": "In Copyright", "rightsUri": "https://rightsstatements.org/vocab/InC/1.0/"},
+        {"rights": "Open Access", "rightsUri": "info:eu-repo/semantics/openAccess"},
+        {"rightsIdentifier": "MIT", "rightsIdentifierScheme": "SPDX", "rightsUri": license_url},
+    ]
+    path = next(r["path"] for r in exported(tag)["rows"] if (r["format"], r["term"]) == ("datacite", "license"))
+    assert resolve({"rightsList": rights}, path) == [license_url]
+    assert resolve({"rightsList": rights[:2]}, path) == []
+
+
+@pytest.mark.parametrize("tag", curated_tags())
 def test_citation_terms_with_a_property_row_join_its_cell(tag: str) -> None:
     cells = {(c["format"], c["term"]): c for c in coverage(exported(tag))["cells"]}
     assert cells["cff-1.2.0", "preferredCitation"]["status"] == "as-is"
