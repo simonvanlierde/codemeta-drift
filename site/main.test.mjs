@@ -35,7 +35,7 @@ test("codemeta field ids are looked up through hubTerm with the shown release's 
 });
 
 test("the route distinguishes an absent citation row from a null path", () => {
-  assert.match(source, /path \? code\(path\) : path === null \? "No usable path" : "No reviewed path"/);
+  assert.match(source, /: path === null \? "No usable path" : "No reviewed path"/);
 });
 
 test("the unreviewed group follows the same term columns as reviewed groups", () => {

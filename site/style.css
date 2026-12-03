@@ -276,7 +276,7 @@ p {
   font: 0.875rem / 1.3 system-ui, sans-serif;
 }
 .release-control select {
-  padding-inline: 8px;
+  padding-inline: 0.6rem 1.65rem;
   font: var(--label-size) var(--mono);
   font-variant-numeric: tabular-nums;
 }
@@ -335,43 +335,106 @@ select {
 .matrix-tools {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-.view-tools label {
+.view-tools label,
+.field {
   display: grid;
   gap: 4px;
   min-width: 0;
   color: var(--faint);
   font: 600 0.875rem / 1.3 system-ui, sans-serif;
 }
+.format-field {
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 8px;
+}
+.format-field .select-control {
+  grid-column: 1 / -1;
+}
+.format-field a {
+  grid-area: 1 / 2;
+  justify-self: start;
+  margin-block: -4px;
+  padding: 4px 2px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.select-control,
+.search-control {
+  display: block;
+  position: relative;
+  min-width: 0;
+}
+.select-control::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: 0.8rem;
+  top: 50%;
+  width: 0.42rem;
+  height: 0.42rem;
+  border: solid var(--ink);
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
 select,
 #reference-search,
 .view-button,
-:is(.matrix-summary, .reference-actions, .detail-head) button {
+:is(.matrix-summary, .detail-head) button {
   min-width: 0;
   padding-inline: 10px;
   color: var(--ink);
-  background: var(--paper);
+  background: var(--tint);
+  border: 0;
+  border-bottom: 1px solid var(--control-border);
+  border-radius: 2px 2px 0 0;
   font: 1rem / 1.3 system-ui, sans-serif;
 }
 .view-button,
-:is(.matrix-summary, .reference-actions, .detail-head) button {
+:is(.matrix-summary, .detail-head) button {
   font-size: 0.875rem;
   font-weight: 600;
 }
 select:hover,
 #reference-search:hover,
 .view-button:hover,
-:is(.matrix-summary, .reference-actions, .detail-head) button:hover {
-  background: var(--tint);
-  border-color: var(--ink);
+:is(.matrix-summary, .detail-head) button:hover {
+  background: color-mix(in srgb, var(--tint) 93%, var(--mark));
+  border-bottom-color: var(--mark);
 }
 #reference-search {
   width: 100%;
   min-height: 44px;
-  border: 1px solid var(--control-border);
-  border-radius: var(--control-radius);
+}
+.search-control:has(button:not([hidden])) input {
+  padding-inline-end: 44px;
+}
+#reference-search::-webkit-search-cancel-button {
+  appearance: none;
+}
+#reference-reset {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  color: var(--faint);
+  border: 0;
+  background: transparent;
+}
+#reference-reset:hover {
+  color: var(--mark);
+  background: var(--mark-light);
+}
+#reference-reset:focus-visible {
+  outline-offset: -3px;
 }
 select {
+  appearance: none;
   width: 100%;
+  padding-inline-end: 1.75rem;
   text-overflow: ellipsis;
 }
 #matrix-term {
@@ -379,10 +442,12 @@ select {
 }
 #reference-search::placeholder {
   color: var(--faint);
+  opacity: 1;
 }
 select:focus-visible,
 #reference-search:focus-visible,
-.view-button:focus-visible {
+.view-button:focus-visible,
+#reference-reset:focus-visible {
   outline-color: var(--mark);
 }
 .key {
@@ -736,7 +801,7 @@ table {
 .compare-tools label:last-child {
   grid-column: 3;
 }
-.compare-meta .check {
+.compare-option {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -744,11 +809,15 @@ table {
   cursor: pointer;
   font: var(--label-size) / 1.4 system-ui, sans-serif;
 }
-.check input {
+.compare-option input {
   width: 1.125rem;
   height: 1.125rem;
   margin: 0;
-  accent-color: var(--ink);
+  accent-color: var(--mark);
+  flex: none;
+}
+.compare-option:has(input:disabled) {
+  cursor: default;
 }
 #route-empty:empty {
   margin: 0;
@@ -762,6 +831,9 @@ table {
   align-items: center;
   border-block-start: 1px solid var(--rule);
   padding-block: 4px;
+}
+.route li:first-child {
+  border-block-start: 0;
 }
 .route-format {
   position: absolute;
@@ -819,18 +891,6 @@ table {
 .reference-meta p {
   margin: 4px 0;
   color: var(--faint);
-}
-.reference-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-  margin-inline-start: auto;
-}
-.reference-actions a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
 }
 .reference-list {
   list-style: none;
@@ -1014,14 +1074,14 @@ table {
     font-size: 0.8125rem;
   }
   .release-control select {
-    padding-inline: 5px;
+    padding-inline: 6px 1.2rem;
+  }
+  .release-control .select-control::after {
+    inset-inline-end: 0.45rem;
   }
   .matrix-tools {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
-  }
-  .reference-actions {
-    margin-inline-start: 0;
   }
   .view-intro .key summary {
     min-height: 34px;
@@ -1055,7 +1115,39 @@ table {
     justify-self: start;
   }
 }
+@media (max-width: 360px) {
+  .masthead,
+  .side {
+    column-gap: 4px;
+  }
+  .page-title {
+    gap: 6px;
+    font-size: 1.0625rem;
+  }
+  .release-label {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .route .stop code {
+    font-size: 0.875rem;
+  }
+}
 @media (forced-colors: active) {
+  .select-control::after {
+    display: none;
+  }
+  select {
+    appearance: auto;
+    padding-inline-end: 0;
+  }
+  select,
+  #reference-search,
+  .view-button {
+    border: 1px solid ButtonText;
+  }
   .tabs [role="tab"][aria-selected="true"] {
     forced-color-adjust: none;
     color: HighlightText;

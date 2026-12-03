@@ -55,10 +55,12 @@ built with a CodeMeta checkout. This view reads the full property table and per-
 selected release without using the generated aggregate. The reference shows missing entries and
 lists CSV rows outside the property table separately. Search by property, published field or reviewed path.
 Changing releases keeps the search. Checked interpretations are tied to the exact original cells. A row
-link keeps the release, CSV, parent type and property. A single match opens directly. With more
+link keeps the release, CSV, parent type and property. Open the full source from **CSV** beside the
+format picker. A single match opens directly. With more
 than one match, select a row to see its source and review.
 **Compare** shows reviewed paths for two formats. If a format is missing from the selected release,
-choose a replacement to see results. **Matrix** opens the full citation matrix. The release selector
+choose a replacement to see results. **Compare options** can include terms with no path in either
+format. **Matrix** opens the full citation matrix. The release selector
 applies to all three views. **Upstream changes** in the footer always compares the newest release.
 
 `just docs-serve` previews the docs alone, rebuilt on each

@@ -358,19 +358,21 @@ function route(data) {
   const paths = new Map(data.cells.map((c) => [`${c.format} ${c.term}`, c.path]));
   const end = (fmt, term) => {
     const path = paths.get(`${fmt} ${term}`);
+    const field = path
+      ? el("code", {}, ...path.split(".").flatMap((part, i) => i ? [".", el("wbr"), part] : [part]))
+      : path === null ? "No usable path" : "No reviewed path";
     return el("span", { class: path ? "stop" : "stop gap" },
-      el("span", { class: "route-format" }, `${label(fmt)} `),
-      path ? code(path) : path === null ? "No usable path" : "No reviewed path");
+      el("span", { class: "route-format" }, `${label(fmt)} `), field);
   };
-  const hide = document.getElementById("hide-none");
+  const showUnmapped = document.getElementById("show-unmapped");
   const empty = document.getElementById("route-empty");
   const draw = () => {
     const unavailable = [from.value, to.value].filter((fmt) => !formats.includes(fmt)).map(label);
-    hide.disabled = unavailable.length > 0;
+    showUnmapped.disabled = Boolean(unavailable.length || from.value === to.value);
     list.replaceChildren();
     if (!unavailable.length && from.value !== to.value) {
       for (const term of data.terms) {
-        if (hide.checked && !paths.get(`${from.value} ${term}`) && !paths.get(`${to.value} ${term}`)) continue;
+        if (!showUnmapped.checked && !paths.get(`${from.value} ${term}`) && !paths.get(`${to.value} ${term}`)) continue;
         const link = el("a", { class: "hub", href: matrixHref(term), "aria-label": `See ${term} across formats in the matrix` },
           termCode(term, termKind(term, data.properties?.[term])));
         list.append(el("li", {}, end(from.value, term), link, end(to.value, term)));
@@ -384,7 +386,7 @@ function route(data) {
     history.replaceState(null, "", href());
     draw();
   });
-  hide.addEventListener("change", draw);
+  showUnmapped.addEventListener("change", draw);
   draw();
   const open = (target) => {
     for (const [select, fmt] of [[from, target.from], [to, target.to]]) {

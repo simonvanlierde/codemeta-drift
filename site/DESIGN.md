@@ -12,15 +12,14 @@ the source of truth for values.
   latin woff2 in `fonts/` (Newsreader 400 and italic; JetBrains Mono 400 and 700), with the licence texts beside them. The CSP
   allows only the page's own files, so no font host. Fallbacks are the system serif and mono stacks. Body text is 18px Newsreader.
   Filter labels, row names and counts use the system sans serif.
-- **Flat.** Hairlines and one dashed rule under the masthead. A red rule marks the selected tab. Form controls
-  have a 4 px radius and use the paper tint on hover. Lookup rows and matrix cells stay square so their
+- **Flat.** Hairlines and one dashed rule under the masthead. A red rule marks the selected tab. Form controls use tinted paper and an ink rule, with an editorial red focus ring. Selects keep their native menus. Lookup rows and matrix cells stay square so their
   edges align with the rules. The selected cell gets a 2 px ink inset.
 - **Navigation.** Lookup opens by default. Compare shows two formats, and Matrix shows citation coverage across formats.
   The footer links the main-branch change report.
   The old `#route`, `#matrix`, `#upstream` and cell links still work.
 - **Tabs.** Each view starts with a short purpose, an optional explanation and a ruled control row.
 - **Lookup.** Search matches property names, published fields and reviewed paths. Exact matches come
-  first within each group. One match shows its evidence directly, without a repeated result row.
+  first within each group. Clear search inside the field or open the full CSV beside Format. One match shows its evidence directly, without a repeated result row.
   When browsing, select a row to open the evidence beside it on wide screens or below it on phones.
   Clipped field previews keep the list readable. The evidence shows the full field, exact source,
   review status and a matching Matrix term when available. Properties without a published entry
@@ -53,8 +52,8 @@ the source of truth for values.
   Home and End go to the ends of the row and Ctrl+Home and Ctrl+End go to the first and last cell.
   Enter or Space opens the inspector, Tab reaches its controls and Escape dismisses it.
 - **Compare.** The two format selectors head their result columns. The term links to Matrix.
-  On narrow screens the term sits above both paths. A missing path is italic red with words
-  explaining whether the review found none or the mapping has no reviewed entry.
+  On narrow screens the term sits above both paths. Compare options can include terms with no
+  path in either format. A missing path is italic red with words that explain why.
 - **Copy.** Plain and specific. Upstream state names the commit and date it was read from.
 
 Don't add inline script or style, another host, or a mark whose meaning lives only in colour.
