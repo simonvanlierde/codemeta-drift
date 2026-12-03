@@ -545,7 +545,6 @@ function crosswalkReference(data, tag, matrixProperties) {
   const dismiss = () => {
     const button = selected?.button;
     pick(null);
-    history.replaceState(null, "", href());
     button?.focus();
   };
   answer.addEventListener("keydown", (event) => {
@@ -602,7 +601,6 @@ function crosswalkReference(data, tag, matrixProperties) {
       button.addEventListener("click", () => {
         if (selected === entry) return dismiss();
         pick(entry, current, true);
-        history.replaceState(null, "", lookupHref(tag, current.file, property.parent, property.property));
       });
       row.append(button);
       return entry;
@@ -640,8 +638,7 @@ function crosswalkReference(data, tag, matrixProperties) {
   };
   const href = () => {
     const query = search.value.trim();
-    const row = exact ?? (selected?.button ? selected.property : null);
-    const parts = row ? [row.parent, row.property] : query ? [query] : [];
+    const parts = exact ? [exact.parent, exact.property] : query ? [query] : [];
     return lookupHref(tag, format.value, ...parts);
   };
   const filter = () => {
