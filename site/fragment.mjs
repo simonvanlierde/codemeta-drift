@@ -24,6 +24,7 @@ export const cellHref = (format, term) => `#cell/${encodeURIComponent(format)}/$
 const viewHref = (view, ...parts) => `#${view}${parts.map((p) => `/${encodeURIComponent(p)}`).join("")}`;
 export const lookupHref = (tag, format, ...property) => `?tag=${encodeURIComponent(tag)}${viewHref("reference", format, ...property)}`;
 export const compareHref = (from, to) => viewHref("route", from, to);
+export const matrixHref = (term) => term ? viewHref("matrix", term) : "#matrix";
 
 // Keep each group's source order, including properties with no confirmed entry.
 export function lookupRows(properties, cells, query = "", exact = null) {
@@ -56,6 +57,7 @@ export function parseFragment(hash) {
     if (property) return { tab: kind, format, parent, property };
     return parent ? { tab: kind, format, query: parent } : { tab: kind, format };
   }
+  if (kind === "matrix" && parts.length === 1 && parts[0]) return { tab: kind, term: parts[0] };
   if (kind === "route" && parts.length === 2 && parts.every(Boolean)) return { tab: kind, from: parts[0], to: parts[1] };
   if (kind === "term") return { kind, term: parts[0] };
   if (kind === "format") return { kind, format: parts[0] };

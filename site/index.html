@@ -42,7 +42,7 @@
 </header>
 <main class="wrap" id="content" tabindex="-1">
   <h1 class="page-title">CodeMeta crosswalks</h1>
-  <p class="hint lookup-intro">Find where to put software details like its name, authors and DOI in different formats.</p>
+  <p class="hint lookup-intro">Look up where formats put software names, authors and DOIs.</p>
   <details class="key about-crosswalks">
     <summary>How to read the crosswalks</summary>
     <p>CodeMeta gives software details common names. A crosswalk is a table that connects those names
@@ -77,6 +77,7 @@
       <p id="reference-summary" role="status"></p>
       <div class="reference-actions">
         <button id="reference-reset" type="button" hidden>Clear search</button>
+        <button id="reference-disclosure" type="button" aria-controls="reference-unlisted" aria-expanded="false" hidden></button>
         <a id="reference-source">Source CSV</a>
       </div>
     </div>
@@ -86,6 +87,7 @@
       <caption class="vh">CodeMeta properties and crosswalk entries by parent type</caption>
       <thead><tr><th scope="col">CodeMeta property</th><th scope="col">What the crosswalk lists</th></tr></thead>
       <tbody id="reference-rows"></tbody>
+      <tbody id="reference-unlisted" hidden></tbody>
       <tbody id="reference-unmatched" hidden></tbody>
     </table>
   </section>
@@ -136,7 +138,7 @@
   </section>
 
   <section role="tabpanel" id="panel-route" aria-labelledby="tab-route" hidden>
-    <p class="hint lookup-intro">See where two formats put the same citation information. Some fields are not CodeMeta properties. Paths locate values but do not convert them.</p>
+    <p class="hint lookup-intro">Compare citation paths in two formats. Open a term to see it across all formats in the matrix.</p>
     <div class="pickers">
       <label>CodeMeta release <select class="release-picker"></select></label>
       <label>First format <select id="from"></select></label>

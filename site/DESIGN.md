@@ -19,6 +19,7 @@ the source of truth for values.
   The old `#route`, `#matrix`, `#upstream` and cell links still work.
 - **Lookup.** Release, format and property search share one toolbar. Rows with an entry come first.
   A review appears beneath the source entry only where we checked it. All properties stay searchable.
+  Unlisted rows start collapsed when there are entries. Search and exact links include them.
   Copy links pin the exact property and parent type, not just its name.
 - **Releases.** The active view selects a tagged release. The main-branch report always compares
   with the newest release, even when opened from an older lookup.
@@ -39,6 +40,7 @@ the source of truth for values.
   puts the reviewed path and reason first, then shows CodeMeta's original cell and property.
   It links to the original crosswalk line when available and to the exact cell in the matrix.
   It sits beside the sheet from 1050 px. At narrower widths it appears at the bottom when a cell is selected.
+  A short red rule marks each selection and appears without motion when reduced motion is requested.
 - **Unreviewed crosswalks.** The marks describe the cell's contents: • path, ¶ prose, ○ empty, ∅ no property-table row, ? unmatched.
   Prose and unmatched cells use red text. The last column counts cells that read as paths.
 - **Keyboard.** The matrix has one cell in the tab order. Arrows move past empty or filtered cells.
@@ -46,7 +48,7 @@ the source of truth for values.
   Enter or Space opens the inspector, Tab reaches its controls and Escape dismisses it.
 - **Route.** The source path, CodeMeta term and target path sit side by side, joined by short rules.
   A missing path is italic red with a dashed rule. On a phone the three stack with format labels.
-  The checked checkbox hides terms without a path in either format.
+  The checked checkbox hides terms without a path in either format. Each term opens its matrix column.
 - **Copy.** Plain and specific. Upstream state names the commit and date it was read from.
 
 Don't add inline script or style, another host, or a mark whose meaning lives only in colour.

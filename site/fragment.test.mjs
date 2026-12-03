@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  cellHref, cellWords, chosenTag, hubTerm, linkParts, lookupHref, lookupRows, matrixFilter, matrixKey, needed, nextCell, pageTitle, parseFragment, releaseHref,
+  cellHref, cellWords, chosenTag, hubTerm, linkParts, lookupHref, lookupRows, matrixFilter, matrixHref, matrixKey, needed, nextCell, pageTitle, parseFragment, releaseHref,
   releaseLinks, routeEmpty, scoreCaption, sourceHref, splitByCrosswalk, tabStop, upstreamLines,
   retiredFieldTerm,
 } from "./fragment.mjs";
@@ -28,6 +28,14 @@ test("lookup links pin the exact property and distinguish duplicate names", () =
 test("comparison links restore an ordered format pair", () => {
   assert.deepEqual(parseFragment("#route/zenodo/cff-1.2.0"), { tab: "route", from: "zenodo", to: "cff-1.2.0" });
   assert.equal(parseFragment("#route/zenodo"), null);
+});
+
+test("a matrix link can filter to one term without opening an inspector", () => {
+  assert.equal(matrixHref(""), "#matrix");
+  assert.equal(matrixHref("author.@id"), "#matrix/author.%40id");
+  assert.deepEqual(parseFragment(matrixHref("author.@id")), { tab: "matrix", term: "author.@id" });
+  assert.equal(parseFragment("#matrix/author/name"), null);
+  assert.equal(parseFragment("#matrix/"), null);
 });
 
 test("term and format take one decoded name", () => {

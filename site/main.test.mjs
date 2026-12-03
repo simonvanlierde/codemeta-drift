@@ -29,8 +29,8 @@ test("changing releases keeps a lookup or comparison fragment", () => {
 
 test("codemeta field ids are looked up through hubTerm with the shown release's map", () => {
   assert.match(source, /const term = hubTerm\(target, hub\);\n.*cells\.find\(match\) \?\? \(term === undefined \? undefined : cells\.find\(\(b\) => b\.dataset\.term === term\)\)/);
-  assert.match(source, /follow\(hub, clearFilters, lookup, compare, Boolean\(latest\.upstream\)\);\n\s*window\.addEventListener\("hashchange"/);
-  assert.match(source, /^function follow\(hub, clearFilters, lookup, compare, canShowUpstream, focus = false\) \{/m);
+  assert.match(source, /follow\(hub, grid, lookup, compare, Boolean\(latest\.upstream\)\);\n\s*window\.addEventListener\("hashchange"/);
+  assert.match(source, /^function follow\(hub, grid, lookup, compare, canShowUpstream, focus = false\) \{/m);
   assert.match(source, /const \{ coverage, hub, unreviewed, upstream, reference \} = tag === newest \? latest : \{ \.\.\.\(await load\(`data-\$\{tag\}\.json`\)\)/);
 });
 
@@ -60,7 +60,7 @@ test("the matrix and route do not call every column a CodeMeta term", () => {
   assert.match(html, /id="upstream-properties"/);
   assert.match(html, /id="upstream-crosswalks"/);
   assert.match(source, /terms\) head\.append.*termKind/);
-  assert.match(source, /class: "hub".*termKind/);
+  assert.match(source, /class: "hub", href: matrixHref.*\n.*termCode\(term, termKind/);
 });
 
 test("labels extra citation fields and JSON-LD types without renaming mapping terms", () => {

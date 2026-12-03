@@ -3,7 +3,7 @@
 // Every string goes in through textContent: cells and reasons come from crosswalk files.
 
 import {
-  cellHref, cellWords, chosenTag, compareHref, crosswalkFormats, hubTerm, linkParts, lookupHref, lookupRows, matrixFilter, matrixKey, needed, pageTitle, parseFragment,
+  cellHref, cellWords, chosenTag, compareHref, crosswalkFormats, hubTerm, linkParts, lookupHref, lookupRows, matrixFilter, matrixHref, matrixKey, needed, pageTitle, parseFragment,
   routeEmpty, scoreCaption, sourceHref, splitByCrosswalk, tabStop, upstreamLines,
   codeMetaSources, retiredFieldTerm, termKind,
 } from "./fragment.mjs";
@@ -311,7 +311,12 @@ function filters(data, formats, shapes, clearDetails) {
 
     board.hidden = !state.matches;
     empty.hidden = Boolean(state.matches);
-    const available = cells.map((cell) => !cell.closest("[hidden], [inert]"));
+    const available = cells.map((cell) => {
+      // The panel may still be hidden when the initial tab stop is assigned.
+      const field = cell.parentElement;
+      const row = field.parentElement;
+      return !field.hidden && !field.inert && !row.hidden && !row.parentElement.hidden;
+    });
     const next = tabStop(available, cells.findIndex((cell) => cell.tabIndex === 0));
     for (const [i, cell] of cells.entries()) {
       cell.tabIndex = i === next ? 0 : -1;
@@ -321,17 +326,21 @@ function filters(data, formats, shapes, clearDetails) {
     results.textContent = state.summary;
     scroll.scrollTo(0, 0);
   };
-  const clear = () => {
-    for (const control of controls) control.value = "";
+  const open = (requested = "") => {
+    format.value = status.value = "";
+    term.value = data.terms.includes(requested) ? requested : "";
     apply();
   };
+  const href = () => matrixHref(term.value);
   for (const control of controls) control.addEventListener("change", apply);
+  term.addEventListener("change", () => history.replaceState(null, "", href()));
   reset.addEventListener("click", () => {
-    clear();
+    open();
+    history.replaceState(null, "", href());
     format.focus();
   });
   apply();
-  return clear;
+  return { href, open };
 }
 
 function route(data) {
@@ -361,7 +370,9 @@ function route(data) {
     if (from.value !== to.value) {
       for (const term of data.terms) {
         if (hide.checked && !paths.get(`${from.value} ${term}`) && !paths.get(`${to.value} ${term}`)) continue;
-        list.append(el("li", {}, end(from.value, term), el("span", { class: "hub" }, termCode(term, termKind(term, data.properties?.[term]))), end(to.value, term)));
+        const link = el("a", { class: "hub", href: matrixHref(term), "aria-label": `See ${term} across formats in the matrix` },
+          termCode(term, termKind(term, data.properties?.[term])));
+        list.append(el("li", {}, end(from.value, term), link, end(to.value, term)));
       }
     }
     const message = routeEmpty(from.value, to.value, list.childElementCount);
@@ -475,6 +486,8 @@ function crosswalkReference(data, tag) {
   const format = document.getElementById("reference-format");
   const search = document.getElementById("reference-search");
   const body = document.getElementById("reference-rows");
+  const unlisted = document.getElementById("reference-unlisted");
+  const disclosure = document.getElementById("reference-disclosure");
   const unmatched = document.getElementById("reference-unmatched");
   const summary = document.getElementById("reference-summary");
   const source = document.getElementById("reference-source");
@@ -494,6 +507,7 @@ function crosswalkReference(data, tag) {
       data.table_only.length ? ` Only in the property table: ${data.table_only.join(", ")}.` : "");
   }
   let exact = null;
+  let expanded = false;
   const draw = (warning = "") => {
     const selected = formats.find((item) => item.file === format.value) ?? first;
     const query = search.value.trim().toLowerCase();
@@ -517,7 +531,13 @@ function crosswalkReference(data, tag) {
           row.cell.trim() ? code(row.cell) : "Empty cell")))));
     unmatched.hidden = !extras.length;
     body.closest("table").hidden = !rows.length && !extras.length;
-    body.replaceChildren(...rows);
+    const fold = !query && !exact && listed > 0 && listed < rows.length;
+    body.replaceChildren(...rows.slice(0, listed));
+    unlisted.replaceChildren(...rows.slice(listed));
+    unlisted.hidden = listed === rows.length || (fold && !expanded);
+    disclosure.hidden = !fold;
+    disclosure.textContent = expanded ? "Hide unlisted" : `Show ${rows.length - listed} unlisted`;
+    disclosure.setAttribute("aria-expanded", String(!unlisted.hidden));
     reset.hidden = !query && !exact;
     const count = rows.length === 1 ? (listed ? "1 property with an entry" : "1 property without a listed entry")
       : rows.length ? `${listed} of ${rows.length} ${query ? "matching " : ""}properties have an entry`
@@ -537,7 +557,17 @@ function crosswalkReference(data, tag) {
     history.replaceState(null, "", href());
     draw();
   };
-  format.addEventListener("change", filter);
+  format.addEventListener("change", () => {
+    expanded = false;
+    filter();
+  });
+  disclosure.addEventListener("click", () => {
+    expanded = !expanded;
+    const count = unlisted.rows.length;
+    unlisted.hidden = !expanded;
+    disclosure.textContent = expanded ? "Hide unlisted" : `Show ${count} unlisted`;
+    disclosure.setAttribute("aria-expanded", String(expanded));
+  });
   search.addEventListener("input", filter);
   reset.addEventListener("click", () => {
     search.value = "";
@@ -549,6 +579,7 @@ function crosswalkReference(data, tag) {
     if (!target.format) return;
     const selected = formats.find((item) => item.file === target.format);
     if (!selected) {
+      expanded = false;
       format.value = first.file;
       search.value = "";
       exact = null;
@@ -556,6 +587,7 @@ function crosswalkReference(data, tag) {
       return;
     }
     format.value = selected.file;
+    expanded = false;
     exact = target.property ? target : null;
     search.value = target.property ?? target.query ?? "";
     draw(exact && !data.properties.some((p) => p.property === exact.property && p.parent === exact.parent)
@@ -585,12 +617,12 @@ function showView(name, focus = false) {
   }
 }
 
-function tabs(lookup, compare) {
+function tabs(lookup, compare, grid) {
   const list = document.getElementById("tabs");
   const visible = () => TABS.filter((name) => !document.getElementById(`tab-${name}`).hidden);
   const choose = (name, focus) => {
     showView(name, focus);
-    history.replaceState(null, "", name === "reference" ? lookup.href() : name === "route" ? compare.href() : "#matrix");
+    history.replaceState(null, "", name === "reference" ? lookup.href() : name === "route" ? compare.href() : grid.href());
   };
   for (const name of TABS) document.getElementById(`tab-${name}`).addEventListener("click", () => choose(name, false));
   list.addEventListener("keydown", (event) => {
@@ -605,7 +637,7 @@ function tabs(lookup, compare) {
 }
 
 // Opens what the fragment names (see parseFragment). The first matching cell is chosen and scrolled to.
-function follow(hub, clearFilters, lookup, compare, canShowUpstream, focus = false) {
+function follow(hub, grid, lookup, compare, canShowUpstream, focus = false) {
   const target = parseFragment(location.hash);
   if (!target) {
     if (!location.hash) showView(defaultView);
@@ -618,6 +650,7 @@ function follow(hub, clearFilters, lookup, compare, canShowUpstream, focus = fal
     }
     if (target.tab === "reference") lookup.open(target);
     if (target.tab === "route") compare.open(target);
+    if (target.tab === "matrix") grid.open(target.term);
     showView(target.tab, focus);
     return;
   }
@@ -635,7 +668,7 @@ function follow(hub, clearFilters, lookup, compare, canShowUpstream, focus = fal
   if (!button) return;
   showView("matrix");
   // A filtered-out cell can't take focus: show every cell first.
-  if (button.closest("[hidden], [inert]")) clearFilters();
+  if (button.closest("[hidden], [inert]")) grid.open();
   button.click();
   if (retired) {
     document.getElementById("detail").prepend(el("p", { class: "hint", role: "status" },
@@ -719,7 +752,7 @@ async function start() {
   const inspector = detail(statuses, formats, coverage, upstream);
   matrix(coverage, unreviewed, inspector.pick);
   roving(document.getElementById("matrix"), inspector.clear);
-  const clearFilters = filters(coverage, formats, unreviewed?.statuses, inspector.clear);
+  const grid = filters(coverage, formats, unreviewed?.statuses, inspector.clear);
   markKey(coverage.statuses, unreviewed?.statuses);
   const compare = route(coverage);
   const lookup = crosswalkReference(reference, tag);
@@ -727,10 +760,10 @@ async function start() {
   defaultView = lookup ? "reference" : "matrix";
   upstreamSection(latest.upstream, newest);
   document.getElementById("load-status").hidden = true;
-  tabs(lookup, compare);
+  tabs(lookup, compare, grid);
   showView(defaultView);
-  follow(hub, clearFilters, lookup, compare, Boolean(latest.upstream));
-  window.addEventListener("hashchange", () => follow(hub, clearFilters, lookup, compare, Boolean(latest.upstream), true));
+  follow(hub, grid, lookup, compare, Boolean(latest.upstream));
+  window.addEventListener("hashchange", () => follow(hub, grid, lookup, compare, Boolean(latest.upstream), true));
 }
 
 setupTheme();
