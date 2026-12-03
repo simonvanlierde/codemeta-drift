@@ -13,6 +13,21 @@ The schema is [`src/codemeta_drift/mapping.schema.json`](https://github.com/simo
 and [`examples/mapping-4.0.json`](https://github.com/simonvanlierde/codemeta-drift/blob/main/examples/mapping-4.0.json)
 are the exports for CodeMeta 3.1 and 4.0.
 
+## DataCite XML writing
+
+[The DataCite 4.7 XML write profile](https://github.com/simonvanlierde/codemeta-drift/blob/main/examples/datacite-xml-write-4.7.json)
+places known software metadata in the XML schema. It does not derive XML locations from the REST
+read paths in the main mapping export. For example, the profile can put a known source repository
+in a typed related identifier without treating every related identifier as a source repository when
+reading.
+
+Each term has a list of write slots. An `element` is a slash-separated XML element path relative to
+the resource. Person sub-terms are relative to the selected creator or contributor. An optional
+`attribute` names where the value goes instead of element text. Optional `fixed` attributes
+identify a role, relation or scheme. If a term has two slots, such as a publication date and year,
+the writer supplies the right value to each slot. DataCite's schema still governs order, required
+fields and values.
+
 ## Export a mapping
 
 Install with `uv tool install codemeta-drift`. The command needs a CodeMeta checkout that has the

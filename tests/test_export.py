@@ -233,6 +233,23 @@ def test_swhid_rows_sit_beside_the_doi():
     assert path["zenodo", "swhid"] == "related_identifiers[scheme=swh].identifier"
 
 
+def test_datacite_xml_write_profile_is_not_a_rest_read_mapping() -> None:
+    profile = json.loads((ROOT / "examples/datacite-xml-write-4.7.json").read_text("utf-8"))
+    slots = profile["slots"]
+    assert profile["schema"] == "https://schema.datacite.org/meta/kernel-4.7/metadata.xsd"
+    assert slots["codeRepository"] == [
+        {
+            "element": "relatedIdentifiers/relatedIdentifier",
+            "fixed": {"relationType": "IsSupplementTo", "relatedIdentifierType": "URL"},
+        }
+    ]
+    assert slots["license"] == [{"element": "rightsList/rights", "attribute": "rightsURI"}]
+    for tag in curated_tags():
+        rest = {r["term"]: r["path"] for r in read_curated(tag) if r["format"] == "datacite"}
+        assert rest["codeRepository"] is None
+        assert rest["license"] == "rightsList[rightsIdentifierScheme=SPDX].rightsUri"
+
+
 @pytest.mark.parametrize("tag", curated_tags())
 def test_the_codemeta_version_row_also_reads_software_version(tag: str):
     """schema:softwareVersion is a CodeMeta term too: a file holding only it still has a version."""
