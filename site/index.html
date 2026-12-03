@@ -25,10 +25,9 @@
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
-<header class="wrap slug">
-  <div class="lead">
-    <p><svg class="brand-mark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect width="24" height="24" rx="3" fill="#a42420"/><rect x="4.5" y="6" width="10.5" height="4.25" rx="1.5" fill="#ffffff"/><rect x="9" y="13.75" width="10.5" height="4.25" rx="1.5" fill="#f6c8c4"/></svg><b>codemeta-drift</b> <span id="tag" class="vh"></span></p>
-  </div>
+<header class="wrap masthead">
+  <h1 class="page-title"><svg class="brand-mark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect width="24" height="24" rx="3" fill="#a42420"/><rect x="4.5" y="6" width="10.5" height="4.25" rx="1.5" fill="#ffffff"/><rect x="9" y="13.75" width="10.5" height="4.25" rx="1.5" fill="#f6c8c4"/></svg>CodeMeta crosswalks</h1>
+  <span id="tag" class="vh"></span>
   <div class="side">
     <a href="https://simonvanlierde.com/codemeta-drift/docs/">Docs</a>
     <button class="theme" id="theme" type="button" aria-label="Switch to light mode" hidden>
@@ -40,16 +39,6 @@
   </div>
 </header>
 <main class="wrap" id="content" tabindex="-1">
-  <div class="page-lead">
-    <h1 class="page-title">CodeMeta crosswalks</h1>
-    <details class="key about-crosswalks">
-      <summary>How to read the crosswalks</summary>
-      <p>CodeMeta gives software details common names. A crosswalk connects those names to fields in another format.
-        A published entry might be wrong or incomplete. A missing entry does not mean that the format lacks the field.</p>
-      <p>Paths tell you where to find values, not how to convert them.</p>
-      <p id="reference-context" hidden></p>
-    </details>
-  </div>
   <noscript><p class="note">This page needs JavaScript for lookup and comparison. The documentation has
     <a href="https://simonvanlierde.com/codemeta-drift/docs/coverage/">the same matrix for each release</a>.
     An SSSOM subject id that links here is explained in
@@ -63,12 +52,11 @@
       <button type="button" role="tab" id="tab-matrix" aria-controls="panel-matrix" aria-selected="false" tabindex="-1">Matrix</button>
     </div>
     <label class="release-control" id="release-control" hidden>Release
-      <span class="release-value"><select id="release-picker" aria-label="CodeMeta release"></select></span>
+      <select id="release-picker" aria-label="CodeMeta release"></select>
     </label>
   </div>
 
   <section role="tabpanel" id="panel-reference" aria-labelledby="tab-reference" hidden>
-    <p class="hint view-purpose">Find a published crosswalk entry.</p>
     <div class="reference-filters" role="group" aria-label="Filter the reference">
       <label>Find a property <input id="reference-search" type="search" placeholder="e.g. author"></label>
       <label>Format <select id="reference-format"></select></label>
@@ -84,6 +72,13 @@
             <button id="reference-disclosure" type="button" aria-controls="reference-unlisted" aria-expanded="false" hidden></button>
             <a id="reference-source">Source CSV</a>
           </div>
+          <details class="key about-crosswalks">
+            <summary>Help<span class="vh"> with lookup</span></summary>
+            <p>CodeMeta gives software details common names. A crosswalk connects those names to fields in another format.
+              A published entry might be wrong or incomplete. A missing entry does not mean that the format lacks the field.</p>
+            <p>Paths tell you where to find values, not how to convert them.</p>
+            <p id="reference-context" hidden></p>
+          </details>
         </div>
         <div id="reference-columns" class="reference-columns" aria-hidden="true" hidden>
           <span>Property</span><span>Published field</span>
@@ -102,9 +97,7 @@
   </section>
 
   <section role="tabpanel" id="panel-matrix" aria-labelledby="tab-matrix" hidden>
-    <h2>Citation coverage across formats</h2>
-    <p class="hint view-purpose">Scan the reviewed and unreviewed crosswalks. Open a cell to see its source and review status.</p>
-    <figure class="score" id="score"></figure>
+    <h2 class="vh">Citation coverage across formats</h2>
     <div id="filters" class="matrix-tools" role="group" aria-label="Filter the matrix">
       <label>Format <select id="matrix-format"></select></label>
       <label>Mapping term <select id="matrix-term"></select></label>
@@ -116,13 +109,16 @@
         <button type="button" id="matrix-reset" hidden>Clear filters</button>
       </div>
       <details class="key">
-        <summary>Full key and downloads</summary>
+        <summary>Key &amp; files</summary>
+        <figure class="score" id="score"></figure>
+        <p>Open any cell to see its source and review status.</p>
         <p>Selected properties used by citation tools appear in columns. Rows are formats. Columns marked “extra” are citation fields or JSON-LD types, not CodeMeta properties.
           <code>swhid</code> is derived from CodeMeta’s <code>identifier</code> property. Here <code>identifier</code>
           means the software’s DOI and <code>author.@id</code> looks for an ORCID. CodeMeta allows other identifiers.
           <code>preferredCitation</code> is the mapping’s name for <code>referencePublication</code>.</p>
         <p>A blank cell means the export has no row for that format and term. The citation columns have rows
-          only where a mapping was reviewed. The last column counts cells across the whole format, even with filters applied.</p>
+          only where a mapping was reviewed. The last column counts cells that work as written, or paths in unreviewed rows,
+          across the whole format even with filters applied.</p>
         <div id="key"></div>
         <p>Original sources:
           <a id="upstream-properties" href="https://github.com/codemeta/codemeta/blob/4.0/properties_description.csv">CodeMeta property table</a> ·
@@ -133,10 +129,7 @@
           See the <a href="https://simonvanlierde.com/codemeta-drift/docs/mapping-export/">mapping export docs</a>.</p>
       </details>
     </div>
-    <div class="matrix-caption">
-      <ul class="matrix-quick-key" id="matrix-quick-key" aria-label="Common matrix marks"></ul>
-      <p>Whole-format tallies count cells that work as written, or paths in unreviewed rows.</p>
-    </div>
+    <ul class="matrix-quick-key" id="matrix-quick-key" aria-label="Common matrix marks"></ul>
     <p id="matrix-empty" class="hint" hidden>No cells match these filters. Clear the filters or choose a different format, term or status.</p>
     <div class="board" id="matrix-board">
       <div class="scroll" role="region" tabindex="0" aria-label="Coverage matrix" aria-describedby="matrix-help">

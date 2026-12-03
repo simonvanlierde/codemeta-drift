@@ -80,17 +80,14 @@ body {
   font: 1.125rem / 1.5 var(--serif);
 }
 code,
-.mono,
-.slug,
-select {
+.mono {
   font-family: var(--mono);
 }
 code {
   font-size: 0.85em;
 }
 .brand-mark {
-  vertical-align: -4px;
-  margin-right: 8px;
+  flex: none;
 }
 ::selection {
   background: var(--mark-wash);
@@ -135,22 +132,14 @@ a:hover {
 .skip:focus {
   top: 8px;
 }
-.slug {
+.masthead {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 4px 24px;
-  font-size: 0.875rem;
-  color: var(--faint);
-  padding-block: 8px;
+  column-gap: 8px;
+  padding-block: 2px;
   border-bottom: 1px dashed var(--rule);
-}
-.slug p {
-  margin: 0;
-}
-.slug b {
-  color: var(--ink);
 }
 .side {
   display: flex;
@@ -175,36 +164,25 @@ button.theme {
 button.theme:hover {
   color: var(--link);
 }
-.lead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-}
 p {
   text-wrap: pretty;
 }
 .page-title {
-  text-wrap: balance;
-  font-size: 2rem;
-  line-height: 1.12;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: clamp(1.125rem, 3vw, 1.5rem);
+  line-height: 1.15;
   font-weight: 400;
   letter-spacing: -0.02em;
-  margin: 18px 0 10px;
-}
-.page-lead {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  column-gap: 24px;
 }
 .view-purpose {
-  margin: 0 0 12px;
+  margin: 0 0 8px;
+  font: var(--label-size) / 1.4 system-ui, sans-serif;
 }
 .score {
-  margin: 0;
-  padding-top: 6px;
+  margin: 4px 0 12px;
 }
 .score:empty {
   display: none;
@@ -214,17 +192,6 @@ p {
 }
 .score strong {
   font-variant-numeric: tabular-nums;
-}
-.score details {
-  color: var(--faint);
-  font-size: 1rem;
-}
-.score summary {
-  display: list-item;
-  width: fit-content;
-  min-height: 44px;
-  padding-block: 8px;
-  cursor: pointer;
 }
 /* as-is in ink, scope in faint ink, notation as a red outline, corrected and added in the two red washes, as in the matrix cells. */
 .bar {
@@ -258,9 +225,10 @@ p {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 4px 12px;
+  gap: 4px 8px;
   border-bottom: 1px solid var(--rule);
-  margin: 0 0 14px;
+  margin: 6px 0 8px;
+  padding-bottom: 6px;
 }
 .crosswalk-nav:not(:has(> :not([hidden]))) {
   display: none;
@@ -268,63 +236,34 @@ p {
 .tabs {
   display: flex;
   flex-wrap: wrap;
+  gap: 4px;
 }
 .release-control {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding-block: 3px;
+  gap: 6px;
   color: var(--faint);
   font: 0.875rem / 1.3 system-ui, sans-serif;
 }
-.release-value {
-  position: relative;
-  color: var(--ink);
-}
-.release-value select {
-  appearance: none;
-  padding: 0 19px 0 4px;
-  border: 0;
-  background: none;
+.release-control select {
+  padding-inline: 8px;
   font: var(--label-size) var(--mono);
   font-variant-numeric: tabular-nums;
 }
-.release-value::before,
-.release-value::after {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-}
-.release-value::before {
-  width: 5px;
-  height: 5px;
-  inset: calc(50% - 4px) 5px auto auto;
-  border: solid currentColor;
-  border-width: 0 1.5px 1.5px 0;
-  transform: rotate(45deg);
-}
-.release-value::after {
-  inset: auto 0 8px;
-  border-bottom: 1px solid var(--control-border);
-}
-.release-value:hover,
-.release-value:hover select {
-  color: var(--link);
-}
 .tabs [role="tab"] {
-  border: 0;
-  border-radius: var(--control-radius) var(--control-radius) 0 0;
-  padding: 8px 16px;
+  border-color: transparent;
+  padding-inline: 12px;
   color: var(--faint);
-  font-size: 1.125rem;
+  font: 600 0.875rem / 1.3 system-ui, sans-serif;
 }
 .tabs [role="tab"]:hover {
   color: var(--ink);
+  background: var(--tint);
 }
 .tabs [role="tab"][aria-selected="true"] {
-  color: var(--ink);
-  background: var(--tint);
-  box-shadow: inset 0 -2px 0 var(--ink);
+  color: var(--paper);
+  background: var(--ink);
+  border-color: var(--ink);
 }
 [role="tabpanel"] > .hint:first-child {
   margin-top: 0;
@@ -359,7 +298,7 @@ select {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px 16px;
-  padding: 14px 16px;
+  padding: 8px 12px;
   background: var(--tint);
   border-block: 1px solid var(--rule);
 }
@@ -368,16 +307,31 @@ select {
 .pickers label:not(.check) {
   display: grid;
   gap: 4px;
-  font: 500 var(--label-size) / 1.3 system-ui, sans-serif;
+  font: 600 0.875rem / 1.3 system-ui, sans-serif;
 }
-.matrix-tools select,
-.reference-filters select,
-.pickers select {
+select,
+#reference-search,
+:is(.matrix-summary, .reference-actions, .detail-head) button {
+  padding-inline: 10px;
+  background: var(--paper);
+  font: 1rem / 1.3 system-ui, sans-serif;
+}
+:is(.matrix-summary, .reference-actions, .detail-head) button {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+select:hover,
+#reference-search:hover,
+:is(.matrix-summary, .reference-actions, .detail-head) button:hover {
+  border-color: var(--ink);
+  background: var(--tint);
+}
+:is(.matrix-tools, .reference-filters, .pickers) select,
+#reference-search {
   width: 100%;
   min-width: 0;
-  padding: 0 10px;
-  background: var(--paper);
-  font: 1rem system-ui, sans-serif;
+}
+select {
   text-overflow: ellipsis;
 }
 #reference-search::placeholder {
@@ -385,13 +339,8 @@ select {
   opacity: 1;
 }
 #reference-search {
-  width: 100%;
-  min-width: 0;
   min-height: 44px;
-  padding: 0 10px;
-  font: 1rem system-ui, sans-serif;
   color: var(--ink);
-  background: var(--paper);
   border: 1px solid var(--control-border);
   border-radius: var(--control-radius);
 }
@@ -411,9 +360,17 @@ select {
 .matrix-meta {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
   flex-wrap: wrap;
-  column-gap: 12px;
+  column-gap: 8px;
+}
+:is(.matrix-meta, .reference-meta) .key summary {
+  color: var(--link);
+  font: 600 0.875rem / 1.4 system-ui, sans-serif;
+}
+:is(.matrix-meta, .reference-meta) .key summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .matrix-meta .key[open] {
   flex-basis: 100%;
@@ -432,26 +389,15 @@ select {
 .key dd {
   margin: 0;
 }
-.matrix-caption {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 4px 16px;
-  margin-bottom: 8px;
-  color: var(--faint);
-  font: var(--label-size) / 1.4 system-ui, sans-serif;
-}
-.matrix-caption p {
-  margin: 0;
-}
 .matrix-quick-key {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 14px;
+  gap: 2px 10px;
   list-style: none;
-  margin: 0;
+  margin: 0 0 8px;
   padding: 0;
+  color: var(--faint);
+  font: 0.875rem / 1.4 system-ui, sans-serif;
 }
 .matrix-quick-key b {
   color: var(--ink);
@@ -459,16 +405,13 @@ select {
 .matrix-summary {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   min-height: 44px;
   color: var(--faint);
-  font: var(--label-size) / 1.4 system-ui, sans-serif;
+  font: 0.875rem / 1.4 system-ui, sans-serif;
 }
 .matrix-summary p {
   margin: 0;
-}
-.matrix-summary button {
-  padding: 0 12px;
 }
 .n {
   font-variant-numeric: tabular-nums;
@@ -534,8 +477,8 @@ table {
 @media (min-width: 1050px) {
   /* A single filtered term has room for a horizontal heading. */
   .scroll:has(.term:not([hidden]) ~ .term:not([hidden])) {
-    --term-header-height: 8.5rem;
-    --term-angle: 55deg;
+    --term-header-height: 7rem;
+    --term-angle: 50deg;
     scroll-padding-top: calc(var(--term-header-height) + 0.5rem);
 
     & #matrix th.term {
@@ -562,7 +505,7 @@ table {
       bottom: 0.35rem;
       left: 2.25rem;
       width: max-content;
-      max-width: 14ch;
+      max-width: 12ch;
       text-align: left;
       text-wrap: balance;
     }
@@ -725,8 +668,6 @@ table {
 }
 .detail-head button {
   flex: none;
-  padding: 0 10px;
-  font-size: 0.9375rem;
 }
 .detail-status {
   width: fit-content;
@@ -764,7 +705,7 @@ table {
   display: flex;
   flex-wrap: wrap;
   gap: 12px 24px;
-  margin: 12px 0 16px;
+  margin: 0 0 8px;
 }
 .pickers label:not(.check) {
   flex: 1 1 13rem;
@@ -891,17 +832,15 @@ table {
   gap: 12px;
 }
 .reference-layout {
-  margin-top: 12px;
+  margin-top: 6px;
   overflow-wrap: anywhere;
 }
 .reference-meta {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   flex-wrap: wrap;
   gap: 0 12px;
-  padding-bottom: 8px;
-  font: var(--label-size) / 1.4 system-ui, sans-serif;
+  font: 0.875rem / 1.4 system-ui, sans-serif;
 }
 .reference-meta p {
   margin: 4px 0;
@@ -912,15 +851,12 @@ table {
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 10px;
+  margin-inline-start: auto;
 }
 .reference-actions a {
   display: inline-flex;
   align-items: center;
   min-height: 28px;
-}
-.reference-actions button {
-  min-height: 40px;
-  padding-inline: 10px;
 }
 .reference-list {
   list-style: none;
@@ -1007,8 +943,9 @@ table {
   border-top: 1px solid var(--rule);
   font-size: 1rem;
 }
-.about-crosswalks {
-  margin: 0 0 4px;
+.reference-meta .about-crosswalks[open] {
+  flex-basis: 100%;
+  padding-bottom: 8px;
 }
 @media (max-width: 879px) {
   .reference-answer-heading {
@@ -1076,27 +1013,31 @@ table {
   }
 }
 @media (max-width: 560px) {
-  .slug {
-    gap: 0 16px;
-  }
   .side {
     gap: 4px 10px;
   }
   .tabs [role="tab"] {
-    padding-inline: 10px;
-    font-size: 1rem;
+    padding-inline: 6px;
+  }
+  .release-control {
+    font-size: 0.8125rem;
+  }
+  .release-control select {
+    padding-inline: 5px;
   }
   .matrix-tools {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding-inline: 10px;
-    gap: 8px 10px;
+    padding-inline: 8px;
+    gap: 8px;
+  }
+  .reference-actions {
+    margin-inline-start: 0;
   }
   .pickers {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px 10px;
   }
-  .pickers label:first-child,
   .pickers .check {
     grid-column: 1 / -1;
   }
@@ -1104,7 +1045,10 @@ table {
     --format-width: 8rem;
   }
   #matrix thead th.term {
-    min-width: 6.25rem;
+    min-width: 7rem;
+  }
+  #matrix thead code {
+    font-size: 0.8125rem;
   }
   .route-head {
     display: none;
@@ -1138,7 +1082,12 @@ table {
   }
 }
 @media (forced-colors: active) {
-  .tabs [role="tab"][aria-selected="true"],
+  .tabs [role="tab"][aria-selected="true"] {
+    forced-color-adjust: none;
+    color: HighlightText;
+    background: Highlight;
+    border-color: Highlight;
+  }
   .reference-row[aria-current="true"] {
     border-bottom: 2px solid Highlight;
   }

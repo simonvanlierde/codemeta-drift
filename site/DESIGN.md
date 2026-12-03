@@ -12,8 +12,9 @@ the source of truth for values.
   latin woff2 in `fonts/` (Newsreader 400 and italic; JetBrains Mono 400 and 700), with the licence texts beside them. The CSP
   allows only the page's own files, so no font host. Fallbacks are the system serif and mono stacks. Body text is 18px Newsreader.
   Filter labels, row names and counts use the system sans serif.
-- **Flat.** Hairlines and one dashed rule under the slug. Form controls have a 4 px radius. Lookup rows
-  and matrix cells stay square so their edges align with the rules. The selected cell gets a 2 px ink inset.
+- **Flat.** Hairlines and one dashed rule under the masthead. The selected tab uses ink. Form controls
+  have a 4 px radius and use the paper tint on hover. Lookup rows and matrix cells stay square so their
+  edges align with the rules. The selected cell gets a 2 px ink inset.
 - **Navigation.** Lookup opens by default. Compare shows two formats, and Matrix shows citation coverage across formats.
   The footer links the main-branch change report.
   The old `#route`, `#matrix`, `#upstream` and cell links still work.
@@ -27,7 +28,8 @@ the source of truth for values.
 - **Docs.** The header links to `docs/`. The docs logo links back here.
 - **Theme.** The borderless toggle uses the same icons and System, Light, Dark cycle as the docs.
   The selected theme is remembered by the landing page.
-- **Coverage counts.** Matrix labels the release-wide review, current matches and whole-format tallies separately.
+- **Coverage counts.** The matrix key holds the release-wide review. The visible count follows the
+  active filters. The last column still counts cells across the whole format.
 - **Matrix.** Formats are grouped by reviewed crosswalks, reviewed formats with no CodeMeta crosswalk,
   and unreviewed crosswalks. The reviewed groups use a fixed order that puts citation and repository
   metadata ahead of package manifests. Unreviewed crosswalks are alphabetical by label.
