@@ -460,29 +460,39 @@ function interpretation(cell, mapping) {
 }
 
 function setupTheme() {
-  const select = document.getElementById("theme");
+  const button = document.getElementById("theme");
+  const icon = button.querySelector("use");
+  const [sprite] = icon.getAttribute("href").split("#");
   const key = "codemeta-drift-theme";
-  const set = (value) => {
-    if (value === "light" || value === "dark") document.documentElement.dataset.theme = value;
-    else delete document.documentElement.dataset.theme;
-  };
+  const modes = ["system", "light", "dark"];
+  const labels = ["Switch to light mode", "Switch to dark mode", "Switch to system preference"];
+  let current = 0;
   try {
-    const saved = localStorage.getItem(key);
-    if (saved === "light" || saved === "dark") select.value = saved;
+    current = Math.max(0, modes.indexOf(localStorage.getItem(key)));
   } catch {
     // The control still works for this page when browser storage is blocked.
   }
-  set(select.value);
-  select.addEventListener("change", () => {
-    set(select.value);
+
+  const apply = () => {
+    const mode = modes[current];
+    if (mode === "system") delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = mode;
+    icon.setAttribute("href", `${sprite}#${mode}`);
+    button.setAttribute("aria-label", labels[current]);
+    button.title = labels[current];
+  };
+  apply();
+  button.hidden = false;
+  button.addEventListener("click", () => {
+    current = (current + 1) % modes.length;
+    apply();
     try {
-      if (select.value === "system") localStorage.removeItem(key);
-      else localStorage.setItem(key, select.value);
+      if (current === 0) localStorage.removeItem(key);
+      else localStorage.setItem(key, modes[current]);
     } catch {
       // The preference has already been applied.
     }
   });
-  select.closest("label").hidden = false;
 }
 
 function crosswalkReference(data, tag, matrixProperties) {

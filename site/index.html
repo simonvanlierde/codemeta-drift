@@ -31,13 +31,12 @@
   </div>
   <div class="side">
     <a href="https://simonvanlierde.com/codemeta-drift/docs/">Docs</a>
-    <label class="theme" hidden>Theme
-      <select id="theme">
-        <option value="system">System</option>
-        <option value="light">Light</option>
-        <option value="dark">Dark</option>
-      </select>
-    </label>
+    <button class="theme" id="theme" type="button" aria-label="Switch to light mode" hidden>
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor"
+        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <use href="theme-icons.svg#system"/>
+      </svg>
+    </button>
   </div>
 </header>
 <main class="wrap" id="content" tabindex="-1">
@@ -64,7 +63,7 @@
       <button type="button" role="tab" id="tab-matrix" aria-controls="panel-matrix" aria-selected="false" tabindex="-1">Matrix</button>
     </div>
     <label class="release-control" id="release-control" hidden>Release
-      <select id="release-picker" aria-label="CodeMeta release"></select>
+      <span class="release-value"><select id="release-picker" aria-label="CodeMeta release"></select></span>
     </label>
   </div>
 

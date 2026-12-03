@@ -163,15 +163,17 @@ a:hover {
   align-items: center;
   min-height: 44px;
 }
-.theme {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font: 0.875rem system-ui, sans-serif;
+button.theme {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
 }
-.theme select {
-  padding: 0 6px;
-  background: var(--paper);
+button.theme:hover {
+  color: var(--link);
 }
 .lead {
   display: flex;
@@ -270,13 +272,44 @@ p {
 .release-control {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   padding-block: 3px;
+  color: var(--faint);
   font: 0.875rem / 1.3 system-ui, sans-serif;
 }
-.release-control select {
-  padding-inline: 8px;
-  background: var(--paper);
+.release-value {
+  position: relative;
+  color: var(--ink);
+}
+.release-value select {
+  appearance: none;
+  padding: 0 19px 0 4px;
+  border: 0;
+  background: none;
+  font: var(--label-size) var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.release-value::before,
+.release-value::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+.release-value::before {
+  width: 5px;
+  height: 5px;
+  inset: calc(50% - 4px) 5px auto auto;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.release-value::after {
+  inset: auto 0 8px;
+  border-bottom: 1px solid var(--control-border);
+}
+.release-value:hover,
+.release-value:hover select {
+  color: var(--link);
 }
 .tabs [role="tab"] {
   border: 0;

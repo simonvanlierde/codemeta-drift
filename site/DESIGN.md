@@ -25,7 +25,8 @@ the source of truth for values.
 - **Releases.** One selector applies to Lookup, Compare and Matrix. The main-branch report always compares
   with the newest release, even when opened from an older lookup.
 - **Docs.** The header links to `docs/`. The docs logo links back here.
-- **Theme.** The header follows the system setting unless the reader chooses Light or Dark.
+- **Theme.** The borderless toggle uses the same icons and System, Light, Dark cycle as the docs.
+  The selected theme is remembered by the landing page.
 - **Coverage counts.** Matrix labels the release-wide review, current matches and whole-format tallies separately.
 - **Matrix.** Formats are grouped by reviewed crosswalks, reviewed formats with no CodeMeta crosswalk,
   and unreviewed crosswalks. The reviewed groups use a fixed order that puts citation and repository
