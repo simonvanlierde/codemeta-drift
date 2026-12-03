@@ -3,7 +3,7 @@
 // Every string goes in through textContent: cells and reasons come from crosswalk files.
 
 import {
-  cellHref, cellWords, chosenTag, compareHref, crosswalkFormats, hubTerm, linkParts, lookupHref, lookupRows, matrixFilter, matrixHref, matrixKey, needed, pageTitle, parseFragment,
+  cellHref, cellWords, chosenTag, compareHref, crosswalkFormats, hubTerm, linkParts, lookupHref, lookupMatrixTerm, lookupRows, matrixFilter, matrixHref, matrixKey, needed, pageTitle, parseFragment,
   routeEmpty, scoreCaption, sourceHref, splitByCrosswalk, tabStop, upstreamLines,
   codeMetaSources, retiredFieldTerm, termKind,
 } from "./fragment.mjs";
@@ -72,7 +72,7 @@ function matrix(data, unreviewed, onPick) {
   const table = document.getElementById("matrix");
   const head = el("tr", {}, el("th", { scope: "col" }, "Format"));
   for (const term of data.terms) head.append(el("th", { scope: "col", class: "term" }, termCode(term, termKind(term, data.properties?.[term]))));
-  head.append(el("th", { scope: "col", class: "tally" }, "As written"));
+  head.append(el("th", { scope: "col", class: "tally" }, "Whole format"));
   table.append(el("thead", {}, head));
   const formats = [...data.formats].sort((a, b) => rank(a) - rank(b)).map((format) => ({ format, label: label(format) }));
   const { own, added } = splitByCrosswalk(formats, data.cells);
@@ -242,6 +242,10 @@ function detail(statuses, formats, coverage, upstream) {
 // Every mark in words: the reviewed statuses, then the shapes of the crosswalks nobody reviewed.
 function markKey(statuses, shapes) {
   const box = document.getElementById("key");
+  const quick = document.getElementById("matrix-quick-key");
+  for (const name of ["as-is", "scope", "notation", "corrected", "added"]) {
+    if (statuses[name]) quick.append(el("li", {}, el("b", {}, statuses[name].mark), ` ${statusLabel(name)}`));
+  }
   for (const [heading, set] of [["Reviewed crosswalks", statuses], ["Not reviewed", shapes ?? {}]]) {
     // A mark can mean one thing for reviewed cells and another for unreviewed ones, so each group lists its own.
     const seen = new Set();
@@ -323,7 +327,7 @@ function filters(data, formats, shapes, clearDetails) {
       if (!available[i] && cell.hasAttribute("aria-current")) clearDetails();
     }
     reset.hidden = !controls.some((control) => control.value);
-    results.textContent = state.summary;
+    results.textContent = `Matches · ${state.summary}`;
     scroll.scrollTo(0, 0);
   };
   const open = (requested = "") => {
@@ -423,9 +427,9 @@ function upstreamSection(upstream, tag) {
 
 function permalink(tag, file, property, announcement) {
   const { parent } = property;
-  const action = navigator.clipboard ? "Copy link" : "Link";
+  const action = navigator.clipboard ? "Copy lookup link" : "Open exact lookup";
   const link = el("a", {
-    class: "reference-permalink", href: lookupHref(tag, file, parent, property.property),
+    href: lookupHref(tag, file, parent, property.property),
     "aria-label": `${action} to ${parent} ${property.property}`,
   }, action);
   link.addEventListener("click", async (event) => {
@@ -436,7 +440,7 @@ function permalink(tag, file, property, announcement) {
       announcement.textContent = "";
       announcement.textContent = `Link copied for ${parent} ${property.property}.`;
       link.textContent = "Copied";
-      setTimeout(() => { link.textContent = "Copy link"; }, 1600);
+      setTimeout(() => { link.textContent = action; }, 1600);
     } catch {
       location.assign(link.href);
     }
@@ -447,12 +451,12 @@ function permalink(tag, file, property, announcement) {
 function interpretation(cell, mapping) {
   if (!Object.hasOwn(cell, "review")) return null;
   const evidence = cell.term
-    ? el("a", { class: "reference-evidence", href: cellHref(mapping, cell.term) }, "Review evidence")
-    : cell.evidence ? el("a", { class: "reference-evidence", href: cell.evidence[1] }, cell.evidence[0]) : null;
+    ? el("a", { href: cellHref(mapping, cell.term) }, "Review evidence")
+    : cell.evidence ? el("a", { href: cell.evidence[1] }, cell.evidence[0]) : null;
   return el("div", { class: "reference-check" },
-    el("small", { class: "reference-scope" }, "Our check"),
+    el("h3", {}, "Reviewed interpretation"),
     cell.review === null ? "No direct equivalent" : code(cell.review),
-    cell.scope ? el("small", { class: "reference-scope" }, cell.scope) : null, evidence);
+    cell.scope ? el("p", { class: "reference-secondary" }, cell.scope) : null, evidence);
 }
 
 function setupTheme() {
@@ -481,12 +485,13 @@ function setupTheme() {
   select.closest("label").hidden = false;
 }
 
-function crosswalkReference(data, tag) {
+function crosswalkReference(data, tag, matrixProperties) {
   if (!data?.formats.length) return null;
   const format = document.getElementById("reference-format");
   const search = document.getElementById("reference-search");
   const body = document.getElementById("reference-rows");
   const unlisted = document.getElementById("reference-unlisted");
+  const columns = document.getElementById("reference-columns");
   const disclosure = document.getElementById("reference-disclosure");
   const unmatched = document.getElementById("reference-unmatched");
   const summary = document.getElementById("reference-summary");
@@ -495,57 +500,111 @@ function crosswalkReference(data, tag) {
   const notice = document.getElementById("reference-notice");
   const reset = document.getElementById("reference-reset");
   const announcement = document.getElementById("reference-copy-status");
+  const answer = document.getElementById("reference-answer");
+  const dock = document.getElementById("reference-dock");
+  const wide = matchMedia("(min-width: 880px)");
   const formats = [...data.formats].sort((a, b) => a.label.localeCompare(b.label));
   for (const item of formats) format.append(el("option", { value: item.file }, item.label));
   const first = formats.find((item) => item.file === "crosswalks/DataCite.csv") ?? formats[0];
   format.value = first.file;
   if (data.context_only.length || data.table_only.length) {
     context.hidden = false;
-    context.append("This view follows the property table. ",
+    context.append("Lookup follows the property table. ",
       el("a", { href: sourceHref(data.commit, "codemeta.jsonld") }, "The JSON-LD context"),
       data.context_only.length ? ` adds ${data.context_only.join(", ")}.` : " differs.",
       data.table_only.length ? ` Only in the property table: ${data.table_only.join(", ")}.` : "");
   }
+
   let exact = null;
   let expanded = false;
+  let selected = null;
+  const value = (cell) => cell.state === "populated" ? code(cell.cell) : el("span", { class: "reference-secondary" },
+    cell.state === "ambiguous" ? "Can’t match the source row to this property" : "No mapping listed");
+  const placeAnswer = () => {
+    const parent = wide.matches || !selected ? dock : selected.row;
+    if (answer.parentElement === parent) return;
+    const focused = answer.contains(document.activeElement) ? document.activeElement : null;
+    parent.append(answer);
+    focused?.focus({ preventScroll: true });
+  };
+  answer.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") selected?.button.focus();
+  });
+  const pick = (entry, current, focus = false) => {
+    selected?.button.removeAttribute("aria-current");
+    selected = entry ?? null;
+    placeAnswer();
+    answer.hidden = !entry;
+    if (!entry) {
+      answer.replaceChildren();
+      return;
+    }
+    const { property, cell, button } = entry;
+    button.setAttribute("aria-current", "true");
+    const heading = el("h2", { id: "reference-property", tabindex: "-1" }, termCode(property.property));
+    const term = lookupMatrixTerm(property, cell.term, matrixProperties);
+    answer.replaceChildren(
+      el("div", { class: "reference-answer-heading" },
+        el("p", { class: "reference-secondary" }, current.label),
+        heading,
+        el("p", { class: "reference-secondary" }, termCode(property.parent))),
+      el("div", { class: "reference-published" },
+        el("h3", {}, "Published crosswalk"), el("p", {}, value(cell)),
+        cell.line === null ? null : el("a", { href: sourceHref(data.commit, current.file, cell.line) }, "Original CSV row")),
+      interpretation(cell, current.mapping),
+      el("div", { class: "reference-links" },
+        el("a", { href: sourceHref(data.commit, "properties_description.csv", property.line) }, "Property definition"),
+        permalink(tag, current.file, property, announcement),
+        term ? el("a", { href: matrixHref(term) }, "See across formats") : null),
+    );
+    if (focus) (wide.matches ? heading : answer).focus();
+  };
+
   const draw = (warning = "") => {
-    const selected = formats.find((item) => item.file === format.value) ?? first;
+    const current = formats.find((item) => item.file === format.value) ?? first;
     const query = search.value.trim().toLowerCase();
-    const matches = lookupRows(data.properties, selected.cells, query, exact);
+    const matches = lookupRows(data.properties, current.cells, query, exact);
     const listed = matches.filter(([, cell]) => cell.state === "populated").length;
-    const rows = matches.map(([property, cell]) => {
-      const original = cell.state === "populated" ? code(cell.cell) : el("span", { class: "reference-unlisted" },
-        cell.state === "ambiguous" ? "Can’t match the source row to this property" : "No mapping listed");
-      const raw = cell.line === null ? original : el("a", { href: sourceHref(data.commit, selected.file, cell.line) }, original);
-      return el("tr", {},
-        el("th", { scope: "row" }, el("a", { href: sourceHref(data.commit, "properties_description.csv", property.line) }, termCode(property.property)),
-          el("div", { class: "reference-row-meta" }, el("small", { class: "reference-scope" }, termCode(property.parent)),
-            permalink(tag, selected.file, property, announcement))),
-        el("td", { "data-source-state": cell.state }, raw, interpretation(cell, selected.mapping)));
+    const entries = matches.map(([property, cell]) => {
+      const row = el("li");
+      const review = Object.hasOwn(cell, "review")
+        ? el("small", { class: "reference-secondary" }, cell.review === null ? "No direct equivalent" : "Reviewed")
+        : null;
+      const button = el("button", { type: "button", class: "reference-row", "aria-controls": "reference-answer" },
+        el("span", {}, termCode(property.property), el("small", { class: "reference-secondary" }, termCode(property.parent))),
+        el("span", { class: "reference-preview" }, value(cell), review));
+      const entry = { property, cell, button, row };
+      button.addEventListener("click", (event) => pick(entry, current, event.detail === 0));
+      row.append(button);
+      return entry;
     });
-    const extras = exact ? [] : selected.unmatched.filter((row) => row.property.toLowerCase().includes(query));
-    unmatched.replaceChildren(
-      el("tr", {}, el("th", { colspan: "2", scope: "rowgroup" }, "Only in the crosswalk CSV")),
-      ...extras.map((row) => el("tr", {}, el("th", { scope: "row" }, code(row.property)),
-        el("td", {}, el("a", { href: sourceHref(data.commit, selected.file, row.line) },
-          row.cell.trim() ? code(row.cell) : "Empty cell")))));
+    const fold = !query && !exact && listed > 0 && listed < entries.length;
+    const folded = fold && !expanded;
+    const visible = folded ? entries.slice(0, listed) : entries;
+    const next = visible.find(({ property }) => property === selected?.property)
+      ?? (wide.matches || query || exact ? visible[0] : null);
+    columns.hidden = !entries.length;
+    body.hidden = !listed;
+    body.replaceChildren(...entries.slice(0, listed).map(({ row }) => row));
+    unlisted.replaceChildren(...entries.slice(listed).map(({ row }) => row));
+    unlisted.hidden = listed === entries.length || folded;
+    pick(next, current);
+    const extras = exact ? [] : current.unmatched.filter((row) => row.property.toLowerCase().includes(query));
+    unmatched.querySelector("ul").replaceChildren(...extras.map((row) => el("li", {},
+      el("a", { class: "reference-row", href: sourceHref(data.commit, current.file, row.line) },
+        termCode(row.property), row.cell.trim() ? code(row.cell) : "Empty cell"))));
     unmatched.hidden = !extras.length;
-    body.closest("table").hidden = !rows.length && !extras.length;
-    const fold = !query && !exact && listed > 0 && listed < rows.length;
-    body.replaceChildren(...rows.slice(0, listed));
-    unlisted.replaceChildren(...rows.slice(listed));
-    unlisted.hidden = listed === rows.length || (fold && !expanded);
     disclosure.hidden = !fold;
-    disclosure.textContent = expanded ? "Hide unlisted" : `Show ${rows.length - listed} unlisted`;
+    disclosure.textContent = expanded ? "Hide unlisted" : `Show ${entries.length - listed} unlisted`;
     disclosure.setAttribute("aria-expanded", String(!unlisted.hidden));
     reset.hidden = !query && !exact;
-    const count = rows.length === 1 ? (listed ? "1 property with an entry" : "1 property without a listed entry")
-      : rows.length ? `${listed} of ${rows.length} ${query ? "matching " : ""}properties have an entry`
-        : extras.length ? "No matching CodeMeta properties" : "No matching properties";
+    const count = entries.length === 1 ? (listed ? "1 property with an entry" : "1 property without a listed entry")
+      : entries.length ? `${listed} of ${entries.length} ${query ? "matching " : ""}properties have an entry`
+        : extras.length ? "No matching CodeMeta properties" : "No matching properties. Try another name.";
     summary.textContent = extras.length ? `${count} · ${extras.length} CSV-only ${extras.length === 1 ? "row" : "rows"}` : count;
-    source.href = sourceHref(data.commit, selected.file);
+    source.href = sourceHref(data.commit, current.file);
     notice.textContent = warning;
-    notice.hidden = !notice.textContent;
+    notice.hidden = !warning;
   };
   const href = () => {
     const query = search.value.trim();
@@ -557,16 +616,18 @@ function crosswalkReference(data, tag) {
     history.replaceState(null, "", href());
     draw();
   };
+  wide.addEventListener("change", () => {
+    if (wide.matches && !selected) draw(notice.textContent);
+    else placeAnswer();
+  });
   format.addEventListener("change", () => {
     expanded = false;
+    selected = null;
     filter();
   });
   disclosure.addEventListener("click", () => {
     expanded = !expanded;
-    const count = unlisted.rows.length;
-    unlisted.hidden = !expanded;
-    disclosure.textContent = expanded ? "Hide unlisted" : `Show ${count} unlisted`;
-    disclosure.setAttribute("aria-expanded", String(expanded));
+    draw();
   });
   search.addEventListener("input", filter);
   reset.addEventListener("click", () => {
@@ -577,17 +638,20 @@ function crosswalkReference(data, tag) {
   draw();
   const open = (target) => {
     if (!target.format) return;
-    const selected = formats.find((item) => item.file === target.format);
-    if (!selected) {
-      expanded = false;
+    const current = formats.find((item) => item.file === target.format);
+    if (!current) {
       format.value = first.file;
       search.value = "";
-      exact = null;
+      exact = selected = null;
+      expanded = false;
       draw("That crosswalk is not in this release. Choose another format or release.");
       return;
     }
-    format.value = selected.file;
-    expanded = false;
+    if (format.value !== current.file) {
+      expanded = false;
+      selected = null;
+    }
+    format.value = current.file;
     exact = target.property ? target : null;
     search.value = target.property ?? target.query ?? "";
     draw(exact && !data.properties.some((p) => p.property === exact.property && p.parent === exact.parent)
@@ -603,6 +667,7 @@ let defaultView = "matrix";
 function showView(name, focus = false) {
   const primary = TABS.includes(name);
   document.getElementById("tabs").hidden = !primary;
+  document.getElementById("release-control").hidden = !primary;
   for (const other of VIEWS) {
     const on = other === name;
     document.getElementById(`panel-${other}`).hidden = !on;
@@ -701,24 +766,24 @@ function score(data) {
     bar.append(part);
   }
   document.getElementById("score").append(bar, el("figcaption", {},
-    el("p", {}, el("strong", {}, `${asIs} of ${of}`), " cells work as written"),
-    el("details", {}, el("summary", {}, `Selected fields in ${formats} CodeMeta crosswalks`),
+    el("p", {}, "Release-wide review · ", el("strong", {}, `${asIs} of ${of}`), " cells work as written"),
+    el("details", {}, el("summary", {}, `What was counted in ${formats} reviewed crosswalks`),
       el("p", {}, ...parts.flatMap(([mark, words]) => [el("span", { "aria-hidden": "true" }, mark), words])))));
 }
 
 function releases(tags, tag) {
-  for (const select of document.querySelectorAll(".release-picker")) {
-    for (const version of tags) select.append(el("option", { value: version }, version));
-    select.value = tag;
-    select.addEventListener("change", () => {
-      const chosen = parseFragment(location.hash);
-      const format = document.getElementById("reference-format").value;
-      const fragment = (!chosen || (chosen.tab === "reference" && !chosen.format)) && format
-        ? lookupHref(select.value, format).split("#", 2)[1]
-        : location.hash.slice(1);
-      location.assign(`?tag=${encodeURIComponent(select.value)}${fragment ? `#${fragment}` : ""}`);
-    });
-  }
+  const select = document.getElementById("release-picker");
+  for (const version of tags) select.append(el("option", { value: version }, version));
+  select.value = tag;
+  select.closest("label").hidden = false;
+  select.addEventListener("change", () => {
+    const chosen = parseFragment(location.hash);
+    const format = document.getElementById("reference-format").value;
+    const fragment = (!chosen || (chosen.tab === "reference" && !chosen.format)) && format
+      ? lookupHref(select.value, format).split("#", 2)[1]
+      : location.hash.slice(1);
+    location.assign(`?tag=${encodeURIComponent(select.value)}${fragment ? `#${fragment}` : ""}`);
+  });
 }
 
 async function load(file) {
@@ -755,7 +820,7 @@ async function start() {
   const grid = filters(coverage, formats, unreviewed?.statuses, inspector.clear);
   markKey(coverage.statuses, unreviewed?.statuses);
   const compare = route(coverage);
-  const lookup = crosswalkReference(reference, tag);
+  const lookup = crosswalkReference(reference, tag, coverage.properties ?? {});
   document.getElementById("tab-reference").hidden = !lookup;
   defaultView = lookup ? "reference" : "matrix";
   upstreamSection(latest.upstream, newest);

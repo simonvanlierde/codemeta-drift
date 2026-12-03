@@ -40,6 +40,14 @@ export function lookupRows(properties, cells, query = "", exact = null) {
   return [...listed, ...other];
 }
 
+// A review can disambiguate a narrower matrix term. Otherwise require the exact CodeMeta property.
+export function lookupMatrixTerm(property, reviewedTerm, properties) {
+  if (reviewedTerm && Object.hasOwn(properties, reviewedTerm)) return reviewedTerm;
+  const { parent, property: name } = property;
+  if (name === "identifier") return undefined; // Matrix uses separate DOI, ORCID and SWHID columns.
+  return Object.hasOwn(properties, name) && properties[name] === `${parent} ${name}` ? name : undefined;
+}
+
 // SSSOM identifiers use term, field and format fragments. Cell links name the exact row and column.
 // A bare view name opens its tab.
 // Returns null for a fragment that selects nothing, including a malformed escape.

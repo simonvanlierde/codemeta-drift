@@ -17,15 +17,16 @@ the source of truth for values.
 - **Navigation.** Lookup opens by default. Compare shows two formats, and Matrix shows citation coverage across formats.
   The footer links the main-branch change report.
   The old `#route`, `#matrix`, `#upstream` and cell links still work.
-- **Lookup.** Release, format and property search share one toolbar. Rows with an entry come first.
-  A review appears beneath the source entry only where we checked it. All properties stay searchable.
-  Unlisted rows start collapsed when there are entries. Search and exact links include them.
-  Copy links pin the exact property and parent type, not just its name.
-- **Releases.** The active view selects a tagged release. The main-branch report always compares
+- **Lookup.** Search and format sit above a compact list of properties and published fields. Select a row
+  to open the source and review beside it on wide screens, or below it on narrow screens. On a phone,
+  a fresh unfiltered list starts closed. Rows with an entry come first. Unlisted rows start collapsed
+  when there are entries. Search and exact links include them.
+  The answer links to the original row, property definition and matching matrix term when available.
+- **Releases.** One selector applies to Lookup, Compare and Matrix. The main-branch report always compares
   with the newest release, even when opened from an older lookup.
 - **Docs.** The header links to `docs/`. The docs logo links back here.
 - **Theme.** The header follows the system setting unless the reader chooses Light or Dark.
-- **Coverage counts.** The count and status bar belong to the matrix, not the lookup.
+- **Coverage counts.** Matrix labels the release-wide review, current matches and whole-format tallies separately.
 - **Matrix.** Formats are grouped by reviewed crosswalks, reviewed formats with no CodeMeta crosswalk,
   and unreviewed crosswalks. The reviewed groups use a fixed order that puts citation and repository
   metadata ahead of package manifests. Unreviewed crosswalks are alphabetical by label.

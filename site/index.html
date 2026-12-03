@@ -41,62 +41,72 @@
   </div>
 </header>
 <main class="wrap" id="content" tabindex="-1">
-  <h1 class="page-title">CodeMeta crosswalks</h1>
-  <p class="hint lookup-intro">Look up where formats put software names, authors and DOIs.</p>
-  <details class="key about-crosswalks">
-    <summary>How to read the crosswalks</summary>
-    <p>CodeMeta gives software details common names. A crosswalk is a table that connects those names
-      to fields in another format. For example, CodeMeta uses <code>identifier</code> for several kinds of
-      ID. If you want the software’s DOI in Zenodo, look for <code>doi</code>.</p>
-    <p>Use <strong>Lookup</strong> to see what CodeMeta published for a format and release.
-      If no mapping is listed, the crosswalk leaves that property empty or leaves it out. The format
-      might still support it. Where we’ve checked an entry, we show what we found underneath.</p>
-    <p>Use <strong>Compare</strong> to see reviewed citation paths side by side and <strong>Matrix</strong>
-      to see coverage across formats. Paths tell you where to find values, not how to convert them.</p>
-    <p id="reference-context" hidden></p>
-  </details>
+  <div class="page-lead">
+    <h1 class="page-title">CodeMeta crosswalks</h1>
+    <details class="key about-crosswalks">
+      <summary>How to read the crosswalks</summary>
+      <p>CodeMeta gives software details common names. A crosswalk connects those names to fields in another format.
+        A published entry might be wrong or incomplete. A missing entry does not mean that the format lacks the field.</p>
+      <p>Paths tell you where to find values, not how to convert them.</p>
+      <p id="reference-context" hidden></p>
+    </details>
+  </div>
   <noscript><p class="note">This page needs JavaScript for lookup and comparison. The documentation has
     <a href="https://simonvanlierde.com/codemeta-drift/docs/coverage/">the same matrix for each release</a>.
     An SSSOM subject id that links here is explained in
     <a href="https://simonvanlierde.com/codemeta-drift/docs/crosswalk-hub/">the crosswalk hub docs</a>.</p></noscript>
 
   <p id="load-status" class="hint" role="status">Loading crosswalk coverage…</p>
-  <div class="tabs" id="tabs" role="tablist" aria-label="Views" hidden>
-    <button type="button" role="tab" id="tab-reference" aria-controls="panel-reference" aria-selected="true">Lookup</button>
-    <button type="button" role="tab" id="tab-route" aria-controls="panel-route" aria-selected="false" tabindex="-1">Compare</button>
-    <button type="button" role="tab" id="tab-matrix" aria-controls="panel-matrix" aria-selected="false" tabindex="-1">Matrix</button>
+  <div class="crosswalk-nav">
+    <div class="tabs" id="tabs" role="tablist" aria-label="Views" hidden>
+      <button type="button" role="tab" id="tab-reference" aria-controls="panel-reference" aria-selected="true">Lookup</button>
+      <button type="button" role="tab" id="tab-route" aria-controls="panel-route" aria-selected="false" tabindex="-1">Compare</button>
+      <button type="button" role="tab" id="tab-matrix" aria-controls="panel-matrix" aria-selected="false" tabindex="-1">Matrix</button>
+    </div>
+    <label class="release-control" id="release-control" hidden>Release
+      <select id="release-picker" aria-label="CodeMeta release"></select>
+    </label>
   </div>
 
   <section role="tabpanel" id="panel-reference" aria-labelledby="tab-reference" hidden>
-    <div class="matrix-tools" role="group" aria-label="Filter the reference">
-      <label>CodeMeta release <select class="release-picker"></select></label>
-      <label>Format <select id="reference-format"></select></label>
+    <p class="hint view-purpose">Find what CodeMeta published for a property and format.</p>
+    <div class="reference-filters" role="group" aria-label="Filter the reference">
       <label>Find a property <input id="reference-search" type="search" placeholder="e.g. author"></label>
-    </div>
-    <div class="reference-meta">
-      <p id="reference-summary" role="status"></p>
-      <div class="reference-actions">
-        <button id="reference-reset" type="button" hidden>Clear search</button>
-        <button id="reference-disclosure" type="button" aria-controls="reference-unlisted" aria-expanded="false" hidden></button>
-        <a id="reference-source">Source CSV</a>
-      </div>
+      <label>Format <select id="reference-format"></select></label>
     </div>
     <p id="reference-notice" class="hint" role="status" hidden></p>
     <p id="reference-copy-status" class="vh" role="status"></p>
-    <table class="counts reference">
-      <caption class="vh">CodeMeta properties and crosswalk entries by parent type</caption>
-      <thead><tr><th scope="col">CodeMeta property</th><th scope="col">What the crosswalk lists</th></tr></thead>
-      <tbody id="reference-rows"></tbody>
-      <tbody id="reference-unlisted" hidden></tbody>
-      <tbody id="reference-unmatched" hidden></tbody>
-    </table>
+    <div class="reference-layout">
+      <div>
+        <div class="reference-meta">
+          <p id="reference-summary" role="status"></p>
+          <div class="reference-actions">
+            <button id="reference-reset" type="button" hidden>Clear search</button>
+            <button id="reference-disclosure" type="button" aria-controls="reference-unlisted" aria-expanded="false" hidden></button>
+            <a id="reference-source">Source CSV</a>
+          </div>
+        </div>
+        <div id="reference-columns" class="reference-columns" aria-hidden="true" hidden>
+          <span>CodeMeta property</span><span>Published field</span>
+        </div>
+        <ul class="reference-list" id="reference-rows" aria-label="Properties with an entry" hidden></ul>
+        <ul class="reference-list" id="reference-unlisted" aria-label="Properties without an entry" hidden></ul>
+        <div id="reference-unmatched" hidden>
+          <h2>Only in the crosswalk CSV</h2>
+          <ul class="reference-list"></ul>
+        </div>
+      </div>
+      <div id="reference-dock">
+        <aside class="reference-answer" id="reference-answer" tabindex="-1" aria-labelledby="reference-property" hidden></aside>
+      </div>
+    </div>
   </section>
 
   <section role="tabpanel" id="panel-matrix" aria-labelledby="tab-matrix" hidden>
-    <h2>Citation coverage matrix</h2>
+    <h2>Citation coverage across formats</h2>
+    <p class="hint view-purpose">Scan the reviewed and unreviewed crosswalks. Open a cell to see its source and review status.</p>
     <figure class="score" id="score"></figure>
-    <div id="filters" class="matrix-tools matrix-filters" role="group" aria-label="Filter the matrix">
-      <label>CodeMeta release <select class="release-picker"></select></label>
+    <div id="filters" class="matrix-tools" role="group" aria-label="Filter the matrix">
       <label>Format <select id="matrix-format"></select></label>
       <label>Mapping term <select id="matrix-term"></select></label>
       <label>Status <select id="matrix-status"></select></label>
@@ -107,7 +117,7 @@
         <button type="button" id="matrix-reset" hidden>Clear filters</button>
       </div>
       <details class="key">
-        <summary>Matrix key and downloads</summary>
+        <summary>Full key and downloads</summary>
         <p>Selected properties used by citation tools appear in columns. Rows are formats. Columns marked “extra” are citation fields or JSON-LD types, not CodeMeta properties.
           <code>swhid</code> is derived from CodeMeta’s <code>identifier</code> property. Here <code>identifier</code>
           means the software’s DOI and <code>author.@id</code> looks for an ORCID. CodeMeta allows other identifiers.
@@ -124,6 +134,10 @@
           See the <a href="https://simonvanlierde.com/codemeta-drift/docs/mapping-export/">mapping export docs</a>.</p>
       </details>
     </div>
+    <div class="matrix-caption">
+      <ul class="matrix-quick-key" id="matrix-quick-key" aria-label="Common matrix marks"></ul>
+      <p>Whole-format tallies count cells that work as written, or paths in unreviewed rows.</p>
+    </div>
     <p id="matrix-empty" class="hint" hidden>No cells match these filters. Clear the filters or choose a different format, term or status.</p>
     <div class="board" id="matrix-board">
       <div class="scroll" role="region" tabindex="0" aria-label="Coverage matrix" aria-describedby="matrix-help">
@@ -138,15 +152,14 @@
   </section>
 
   <section role="tabpanel" id="panel-route" aria-labelledby="tab-route" hidden>
-    <p class="hint lookup-intro">Compare citation paths in two formats. Open a term to see it across all formats in the matrix.</p>
+    <p class="hint view-purpose">Compare reviewed citation paths in two formats. Select a term to see its coverage across formats.</p>
     <div class="pickers">
-      <label>CodeMeta release <select class="release-picker"></select></label>
       <label>First format <select id="from"></select></label>
       <label>Second format <select id="to"></select></label>
       <label class="check"><input type="checkbox" id="hide-none" checked> Hide terms neither format has a path for</label>
     </div>
     <p id="route-empty" class="hint" role="status"></p>
-    <div class="route-head" aria-hidden="true"><span id="route-from"></span><span>Mapping term</span><span id="route-to"></span></div>
+    <div class="route-head" aria-hidden="true"><span id="route-from"></span><span>Term in Matrix</span><span id="route-to"></span></div>
     <ol id="route-list" class="route"></ol>
   </section>
 

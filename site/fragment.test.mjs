@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  cellHref, cellWords, chosenTag, hubTerm, linkParts, lookupHref, lookupRows, matrixFilter, matrixHref, matrixKey, needed, nextCell, pageTitle, parseFragment, releaseHref,
+  cellHref, cellWords, chosenTag, hubTerm, linkParts, lookupHref, lookupMatrixTerm, lookupRows, matrixFilter, matrixHref, matrixKey, needed, nextCell, pageTitle, parseFragment, releaseHref,
   releaseLinks, routeEmpty, scoreCaption, sourceHref, splitByCrosswalk, tabStop, upstreamLines,
   retiredFieldTerm,
 } from "./fragment.mjs";
@@ -28,6 +28,15 @@ test("lookup links pin the exact property and distinguish duplicate names", () =
 test("comparison links restore an ordered format pair", () => {
   assert.deepEqual(parseFragment("#route/zenodo/cff-1.2.0"), { tab: "route", from: "zenodo", to: "cff-1.2.0" });
   assert.equal(parseFragment("#route/zenodo"), null);
+});
+
+test("lookup only links matrix terms with an exact property or explicit review", () => {
+  const properties = { name: "schema:Thing name", identifier: "schema:Thing identifier", "author.@id": "schema:Person identifier" };
+  assert.equal(lookupMatrixTerm({ parent: "schema:Thing", property: "name" }, undefined, properties), "name");
+  assert.equal(lookupMatrixTerm({ parent: "schema:Person", property: "name" }, undefined, properties), undefined);
+  assert.equal(lookupMatrixTerm({ parent: "schema:Thing", property: "identifier" }, undefined, properties), undefined);
+  assert.equal(lookupMatrixTerm({ parent: "schema:Person", property: "identifier" }, "author.@id", properties), "author.@id");
+  assert.equal(lookupMatrixTerm({ parent: "schema:Thing", property: "toString" }, undefined, properties), undefined);
 });
 
 test("a matrix link can filter to one term without opening an inspector", () => {
