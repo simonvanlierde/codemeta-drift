@@ -30,22 +30,29 @@
     <p><svg class="brand-mark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect width="24" height="24" rx="3" fill="#a42420"/><rect x="4.5" y="6" width="10.5" height="4.25" rx="1.5" fill="#ffffff"/><rect x="9" y="13.75" width="10.5" height="4.25" rx="1.5" fill="#f6c8c4"/></svg><b>codemeta-drift</b> <span id="tag" class="vh"></span></p>
   </div>
   <div class="side">
-    <a href="https://simonvanlierde.com/codemeta-drift/docs/">Documentation</a>
+    <a href="https://simonvanlierde.com/codemeta-drift/docs/">Docs</a>
+    <label class="theme" hidden>Theme
+      <select id="theme">
+        <option value="system">System</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </label>
   </div>
 </header>
 <main class="wrap" id="content" tabindex="-1">
   <h1 class="page-title">CodeMeta crosswalks</h1>
   <p class="hint lookup-intro">Find where to put software details like its name, authors and DOI in different formats.</p>
   <details class="key about-crosswalks">
-    <summary>What can I use this for?</summary>
+    <summary>How to read the crosswalks</summary>
     <p>CodeMeta gives software details common names. A crosswalk is a table that connects those names
       to fields in another format. For example, CodeMeta uses <code>identifier</code> for several kinds of
       ID. If you want the software’s DOI in Zenodo, look for <code>doi</code>.</p>
-    <p>Use <strong>Look up a property</strong> to see what CodeMeta published for a format and release.
+    <p>Use <strong>Lookup</strong> to see what CodeMeta published for a format and release.
       If no mapping is listed, the crosswalk leaves that property empty or leaves it out. The format
       might still support it. Where we’ve checked an entry, we show what we found underneath.</p>
-    <p>Use <strong>Compare formats</strong> to see reviewed citation fields side by side. Paths tell you
-      where to find values, not how to convert them.</p>
+    <p>Use <strong>Compare</strong> to see reviewed citation paths side by side and <strong>Matrix</strong>
+      to see coverage across formats. Paths tell you where to find values, not how to convert them.</p>
     <p id="reference-context" hidden></p>
   </details>
   <noscript><p class="note">This page needs JavaScript for lookup and comparison. The documentation has
@@ -55,19 +62,23 @@
 
   <p id="load-status" class="hint" role="status">Loading crosswalk coverage…</p>
   <div class="tabs" id="tabs" role="tablist" aria-label="Views" hidden>
-    <button type="button" role="tab" id="tab-reference" aria-controls="panel-reference" aria-selected="true">Look up a property</button>
-    <button type="button" role="tab" id="tab-route" aria-controls="panel-route" aria-selected="false" tabindex="-1">Compare formats</button>
+    <button type="button" role="tab" id="tab-reference" aria-controls="panel-reference" aria-selected="true">Lookup</button>
+    <button type="button" role="tab" id="tab-route" aria-controls="panel-route" aria-selected="false" tabindex="-1">Compare</button>
+    <button type="button" role="tab" id="tab-matrix" aria-controls="panel-matrix" aria-selected="false" tabindex="-1">Matrix</button>
   </div>
 
   <section role="tabpanel" id="panel-reference" aria-labelledby="tab-reference" hidden>
     <div class="matrix-tools" role="group" aria-label="Filter the reference">
       <label>CodeMeta release <select class="release-picker"></select></label>
       <label>Format <select id="reference-format"></select></label>
-      <label>Find a property <input id="reference-search" type="search"></label>
+      <label>Find a property <input id="reference-search" type="search" placeholder="e.g. author"></label>
     </div>
     <div class="reference-meta">
       <p id="reference-summary" role="status"></p>
-      <button id="reference-reset" type="button" hidden>Clear search</button>
+      <div class="reference-actions">
+        <button id="reference-reset" type="button" hidden>Clear search</button>
+        <a id="reference-source">Source CSV</a>
+      </div>
     </div>
     <p id="reference-notice" class="hint" role="status" hidden></p>
     <p id="reference-copy-status" class="vh" role="status"></p>
@@ -79,12 +90,11 @@
     </table>
   </section>
 
-  <section id="panel-matrix" aria-labelledby="matrix-heading" hidden>
-    <p><a href="#route">Compare formats</a><span data-reference-link hidden> · <a href="#reference">Look up a property</a></span></p>
-    <h2 id="matrix-heading" tabindex="-1">Citation coverage matrix</h2>
+  <section role="tabpanel" id="panel-matrix" aria-labelledby="tab-matrix" hidden>
+    <h2>Citation coverage matrix</h2>
     <figure class="score" id="score"></figure>
-    <label>CodeMeta release <select class="release-picker"></select></label>
-    <div id="filters" class="matrix-tools" role="group" aria-label="Filter the matrix">
+    <div id="filters" class="matrix-tools matrix-filters" role="group" aria-label="Filter the matrix">
+      <label>CodeMeta release <select class="release-picker"></select></label>
       <label>Format <select id="matrix-format"></select></label>
       <label>Mapping term <select id="matrix-term"></select></label>
       <label>Status <select id="matrix-status"></select></label>
@@ -95,19 +105,23 @@
         <button type="button" id="matrix-reset" hidden>Clear filters</button>
       </div>
       <details class="key">
-        <summary>Matrix key</summary>
-        <p>Rows are formats. Columns marked “extra” are citation fields or JSON-LD types, not CodeMeta properties.
+        <summary>Matrix key and downloads</summary>
+        <p>Selected properties used by citation tools appear in columns. Rows are formats. Columns marked “extra” are citation fields or JSON-LD types, not CodeMeta properties.
           <code>swhid</code> is derived from CodeMeta’s <code>identifier</code> property. Here <code>identifier</code>
           means the software’s DOI and <code>author.@id</code> looks for an ORCID. CodeMeta allows other identifiers.
           <code>preferredCitation</code> is the mapping’s name for <code>referencePublication</code>.</p>
         <p>A blank cell means the export has no row for that format and term. The citation columns have rows
           only where a mapping was reviewed. The last column counts cells across the whole format, even with filters applied.</p>
         <div id="key"></div>
+        <p>Original sources:
+          <a id="upstream-properties" href="https://github.com/codemeta/codemeta/blob/4.0/properties_description.csv">CodeMeta property table</a> ·
+          <a id="upstream-crosswalks" href="https://github.com/codemeta/codemeta/tree/4.0/crosswalks">Crosswalk CSVs</a>.</p>
+        <p>Downloads for this release:
+          <a id="matrix-md" href="https://github.com/simonvanlierde/codemeta-drift/blob/main/docs/coverage.md">Matrix in Markdown</a> ·
+          <a id="export-file" href="https://github.com/simonvanlierde/codemeta-drift/blob/main/examples/mapping-4.0.json">Mapping JSON</a><span id="schema"></span>.
+          See the <a href="https://simonvanlierde.com/codemeta-drift/docs/mapping-export/">mapping export docs</a>.</p>
       </details>
     </div>
-    <p class="hint">Selected properties used by citation tools. See the
-      <a id="upstream-properties" href="https://github.com/codemeta/codemeta/blob/4.0/properties_description.csv">CodeMeta property table</a>
-      and the <a id="upstream-crosswalks" href="https://github.com/codemeta/codemeta/tree/4.0/crosswalks">original crosswalk CSVs</a>.</p>
     <p id="matrix-empty" class="hint" hidden>No cells match these filters. Clear the filters or choose a different format, term or status.</p>
     <div class="board" id="matrix-board">
       <div class="scroll" role="region" tabindex="0" aria-label="Coverage matrix" aria-describedby="matrix-help">
@@ -122,21 +136,20 @@
   </section>
 
   <section role="tabpanel" id="panel-route" aria-labelledby="tab-route" hidden>
-    <p class="hint lookup-intro">Compare reviewed citation paths side by side. This includes extra citation fields that are not CodeMeta properties. Paths locate values but do not convert them.</p>
+    <p class="hint lookup-intro">See where two formats put the same citation information. Some fields are not CodeMeta properties. Paths locate values but do not convert them.</p>
     <div class="pickers">
       <label>CodeMeta release <select class="release-picker"></select></label>
-      <label>From <select id="from"></select></label>
-      <label>To <select id="to"></select></label>
+      <label>First format <select id="from"></select></label>
+      <label>Second format <select id="to"></select></label>
       <label class="check"><input type="checkbox" id="hide-none" checked> Hide terms neither format has a path for</label>
     </div>
-    <p><a href="#matrix">Citation coverage matrix</a></p>
     <p id="route-empty" class="hint" role="status"></p>
     <div class="route-head" aria-hidden="true"><span id="route-from"></span><span>Mapping term</span><span id="route-to"></span></div>
     <ol id="route-list" class="route"></ol>
   </section>
 
   <section id="panel-upstream" aria-labelledby="upstream-heading" hidden>
-    <p><span data-reference-link hidden><a href="#reference">Look up a property</a> · </span><a href="#route">Compare formats</a></p>
+    <p><a href="#matrix">Back to the matrix</a></p>
     <h2 id="upstream-heading" tabindex="-1">Changes on CodeMeta’s main branch</h2>
     <p class="hint" id="upstream-intro"></p>
     <ul id="upstream-cells" class="changes"></ul>
@@ -147,13 +160,9 @@
   </section>
 </main>
 <footer class="wrap colophon">
-  <p id="upstream-link" hidden><a href="#upstream">Changes on CodeMeta’s main branch</a></p>
-  <p>Citation coverage uses the reviewed <a href="https://github.com/simonvanlierde/codemeta-drift/blob/main/docs/mapping-export.md">mapping export</a><span id="schema"></span>:
-    <a id="export-file" href="https://github.com/simonvanlierde/codemeta-drift/blob/main/examples/mapping-4.0.json">mapping-4.0.json</a>.</p>
-  <p class="mono"><span id="version">codemeta-drift</span> · Apache-2.0 ·
-    <a href="https://simonvanlierde.com/codemeta-drift/docs/">documentation</a> ·
-    <a href="https://github.com/simonvanlierde/codemeta-drift">source</a> ·
-    <a id="matrix-md" href="https://github.com/simonvanlierde/codemeta-drift/blob/main/docs/coverage.md">matrix as Markdown</a></p>
+  <a id="upstream-link" href="#upstream" hidden>Upstream changes</a>
+  <a href="https://github.com/simonvanlierde/codemeta-drift">Source</a>
+  <a href="https://github.com/simonvanlierde/codemeta-drift/blob/main/LICENSE">Apache-2.0</a>
 </footer>
 </body>
 </html>

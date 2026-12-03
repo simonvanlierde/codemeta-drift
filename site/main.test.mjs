@@ -17,9 +17,9 @@ test("main.mjs parses: CI runs it in no browser", () => {
   execFileSync(process.execPath, ["--check", new URL("./main.mjs", import.meta.url).pathname]);
 });
 
-test("only lookup and comparison are top-level tabs", () => {
-  assert.match(source, /const TABS = \["reference", "route"\]/);
-  assert.match(source, /const VIEWS = \[\.\.\.TABS, "matrix", "upstream"\]/);
+test("the matrix is a first-class tab and upstream remains a linked report", () => {
+  assert.match(source, /const TABS = \["reference", "route", "matrix"\]/);
+  assert.match(source, /const VIEWS = \[\.\.\.TABS, "upstream"\]/);
 });
 
 test("changing releases keeps a lookup or comparison fragment", () => {

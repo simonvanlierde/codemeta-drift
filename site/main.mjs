@@ -57,7 +57,7 @@ function el(tag, attrs = {}, ...children) {
 const code = (text) => el("code", {}, text);
 
 function termCode(term, kind = "") {
-  const parts = term.split(/(?<=[.@])|(?<=[a-z])(?=[A-Z])/).flatMap((part, i) => (i ? [el("wbr"), part] : [part]));
+  const parts = term.split(/(?<=[.@:])|(?<=[a-z])(?=[A-Z])/).flatMap((part, i) => (i ? [el("wbr"), part] : [part]));
   return el("code", {}, ...parts, kind ? el("small", {}, ` (${kind})`) : null);
 }
 
@@ -444,6 +444,32 @@ function interpretation(cell, mapping) {
     cell.scope ? el("small", { class: "reference-scope" }, cell.scope) : null, evidence);
 }
 
+function setupTheme() {
+  const select = document.getElementById("theme");
+  const key = "codemeta-drift-theme";
+  const set = (value) => {
+    if (value === "light" || value === "dark") document.documentElement.dataset.theme = value;
+    else delete document.documentElement.dataset.theme;
+  };
+  try {
+    const saved = localStorage.getItem(key);
+    if (saved === "light" || saved === "dark") select.value = saved;
+  } catch {
+    // The control still works for this page when browser storage is blocked.
+  }
+  set(select.value);
+  select.addEventListener("change", () => {
+    set(select.value);
+    try {
+      if (select.value === "system") localStorage.removeItem(key);
+      else localStorage.setItem(key, select.value);
+    } catch {
+      // The preference has already been applied.
+    }
+  });
+  select.closest("label").hidden = false;
+}
+
 function crosswalkReference(data, tag) {
   if (!data?.formats.length) return null;
   const format = document.getElementById("reference-format");
@@ -451,6 +477,7 @@ function crosswalkReference(data, tag) {
   const body = document.getElementById("reference-rows");
   const unmatched = document.getElementById("reference-unmatched");
   const summary = document.getElementById("reference-summary");
+  const source = document.getElementById("reference-source");
   const context = document.getElementById("reference-context");
   const notice = document.getElementById("reference-notice");
   const reset = document.getElementById("reference-reset");
@@ -478,7 +505,8 @@ function crosswalkReference(data, tag) {
       const raw = cell.line === null ? original : el("a", { href: sourceHref(data.commit, selected.file, cell.line) }, original);
       return el("tr", {},
         el("th", { scope: "row" }, el("a", { href: sourceHref(data.commit, "properties_description.csv", property.line) }, termCode(property.property)),
-          el("small", { class: "reference-scope" }, code(property.parent)), permalink(tag, selected.file, property, announcement)),
+          el("div", { class: "reference-row-meta" }, el("small", { class: "reference-scope" }, termCode(property.parent)),
+            permalink(tag, selected.file, property, announcement))),
         el("td", { "data-source-state": cell.state }, raw, interpretation(cell, selected.mapping)));
     });
     const extras = exact ? [] : selected.unmatched.filter((row) => row.property.toLowerCase().includes(query));
@@ -491,14 +519,11 @@ function crosswalkReference(data, tag) {
     body.closest("table").hidden = !rows.length && !extras.length;
     body.replaceChildren(...rows);
     reset.hidden = !query && !exact;
-    summary.replaceChildren(
-      rows.length === 1 ? (listed ? "1 property with an entry · " : "1 property without a listed entry · ")
-        : rows.length ? `${listed} of ${rows.length} ${query ? "matching " : ""}properties have an entry · `
-          : extras.length ? "No matching CodeMeta properties · " : "No matching properties · ",
-      extras.length ? `${extras.length} CSV-only ${extras.length === 1 ? "row" : "rows"} · ` : null,
-      el("a", { href: sourceHref(data.commit, selected.file) }, "Source CSV"),
-      selected.mapping ? " · " : null,
-      selected.mapping ? el("a", { href: `#format/${encodeURIComponent(selected.mapping)}` }, "Citation coverage") : null);
+    const count = rows.length === 1 ? (listed ? "1 property with an entry" : "1 property without a listed entry")
+      : rows.length ? `${listed} of ${rows.length} ${query ? "matching " : ""}properties have an entry`
+        : extras.length ? "No matching CodeMeta properties" : "No matching properties";
+    summary.textContent = extras.length ? `${count} · ${extras.length} CSV-only ${extras.length === 1 ? "row" : "rows"}` : count;
+    source.href = sourceHref(data.commit, selected.file);
     notice.textContent = warning;
     notice.hidden = !notice.textContent;
   };
@@ -539,9 +564,8 @@ function crosswalkReference(data, tag) {
   return { open, href };
 }
 
-// Keep comparison and lookup in the tablist. The matrix and maintainer report are linked views.
-const TABS = ["reference", "route"];
-const VIEWS = [...TABS, "matrix", "upstream"];
+const TABS = ["reference", "route", "matrix"];
+const VIEWS = [...TABS, "upstream"];
 let defaultView = "matrix";
 
 function showView(name, focus = false) {
@@ -566,7 +590,7 @@ function tabs(lookup, compare) {
   const visible = () => TABS.filter((name) => !document.getElementById(`tab-${name}`).hidden);
   const choose = (name, focus) => {
     showView(name, focus);
-    history.replaceState(null, "", name === "reference" ? lookup.href() : compare.href());
+    history.replaceState(null, "", name === "reference" ? lookup.href() : name === "route" ? compare.href() : "#matrix");
   };
   for (const name of TABS) document.getElementById(`tab-${name}`).addEventListener("click", () => choose(name, false));
   list.addEventListener("keydown", (event) => {
@@ -687,9 +711,7 @@ async function start() {
   matrixLink.href = matrixLink.href.replace(/coverage\.md$/, `coverage-${coverage.codemeta_tag}.md`);
   const exportFile = document.getElementById("export-file");
   exportFile.href = exportFile.href.replace(/mapping-[^/]+\.json$/, `mapping-${coverage.codemeta_tag}.json`);
-  exportFile.textContent = `mapping-${coverage.codemeta_tag}.json`;
   if (coverage.schema_version) document.getElementById("schema").textContent = `, schema ${coverage.schema_version}`;
-  document.getElementById("version").textContent = `codemeta-drift ${coverage.generator.version}`;
   score(coverage);
   // A format's label, and for an unreviewed crosswalk its status, reason and url.
   const formats = new Map([...coverage.formats.map((f) => [f, { label: label(f) }]), ...(unreviewed?.formats ?? []).map((f) => [f.format, f])]);
@@ -702,7 +724,6 @@ async function start() {
   const compare = route(coverage);
   const lookup = crosswalkReference(reference, tag);
   document.getElementById("tab-reference").hidden = !lookup;
-  for (const link of document.querySelectorAll("[data-reference-link]")) link.hidden = !lookup;
   defaultView = lookup ? "reference" : "matrix";
   upstreamSection(latest.upstream, newest);
   document.getElementById("load-status").hidden = true;
@@ -712,6 +733,7 @@ async function start() {
   window.addEventListener("hashchange", () => follow(hub, clearFilters, lookup, compare, Boolean(latest.upstream), true));
 }
 
+setupTheme();
 start().catch((err) => {
   const status = document.getElementById("load-status");
   status.replaceChildren("Could not load crosswalk coverage. Reload the page or ",

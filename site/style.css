@@ -154,12 +154,22 @@ a:hover {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 24px;
+  gap: 4px 16px;
 }
 .side a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+}
+.theme {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 0.875rem system-ui, sans-serif;
+}
+.theme select {
+  padding: 0 6px;
+  background: var(--paper);
 }
 .lead {
   display: flex;
@@ -264,8 +274,7 @@ h2 {
   max-width: 68ch;
   margin: 0;
 }
-.hint,
-.colophon p:first-child {
+.hint {
   color: var(--faint);
   max-width: 68ch;
 }
@@ -290,6 +299,9 @@ select {
   background: var(--tint);
   border-block: 1px solid var(--rule);
 }
+.matrix-filters {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
 .matrix-tools label,
 .pickers label:not(.check) {
   display: grid;
@@ -304,6 +316,10 @@ select {
   background: var(--paper);
   font: 1rem system-ui, sans-serif;
   text-overflow: ellipsis;
+}
+#reference-search::placeholder {
+  color: var(--faint);
+  opacity: 1;
 }
 #reference-search {
   width: 100%;
@@ -775,14 +791,35 @@ table {
 .reference-meta {
   display: flex;
   align-items: center;
-  gap: 0 1rem;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  padding-block: 4px;
+  font: 0.875rem / 1.4 system-ui, sans-serif;
 }
 .reference-meta p {
-  margin: 8px 0;
+  margin: 6px 0;
+  color: var(--faint);
 }
-.reference-meta button {
-  flex: 0 0 auto;
+.reference-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.reference-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+}
+.reference-actions button {
+  min-height: 32px;
   padding-inline: 8px;
+}
+.reference-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
 }
 .reference-scope,
 .reference-evidence,
@@ -795,6 +832,7 @@ table {
 }
 .reference-permalink {
   width: fit-content;
+  color: var(--faint);
 }
 .reference-check {
   margin-top: 6px;
@@ -803,7 +841,7 @@ table {
   color: var(--faint);
 }
 .about-crosswalks {
-  margin-bottom: 1rem;
+  margin-bottom: 4px;
 }
 @media (min-width: 700px) {
   .reference thead th:first-child {
@@ -818,13 +856,19 @@ table {
   }
 }
 .colophon {
-  margin-top: 48px;
-  padding-block: 18px 32px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  margin-top: 28px;
+  padding-block: 8px;
   border-top: 1px dashed var(--rule);
+  font: 0.875rem system-ui, sans-serif;
 }
-.colophon .mono {
-  font-size: 0.875rem;
-  color: var(--faint);
+.colophon a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 @media (max-width: 1049px) {
   :root {
@@ -850,6 +894,9 @@ table {
   .slug {
     gap: 0 16px;
   }
+  .side {
+    gap: 4px 10px;
+  }
   .tabs [role="tab"] {
     padding-inline: 12px;
   }
@@ -858,7 +905,16 @@ table {
     padding-inline: 10px;
     gap: 8px 10px;
   }
-  .matrix-tools label:last-child {
+  #panel-reference .matrix-tools label:last-child {
+    grid-column: 1 / -1;
+  }
+  .pickers {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 10px;
+  }
+  .pickers label:first-child,
+  .pickers .check {
     grid-column: 1 / -1;
   }
   .scroll {
