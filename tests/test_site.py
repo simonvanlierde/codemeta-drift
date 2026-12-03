@@ -144,6 +144,7 @@ def test_build_writes_the_page_and_upstream_data(tmp_path: Path, repo: Path):
         "index.html",
         "main.mjs",
         "og.png",
+        "reference",
         "spokes-3.1.sssom.tsv",
         "spokes-4.0.sssom.tsv",
         "style.css",
@@ -156,6 +157,47 @@ def test_build_writes_the_page_and_upstream_data(tmp_path: Path, repo: Path):
         "newsreader-latin-400-italic.woff2",
         "newsreader-latin-400-normal.woff2",
     ]
+
+
+def test_datacite_reference_uses_the_release_even_when_head_has_changed(
+    tmp_path: Path, repo: Path, git: Callable[..., None]
+):
+    crosswalk = repo / "crosswalks/DataCite.csv"
+    crosswalk.write_text(crosswalk.read_text("utf-8").replace("name,title", "name,not_the_release_title"), "utf-8")
+    git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "newer crosswalk")
+    out = tmp_path / "site"
+    result = build(out, "--codemeta", str(repo))
+    assert result.returncode == 0, result.stderr
+    page = (out / "reference/datacite/index.html").read_text("utf-8")
+    assert "not_the_release_title" not in page
+    assert "titles[].title" in page
+    assert "creators[]" in page
+    assert "creatorName" in page
+    assert "creators[].name" not in page  # This path can also return organization names.
+    assert "IsSupplementTo" not in page  # This conditional proxy is not a reviewed repository path in the reference.
+    assert "formats[]" not in page  # DataCite Format is not a programming language.
+    assert "No direct equivalent" in page
+    assert "softwareSuggestions" in page
+    assert "encodingFormat" in page
+    release = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "4.0"], text=True).strip()
+    assert f"/blob/{release}/crosswalks/DataCite.csv" in page
+    assert 'href="reference/datacite/"' in (out / "index.html").read_text("utf-8")
+
+
+def test_datacite_reference_drops_examples_when_the_original_cell_changes(
+    tmp_path: Path, repo: Path, git: Callable[..., None]
+):
+    crosswalk = repo / "crosswalks/DataCite.csv"
+    crosswalk.write_text(crosswalk.read_text("utf-8").replace("name,title", "name,different"), "utf-8")
+    git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "changed source cell")
+    git(repo, "tag", "-f", "4.0")
+    out = tmp_path / "site"
+    result = build(out, "--codemeta", str(repo))
+    assert result.returncode == 0, result.stderr
+    page = (out / "reference/datacite/index.html").read_text("utf-8")
+    assert "different" in page
+    assert "titles[].title" not in page
+    assert "creators[]" in page
 
 
 def test_asset_urls_carry_their_content_hash(tmp_path: Path):
@@ -176,6 +218,8 @@ def test_build_without_a_clone_has_no_upstream_or_unreviewed(tmp_path: Path):
     data = json.loads((out / "data.json").read_text("utf-8"))
     older = json.loads((out / "data-3.1.json").read_text("utf-8"))
     assert data["upstream"] is data["unreviewed"] is older["unreviewed"] is None
+    assert not (out / "reference").exists()
+    assert 'href="reference/datacite/"' not in (out / "index.html").read_text("utf-8")
 
 
 def test_a_clone_without_an_older_tag_fails_cleanly(tmp_path: Path, repo: Path, git: Callable[..., None]):

@@ -773,6 +773,19 @@ table {
   font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
+.reference {
+  width: 100%;
+  table-layout: fixed;
+  overflow-wrap: anywhere;
+}
+.reference th,
+.reference td {
+  padding-inline-end: 0.75rem;
+  vertical-align: top;
+}
+.reference td code {
+  white-space: pre-wrap;
+}
 .colophon {
   margin-top: 48px;
   padding-block: 18px 32px;
