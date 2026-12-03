@@ -193,6 +193,14 @@ def test_the_job_with_the_watch_token_runs_no_dev_packages():
     assert all("uv run --no-dev " in line for run in runs for line in run.splitlines() if "uv run" in line)
 
 
+def test_only_the_combined_pages_workflow_deploys_the_site():
+    workflows = ROOT / ".github/workflows"
+    deployments = {
+        file.name for file in workflows.glob("*.yml") if "uses: actions/deploy-pages@" in file.read_text("utf-8")
+    }
+    assert deployments == {"pages.yml"}
+
+
 def test_the_pypi_check_retries_and_times_out():
     workflow = (ROOT / ".github/workflows/python-release.yml").read_text("utf-8")
     [line] = [line for line in workflow.splitlines() if "https://pypi.org/pypi/" in line]
@@ -205,6 +213,7 @@ def test_each_attestation_verify_retries_and_then_fails():
     verifies = [loop for loop in loops if "gh attestation verify" in loop]
     assert len(verifies) == len(re.findall(r"^\s*gh attestation verify", workflow, re.MULTILINE)) == 2
     assert all(loop.rstrip().endswith("|| exit 1") for loop in verifies)
+    assert all('--source-ref "$GITHUB_REF"' in loop for loop in verifies)
 
 
 def test_the_release_exports_are_the_examples_with_their_checksums(tmp_path: Path):
