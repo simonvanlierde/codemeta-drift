@@ -75,11 +75,12 @@
       <caption class="vh">CodeMeta properties and crosswalk entries by parent type</caption>
       <thead><tr><th scope="col">CodeMeta property</th><th scope="col">What the crosswalk lists</th></tr></thead>
       <tbody id="reference-rows"></tbody>
+      <tbody id="reference-unmatched" hidden></tbody>
     </table>
   </section>
 
   <section id="panel-matrix" aria-labelledby="matrix-heading" hidden>
-    <p><a href="#route">Compare formats</a> · <a href="#reference">Look up a property</a></p>
+    <p><a href="#route">Compare formats</a><span data-reference-link hidden> · <a href="#reference">Look up a property</a></span></p>
     <h2 id="matrix-heading" tabindex="-1">Citation coverage matrix</h2>
     <figure class="score" id="score"></figure>
     <label>CodeMeta release <select class="release-picker"></select></label>
@@ -95,10 +96,10 @@
       </div>
       <details class="key">
         <summary>Matrix key</summary>
-        <p>Rows are formats. Columns include selected CodeMeta properties and extra citation fields.
-          <code>author.@id</code> is an author's ORCID. <code>identifier</code> here means the software's DOI,
-          a narrower reading than CodeMeta's, which takes any identifier. CodeMeta keeps a Software Heritage identifier in
-          <code>identifier</code>. This matrix gives it its own <code>swhid</code> column.</p>
+        <p>Rows are formats. Columns marked “extra” are citation fields or JSON-LD types, not CodeMeta properties.
+          <code>swhid</code> is derived from CodeMeta’s <code>identifier</code> property. Here <code>identifier</code>
+          means the software’s DOI and <code>author.@id</code> looks for an ORCID. CodeMeta allows other identifiers.
+          <code>preferredCitation</code> is the mapping’s name for <code>referencePublication</code>.</p>
         <p>A blank cell means the export has no row for that format and term. The citation columns have rows
           only where a mapping was reviewed. The last column counts cells across the whole format, even with filters applied.</p>
         <div id="key"></div>
@@ -132,7 +133,7 @@
   </section>
 
   <section id="panel-upstream" aria-labelledby="upstream-heading" hidden>
-    <p><a href="#reference">Look up a property</a> · <a href="#route">Compare formats</a></p>
+    <p><span data-reference-link hidden><a href="#reference">Look up a property</a> · </span><a href="#route">Compare formats</a></p>
     <h2 id="upstream-heading" tabindex="-1">Changes on CodeMeta’s main branch</h2>
     <p class="hint" id="upstream-intro"></p>
     <ul id="upstream-cells" class="changes"></ul>

@@ -177,6 +177,10 @@ def test_reference_uses_tagged_rows_and_exposes_all_tagged_formats(
         assert {fmt["file"] for fmt in ref["formats"]} == {path for path in checkout_files if path.endswith(".csv")}
         for fmt in ref["formats"]:
             assert len(fmt["cells"]) == count
+        swmath = next(fmt for fmt in ref["formats"] if fmt["file"] == "crosswalks/swMATH.csv")
+        assert swmath["unmatched"] == (
+            [{"line": 75, "property": "relatedSoftware", "cell": "related_software"}] if tag == "3.1" else []
+        )
         data = next(fmt for fmt in ref["formats"] if fmt["file"] == "crosswalks/DataCite.csv")
         by_key = {
             (row["parent"], row["property"]): cell for row, cell in zip(ref["properties"], data["cells"], strict=True)

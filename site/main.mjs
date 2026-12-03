@@ -446,6 +446,7 @@ function crosswalkReference(data, tag) {
   const format = document.getElementById("reference-format");
   const search = document.getElementById("reference-search");
   const body = document.getElementById("reference-rows");
+  const unmatched = document.getElementById("reference-unmatched");
   const summary = document.getElementById("reference-summary");
   const context = document.getElementById("reference-context");
   const notice = document.getElementById("reference-notice");
@@ -477,22 +478,35 @@ function crosswalkReference(data, tag) {
           el("small", { class: "reference-scope" }, code(property.parent)), permalink(tag, selected.file, property, announcement)),
         el("td", { "data-source-state": cell.state }, raw, interpretation(cell, selected.mapping)));
     });
-    body.closest("table").hidden = rows.length === 0;
+    const extras = exact ? [] : selected.unmatched.filter((row) => row.property.toLowerCase().includes(query));
+    unmatched.replaceChildren(
+      el("tr", {}, el("th", { colspan: "2", scope: "rowgroup" }, "Only in the crosswalk CSV")),
+      ...extras.map((row) => el("tr", {}, el("th", { scope: "row" }, code(row.property)),
+        el("td", {}, el("a", { href: sourceHref(data.commit, selected.file, row.line) },
+          row.cell.trim() ? code(row.cell) : "Empty cell")))));
+    unmatched.hidden = !extras.length;
+    body.closest("table").hidden = !rows.length && !extras.length;
     body.replaceChildren(...rows);
     reset.hidden = !query && !exact;
     summary.replaceChildren(
       rows.length === 1 ? (listed ? "1 property with an entry · " : "1 property without a listed entry · ")
         : rows.length ? `${listed} of ${rows.length} ${query ? "matching " : ""}properties have an entry · `
-          : "No matching properties · ",
+          : extras.length ? "No matching CodeMeta properties · " : "No matching properties · ",
+      extras.length ? `${extras.length} CSV-only ${extras.length === 1 ? "row" : "rows"} · ` : null,
       el("a", { href: sourceHref(data.commit, selected.file) }, "Source CSV"),
       selected.mapping ? " · " : null,
       selected.mapping ? el("a", { href: `#format/${encodeURIComponent(selected.mapping)}` }, "Citation coverage") : null);
     notice.textContent = warning;
     notice.hidden = !notice.textContent;
   };
+  const href = () => {
+    const query = search.value.trim();
+    const parts = exact ? [exact.parent, exact.property] : query ? [query] : [];
+    return lookupHref(tag, format.value, ...parts);
+  };
   const filter = () => {
     exact = null;
-    history.replaceState(null, "", lookupHref(tag, format.value));
+    history.replaceState(null, "", href());
     draw();
   };
   format.addEventListener("change", filter);
@@ -515,11 +529,10 @@ function crosswalkReference(data, tag) {
     }
     format.value = selected.file;
     exact = target.property ? target : null;
-    search.value = target.property ?? "";
+    search.value = target.property ?? target.query ?? "";
     draw(exact && !data.properties.some((p) => p.property === exact.property && p.parent === exact.parent)
       ? "That property is not in this release. Clear search to see this release’s properties." : "");
   };
-  const href = () => exact ? lookupHref(tag, format.value, exact.parent, exact.property) : lookupHref(tag, format.value);
   return { open, href };
 }
 
@@ -677,6 +690,7 @@ async function start() {
   const compare = route(coverage);
   const lookup = crosswalkReference(reference, tag);
   document.getElementById("tab-reference").hidden = !lookup;
+  for (const link of document.querySelectorAll("[data-reference-link]")) link.hidden = !lookup;
   defaultView = lookup ? "reference" : "matrix";
   upstreamSection(latest.upstream, newest);
   document.getElementById("load-status").hidden = true;

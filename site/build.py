@@ -58,7 +58,7 @@ def reference_data(files: dict[str, str], tag: str, commit: str, mapping: dict[s
     formats = []
     properties: list[dict[str, Any]] = []
     for path in crosswalk_paths(files):
-        rows = reference_rows(files, path)
+        rows, unmatched = reference_rows(files, path)
         if not properties:
             properties = [{"parent": row.parent, "property": row.property, "line": row.property_line} for row in rows]
         cells = []
@@ -77,6 +77,7 @@ def reference_data(files: dict[str, str], tag: str, commit: str, mapping: dict[s
                 "file": path,
                 "label": format_name(files[path]).strip(),
                 "cells": cells,
+                "unmatched": [{"line": line, "property": name, "cell": cell} for line, name, cell in unmatched],
                 "mapping": mapping_formats.get(path),
             }
         )

@@ -51,9 +51,10 @@ export function parseFragment(hash) {
   } catch {
     return null;
   }
-  if (kind === "reference" && [1, 3].includes(parts.length) && parts.every(Boolean)) {
+  if (kind === "reference" && parts.length <= 3 && parts.length > 0 && parts.every(Boolean)) {
     const [format, parent, property] = parts;
-    return parent ? { tab: kind, format, parent, property } : { tab: kind, format };
+    if (property) return { tab: kind, format, parent, property };
+    return parent ? { tab: kind, format, query: parent } : { tab: kind, format };
   }
   if (kind === "route" && parts.length === 2 && parts.every(Boolean)) return { tab: kind, from: parts[0], to: parts[1] };
   if (kind === "term") return { kind, term: parts[0] };

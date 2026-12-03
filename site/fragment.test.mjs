@@ -20,7 +20,7 @@ test("lookup links pin the exact property and distinguish duplicate names", () =
     assert.deepEqual(parseFragment(href.slice(href.indexOf("#"))), { tab: "reference", format, parent, property: "identifier" });
   }
   assert.deepEqual(parseFragment("#reference/crosswalks%2FZenodo.csv"), { tab: "reference", format: "crosswalks/Zenodo.csv" });
-  assert.equal(parseFragment("#reference/crosswalks%2FZenodo.csv/schema%3AThing"), null);
+  assert.equal(parseFragment("#reference/crosswalks%2FZenodo.csv/schema%3AThing/name/extra"), null);
   assert.equal(parseFragment("#reference/%E0"), null);
 });
 
@@ -349,4 +349,11 @@ test("lookup leads with listed mappings and still finds unlisted properties", ()
   assert.deepEqual(lookupRows(properties, cells).map(([row]) => row), [properties[1], properties[0], properties[2], properties[3]]);
   assert.deepEqual(lookupRows(properties, cells, "identifier").map(([row]) => row), properties.slice(2));
   assert.deepEqual(lookupRows(properties, cells, "", properties[0]), [[properties[0], cells[0]]]);
+});
+
+test("lookup links carry a text search as well as an exact property", () => {
+  const format = "crosswalks/R Package Description.csv";
+  const query = "author / name";
+  const href = lookupHref("3.1", format, query);
+  assert.deepEqual(parseFragment(href.slice(href.indexOf("#"))), { tab: "reference", format, query });
 });

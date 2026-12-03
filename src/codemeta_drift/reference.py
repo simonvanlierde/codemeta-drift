@@ -65,12 +65,12 @@ def _matches(names: list[str], source_names: list[str]) -> dict[int, int]:
     return matches
 
 
-def reference_rows(files: Mapping[str, str], crosswalk: str) -> list[ReferenceRow]:
+def reference_rows(files: Mapping[str, str], crosswalk: str) -> tuple[list[ReferenceRow], list[tuple[int, str, str]]]:
     """Read each property-table row, preserving exact cell text and 1-based physical source lines.
 
     An empty cell has a source line. A missing row has none. An ambiguous row has one or more
-    crosswalk occurrences that could not be tied to a parent type. Unrecognised crosswalk keys
-    do not create property rows. Invalid headers, malformed keyed rows or repeated property-table
+    crosswalk occurrences that could not be tied to a parent type. Return unknown crosswalk keys
+    separately as (line, key, cell). Invalid headers, malformed keyed rows or repeated property-table
     keys raise ValueError. Invalid CSV quoting raises csv.Error. Missing files raise KeyError.
     """
     table = _records(files[TABLE])
@@ -120,4 +120,5 @@ def reference_rows(files: Mapping[str, str], crosswalk: str) -> list[ReferenceRo
                     parent, name, type_, description, line, "ambiguous" if unmatched[name] else "missing", None, None
                 )
             )
-    return result
+    known = set(names)
+    return result, [(line, name, cell) for line, (name, cell) in source if name not in known]
