@@ -1,13 +1,32 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  cellHref, cellWords, chosenTag, hubTerm, linkParts, matrixFilter, matrixKey, needed, nextCell, pageTitle, parseFragment, releaseHref,
+  cellHref, cellWords, chosenTag, hubTerm, linkParts, lookupHref, lookupRows, matrixFilter, matrixKey, needed, nextCell, pageTitle, parseFragment, releaseHref,
   releaseLinks, routeEmpty, scoreCaption, sourceHref, splitByCrosswalk, tabStop, upstreamLines,
 } from "./fragment.mjs";
 
-test("route and upstream open their tabs", () => {
+test("every view has a linkable tab", () => {
+  assert.deepEqual(parseFragment("#reference"), { tab: "reference" });
+  assert.deepEqual(parseFragment("#matrix"), { tab: "matrix" });
   assert.deepEqual(parseFragment("#route"), { tab: "route" });
   assert.deepEqual(parseFragment("#upstream"), { tab: "upstream" });
+});
+
+test("lookup links pin the exact property and distinguish duplicate names", () => {
+  const format = "crosswalks/R Package Description.csv";
+  for (const parent of ["schema:Person", "schema:Thing"]) {
+    const href = lookupHref("4.0", format, parent, "identifier");
+    assert.equal(href, `?tag=4.0#reference/crosswalks%2FR%20Package%20Description.csv/${encodeURIComponent(parent)}/identifier`);
+    assert.deepEqual(parseFragment(href.slice(href.indexOf("#"))), { tab: "reference", format, parent, property: "identifier" });
+  }
+  assert.deepEqual(parseFragment("#reference/crosswalks%2FZenodo.csv"), { tab: "reference", format: "crosswalks/Zenodo.csv" });
+  assert.equal(parseFragment("#reference/crosswalks%2FZenodo.csv/schema%3AThing/name/extra"), null);
+  assert.equal(parseFragment("#reference/%E0"), null);
+});
+
+test("comparison links restore an ordered format pair", () => {
+  assert.deepEqual(parseFragment("#route/zenodo/cff-1.2.0"), { tab: "route", from: "zenodo", to: "cff-1.2.0" });
+  assert.equal(parseFragment("#route/zenodo"), null);
 });
 
 test("term and format take one decoded name", () => {
@@ -115,7 +134,8 @@ test("a URL with no trailing punctuation, at the start or end or inside parenthe
   assert.deepEqual(linkParts("(https://example.org/a) and"), ["(", { url: "https://example.org/a" }, ") and"]);
 });
 
-test("a source link encodes each path segment and opens the line", () => {
+test("a source link encodes each path segment and can open a whole file or a line", () => {
+  assert.equal(sourceHref("abc123", "crosswalks/R Package.csv"), "https://github.com/codemeta/codemeta/blob/abc123/crosswalks/R%20Package.csv");
   assert.equal(
     sourceHref("4.0", "crosswalks/Citation File Format 1.2.0.csv", 46),
     "https://github.com/codemeta/codemeta/blob/4.0/crosswalks/Citation%20File%20Format%201.2.0.csv?plain=1#L46",
@@ -316,4 +336,24 @@ test("routeEmpty explains same-format and empty comparisons", () => {
     routeEmpty("pep621", "cargo", 0),
     "Neither format has a reviewed path for any term. Choose another format or show all terms.",
   );
+});
+
+test("lookup leads with listed mappings and still finds unlisted properties", () => {
+  const properties = [
+    { parent: "schema:Thing", property: "name" },
+    { parent: "schema:Person", property: "name" },
+    { parent: "schema:Person", property: "identifier" },
+    { parent: "schema:Thing", property: "identifier" },
+  ];
+  const cells = [{ state: "blank" }, { state: "populated" }, { state: "missing" }, { state: "ambiguous" }];
+  assert.deepEqual(lookupRows(properties, cells).map(([row]) => row), [properties[1], properties[0], properties[2], properties[3]]);
+  assert.deepEqual(lookupRows(properties, cells, "identifier").map(([row]) => row), properties.slice(2));
+  assert.deepEqual(lookupRows(properties, cells, "", properties[0]), [[properties[0], cells[0]]]);
+});
+
+test("lookup links carry a text search as well as an exact property", () => {
+  const format = "crosswalks/R Package Description.csv";
+  const query = "author / name";
+  const href = lookupHref("3.1", format, query);
+  assert.deepEqual(parseFragment(href.slice(href.indexOf("#"))), { tab: "reference", format, query });
 });

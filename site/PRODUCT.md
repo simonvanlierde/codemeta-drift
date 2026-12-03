@@ -15,16 +15,15 @@ main and every Monday.
 
 ## Users and purpose
 
-Show CodeMeta maintainers and citation-tool authors which crosswalk cells work as written, which
-name the right field in another notation or scope, which are wrong, and which are missing, for the
-formats citation tools read. Each cell shows CodeMeta's text, the reviewed path and the reason. Each CodeMeta release with a reviewed export has its own
-matrix, the newest by default. A second tab follows one field between two formats through its
-CodeMeta term. A third, checked weekly, shows what changed on CodeMeta's main branch.
+Help metadata implementers look up an original crosswalk entry for an exact release, format and
+property. Show checked interpretations only where the evidence supports them. Citation-tool authors
+can compare paths and open the coverage matrix. Maintainers can open a separate report from the
+footer to find what changed on CodeMeta’s main branch.
 
 ## Constraints
 
-Read-only. No uploads, analytics, external hosts or stored state. The page shows the reviewed
-export and the checker's findings only and never proposes a mapping. A path that corresponds is
+Read-only. No uploads, analytics, external hosts or stored state. The page shows tagged crosswalks, reviewed paths
+and consistency findings. It never writes to those sources. A path that corresponds is
 not a value that converts, and the copy says so.
 
 ## Accessibility

@@ -6,7 +6,8 @@ data.json is the newest tag's matrix and lists every tag with an export; data-<t
 older tag's matrix. With ``--codemeta``, data.json also holds that checkout's HEAD: its drift
 findings and the crosswalk cells that read differently there than at the newest tag. Every
 matrix also holds the crosswalks nobody has reviewed, read at its tag, so the clone needs the tags,
-and each cell's line in its crosswalk file, so the page can link it.
+and each cell's line in its crosswalk file, so the page can link it. Its reference view covers
+every property and per-format crosswalk in the tag, independently of the citation export.
 """
 
 # ruff: noqa: INP001
@@ -21,14 +22,74 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from codemeta_drift.checks import check
+from codemeta_drift.checks import check, context_terms, crosswalk_paths, format_name
 from codemeta_drift.cli import READ_ERRORS, read_ref
 from codemeta_drift.coverage import coverage, unreviewed, upstream
-from codemeta_drift.export import ALL_TERMS, DISPLAY_ONLY, NO_PROPERTY, TERMS, crosswalk_rows, curated_tags
+from codemeta_drift.export import ALL_TERMS, DISPLAY_ONLY, FORMATS, NO_PROPERTY, TERMS, crosswalk_rows, curated_tags
 from codemeta_drift.hub import sssom
+from codemeta_drift.reference import reference_rows
 
 ROOT = Path(__file__).resolve().parent.parent
 STATIC = ("index.html", "style.css", "main.mjs", "fragment.mjs", "favicon.svg")
+DATACITE_CSV = "crosswalks/DataCite.csv"
+
+
+def reference_data(files: dict[str, str], tag: str, commit: str, mapping: dict[str, Any]) -> dict[str, Any]:
+    """The full tagged property table and each original crosswalk, independent of the citation export."""
+    # Do not let a changing export silently change which paths the reference calls checked.
+    guide = ("DataCite XML to JSON guide", "https://support.datacite.org/docs/datacite-xml-to-json-mapping")
+    api_root = "Start inside data.attributes in the DataCite API."
+    checked: dict[tuple[str, str, str | None], tuple[str | None, str, tuple[str, str]]] = {
+        ("schema:Thing", "name", "title "): ("titles[].title", api_root, guide),
+        ("schema:CreativeWork", "author", "creators"): ("creators[]", api_root, guide),
+        ("schema:SoftwareSourceCode", "programmingLanguage", "Format"): (
+            None,
+            "DataCite uses Format for technical formats, not programming languages.",
+            ("DataCite Format definition", "https://datacite-metadata-schema.readthedocs.io/en/4.7/properties/format/"),
+        ),
+    }
+    zenodo: dict[tuple[str, str, str | None], tuple[str, str, str]] = {
+        ("schema:Thing", "identifier", "id"): ("identifier", "doi", "DOI only"),
+        ("schema:Person", "identifier", "ORCID"): ("author.@id", "creators[].orcid", "Creator ORCID only"),
+    }
+    exported = {(r["format"], r["term"]): r["path"] for r in mapping["rows"]}
+    available = {fmt for fmt, _ in exported}
+    mapping_formats = {spec.crosswalk: fmt for fmt, spec in FORMATS.items() if spec.crosswalk and fmt in available}
+    formats = []
+    properties: list[dict[str, Any]] = []
+    for path in crosswalk_paths(files):
+        rows, unmatched = reference_rows(files, path)
+        if not properties:
+            properties = [{"parent": row.parent, "property": row.property, "line": row.property_line} for row in rows]
+        cells = []
+        for row in rows:
+            cell: dict[str, Any] = {"state": row.state, "cell": row.cell, "line": row.cell_line}
+            key = (row.parent, row.property, row.cell)
+            if tag == "4.0" and path == DATACITE_CSV and (review := checked.get(key)) is not None:
+                cell.update(review=review[0], scope=review[1], evidence=review[2])
+            if path == "crosswalks/Zenodo.csv" and (interpretation := zenodo.get(key)) is not None:
+                term, reviewed_path, scope = interpretation
+                if exported.get(("zenodo", term)) == reviewed_path:
+                    cell.update(review=reviewed_path, scope=scope, term=term)
+            cells.append(cell)
+        formats.append(
+            {
+                "file": path,
+                "label": format_name(files[path]).strip(),
+                "cells": cells,
+                "unmatched": [{"line": line, "property": name, "cell": cell} for line, name, cell in unmatched],
+                "mapping": mapping_formats.get(path),
+            }
+        )
+    context = context_terms(files).keys()
+    table = {row["property"] for row in properties}
+    return {
+        "commit": commit,
+        "properties": properties,
+        "formats": formats,
+        "context_only": sorted(context - table),
+        "table_only": sorted(table - context),
+    }
 
 
 def upstream_data(checkout: Path, mapping: dict[str, Any]) -> dict[str, Any]:
@@ -91,6 +152,23 @@ def matrix(mapping: dict[str, Any], files: dict[str, str] | None) -> dict[str, A
     }
 
 
+def tag_matrix(checkout: Path | None, tag: str, mapping: dict[str, Any]) -> dict[str, Any]:
+    """Build both views from the same commit when a checkout is available."""
+    if checkout is None:
+        return {**matrix(mapping, None), "reference": None}
+    commit = (
+        subprocess.run(  # noqa: S603 - fixed git call, no shell
+            ["git", "-C", str(checkout), "rev-parse", "--verify", f"refs/tags/{tag}^{{commit}}"],  # noqa: S607
+            check=True,
+            capture_output=True,
+        )
+        .stdout.decode()
+        .strip()
+    )
+    source = read_ref(checkout, commit)
+    return {**matrix(mapping, source), "reference": reference_data(source, tag, commit, mapping)}
+
+
 def main() -> None:
     """Copy the page and write its data."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -100,15 +178,12 @@ def main() -> None:
     tags = curated_tags()
     mappings = {tag: json.loads((ROOT / f"examples/mapping-{tag}.json").read_text("utf-8")) for tag in tags}
 
-    def tag_matrix(tag: str) -> dict[str, Any]:
-        return matrix(mappings[tag], read_ref(args.codemeta, tag) if args.codemeta else None)
-
     newest = tags[-1]
     # Every file is computed before --out is touched, so a failure leaves the last build in place.
     try:
         head = upstream_data(args.codemeta, mappings[newest]) if args.codemeta else None
-        data = {"data.json": {"tags": tags, **tag_matrix(newest), "upstream": head}}
-        data |= {f"data-{tag}.json": tag_matrix(tag) for tag in tags[:-1]}
+        data = {"data.json": {"tags": tags, **tag_matrix(args.codemeta, newest, mappings[newest]), "upstream": head}}
+        data |= {f"data-{tag}.json": tag_matrix(args.codemeta, tag, mappings[tag]) for tag in tags[:-1]}
         files = {name: json.dumps(value, indent=1, ensure_ascii=False) + "\n" for name, value in data.items()}
         # The SSSOM export's mapping_set_id points here, for every tag with an export, so an older set's id resolves.
         files |= {f"spokes-{tag}.sssom.tsv": sssom(mappings[tag]) for tag in tags}
