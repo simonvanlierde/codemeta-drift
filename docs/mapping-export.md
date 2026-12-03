@@ -28,6 +28,25 @@ identify a role, relation or scheme. If a term has two slots, such as a publicat
 the writer supplies the right value to each slot. DataCite's schema still governs order, required
 fields and values.
 
+## BibTeX and RIS writing
+
+The [bibliography write profile](https://github.com/simonvanlierde/codemeta-drift/blob/main/examples/bibliography-write-1.json)
+covers publication details that the main mapping export does not map for BibTeX or RIS. Its field
+choices match CiteSync's Python writer. Writers still handle whitespace and format escaping. Pin
+the profile by commit and SHA-256. It supplements the main export and does not change any read paths.
+
+- Use `slots` to map a nonempty term to its output field. For `containerTitle`, use the
+  `conference` field for conference papers and `default` for other work types.
+- BibTeX writes pagination as text. RIS matches the entire trimmed value against `range_pattern`.
+  The two captures go to `start` and `end`. If it does not match, put the whole value in
+  `start` after collapsing whitespace and omit `end`.
+- Use BibTeX's `arxivPreprint` only for a preprint with an `arxivId`. Write its fixed field and any
+  nonempty slots. RIS `N1` is a general note, not an identifier slot, even when a writer puts an
+  arXiv identifier in it.
+
+The R DESCRIPTION read mapping leaves `codeRepository` null. `URL` can list homepages as well as
+repositories, and the path grammar cannot select one distinct repository URL from the list.
+
 ## Export a mapping
 
 Install with `uv tool install codemeta-drift`. The command needs a CodeMeta checkout that has the
