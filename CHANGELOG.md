@@ -10,6 +10,12 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Upgrade
 
 - Spell options in full: abbreviations such as `--js` are now usage errors (exit 2).
+### Added
+
+- The mapping export has a `cff-1.2.0` `author.name` row, `authors[].name`, so a tool can read and write an
+  author that is an organisation or team (`- name: Example Lab`) in CITATION.cff.
+- The Zenodo `swhid` and `codeRepository` rows say what a writer adds to a `related_identifiers` entry:
+  Zenodo's importer needs `relation` on every entry and ignores `scheme`.
 
 ### Changed
 

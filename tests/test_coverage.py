@@ -202,7 +202,7 @@ def test_counts_for_the_crosswalks(mapping: dict):
         "3.1": {
             "as-is": 113,
             "scope": 40,
-            "notation": 80,
+            "notation": 81,
             "corrected": 76,
             "added": 109,
             "no field": 220,
@@ -211,7 +211,7 @@ def test_counts_for_the_crosswalks(mapping: dict):
         "4.0": {
             "as-is": 122,
             "scope": 42,
-            "notation": 80,
+            "notation": 81,
             "corrected": 81,
             "added": 110,
             "no field": 241,
@@ -263,7 +263,7 @@ def test_cli_writes_json(mapping: dict, example: Path, capsys: pytest.CaptureFix
     assert main(["hub", "coverage", str(example), "--json"]) == 0
     data = json.loads(capsys.readouterr().out)
     assert data["codemeta_tag"] == mapping["codemeta_tag"]
-    assert len(data["cells"]) == {"3.1": 879, "4.0": 917}[mapping["codemeta_tag"]]
+    assert len(data["cells"]) == {"3.1": 880, "4.0": 918}[mapping["codemeta_tag"]]
     assert "unreviewed" not in data  # only with --codemeta
 
 
