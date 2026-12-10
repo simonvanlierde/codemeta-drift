@@ -152,8 +152,9 @@
     {
       "format": "pep621",
       "term": "codeRepository",
-      "path": "project.urls.Source | project.urls.Repository | project.urls.Homepage",
-      "reason": "no PEP 621 crosswalk upstream"
+      "path": "project.urls.source | project.urls.repository | project.urls.sourcecode | project.urls.github | project.urls.homepage",
+      "reason": "no PEP 621 crosswalk upstream; the repository is the [project.urls] entry whose label is source or one of its aliases repository, sourcecode and github, else homepage (https://packaging.python.org/en/latest/specifications/well-known-project-urls/#well-known-labels), in the order of the pkg-info row, so pyproject.toml and its built PKG-INFO give the same URL",
+      "comment": "[project.urls] maps labels to URLs. Compare labels after normalising them as the well-known project URLs spec says: lower case, no punctuation or whitespace, so 'Source Code' matches sourcecode."
     },
     {
       "format": "pep621",
@@ -518,7 +519,8 @@
       "format": "composer",
       "term": "datePublished",
       "path": "time",
-      "reason": "No Composer crosswalk upstream. Composer records a version's release date or UTC release time in time"
+      "reason": "No Composer crosswalk upstream. Composer records a version's release date or UTC release time in time",
+      "comment": "time is 'YYYY-MM-DD' or 'YYYY-MM-DD HH:MM:SS' in UTC, with a space where ISO 8601 has T (https://getcomposer.org/doc/04-schema.md#time): the date is the part before the space."
     },
     {
       "format": "composer",
@@ -613,9 +615,9 @@
     {
       "format": "pkg-info",
       "term": "codeRepository",
-      "path": "Project-URL[label=source].url | Project-URL[label=repository].url | Project-URL[label=sourcecode].url | Project-URL[label=github].url | Home-page",
+      "path": "Project-URL[label=source].url | Project-URL[label=repository].url | Project-URL[label=sourcecode].url | Project-URL[label=github].url | Project-URL[label=homepage].url | Home-page",
       "cell": "",
-      "reason": "no cell; the repository is the Project-URL whose label is source or one of its aliases, else the deprecated Home-page",
+      "reason": "no cell; the repository is the Project-URL whose label is source or one of its aliases, else the homepage Project-URL, else the deprecated Home-page (https://packaging.python.org/en/latest/specifications/well-known-project-urls/#well-known-labels)",
       "comment": "Compare labels after normalising them as the well-known project URLs spec says: lower case, no punctuation or whitespace, so 'Source Code' matches sourcecode."
     },
     {
@@ -654,7 +656,7 @@
       "path": "Authors@R[role=aut].given",
       "cell": "givenName",
       "reason": "the cell says givenName, a CodeMeta term; a person() entry keeps the given name in given",
-      "comment": "role is often a vector such as c(\"aut\", \"cre\"): match an entry whose roles include aut. A package without Authors@R has only the free-text Author field."
+      "comment": "role is often a vector such as c(\"aut\", \"cre\"): match an entry whose roles include aut. A package without Authors@R has only the free-text Author field. An organisation is a person() with given and no family, such as person(\"R Core Team\", role = \"aut\") (https://stat.ethz.ch/R-manual/R-devel/library/utils/html/person.html): its given is the whole name."
     },
     {
       "format": "r-description",
@@ -1254,6 +1256,14 @@
     },
     {
       "format": "maven",
+      "term": "name",
+      "path": "name | artifactId",
+      "cell": "name",
+      "reason": "the cell says name, the project's display name, which is optional and not inherited; a POM without one is known by artifactId, a required coordinate (https://maven.apache.org/pom.html#Maven_Coordinates)",
+      "kind": "scope"
+    },
+    {
+      "format": "maven",
       "term": "author",
       "path": "developers.developer[]",
       "cell": "developers",
@@ -1319,11 +1329,11 @@
     {
       "format": "maven",
       "term": "license",
-      "path": "licenses.license[].url",
+      "path": "licenses.license[].name + licenses.license[].url",
       "cell": "licenses / license / url",
-      "reason": "the cell lists licenses / license / url; one license element per licence, and url is its link",
+      "reason": "the cell lists licenses / license / url; one license element per licence, with its name and its url, and the POM reference recommends an SPDX identifier as the name (https://maven.apache.org/pom.html#Licenses)",
       "kind": "notation",
-      "comment": "url is a link, not an SPDX id. name is free text; codemetapy tries to turn name into an SPDX id first and falls back to url, swh-indexer reads url only."
+      "comment": "Each licence's name, then each url. name is free text in older POMs ('The Apache Software License, Version 2.0'); take the SPDX ids among the names and match the urls of the other licences, as codemetapy does. swh-indexer reads url only."
     },
     {
       "format": "maven",
@@ -3269,9 +3279,11 @@
     {
       "format": "r-description",
       "term": "codeRepository",
-      "path": null,
-      "reason": "the cell says URL, which lists general links such as the author's homepage (https://cran.r-project.org/doc/manuals/R-exts.html#The-DESCRIPTION-file). DESCRIPTION has no dedicated source repository field",
-      "cell": "URL"
+      "path": "URL + BugReports",
+      "reason": "the cell says URL, a list of links that may hold the source repository beside the homepage; BugReports is the issue tracker, which on a code host sits under the repository (https://cran.r-project.org/doc/manuals/R-exts.html#The-DESCRIPTION-file)",
+      "cell": "URL",
+      "kind": "scope",
+      "comment": "URL separates its links with commas or whitespace. Take the first link on a code host (GitHub, GitLab, R-Forge, Bitbucket, Codeberg), cutting /issues off a BugReports link, as cffr does (https://docs.ropensci.org/cffr/articles/r-cff.html#repository-code). No such link, no repository. A writer adds the repository to URL."
     },
     {
       "format": "r-description",

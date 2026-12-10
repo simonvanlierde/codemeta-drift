@@ -451,8 +451,6 @@ def test_development_docs_name_every_mutated_module():
     [
         ("3.1", "ruby-gem", "codeRepository", "homepage", "metadata.source_code_uri"),
         ("4.0", "ruby-gem", "codeRepository", "homepage", "metadata.source_code_uri"),
-        ("3.1", "r-description", "codeRepository", "URL", None),
-        ("4.0", "r-description", "codeRepository", "URL", None),
         ("3.1", "github", "author", "login", None),
         ("4.0", "github", "author", "login", None),
         ("4.0", "gitlab", "author", "creator_id", None),
