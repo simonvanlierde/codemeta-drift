@@ -16,6 +16,13 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The schema watcher and `watch` accept citesync's `git describe` pin, such as `v0.11.0-11-g90ad62e`, as
+  its base release. The poll checks pinned hashes at the `commit` line. Any other ref gives a "could not run" draft.
+- A failing poll section, such as one source's server error, no longer discards the other sections' drafts.
+  It becomes a draft titled "Schema watcher could not run" plus the section name, and the poll exits 1 after
+  writing all drafts.
+- `cff-preferred` rows are checked against the CFF schema's `reference` definition, in `export --schemas` and the
+  watcher.
 - Matrix field labels wrap within their columns instead of overlapping neighboring headers.
 - A Lookup link whose format is unavailable no longer displays another format's crosswalk. The
   property search stays in place. Entries without a reviewed path no longer show `null`.

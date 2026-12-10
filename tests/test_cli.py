@@ -222,6 +222,14 @@ def test_watch_with_two_pin_tags_exits_3(repo: Path, tmp_path: Path, capsys: pyt
     assert "exactly one tag line" in error["message"]
 
 
+def test_watch_accepts_a_describe_label_pin(repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    source = "tag v0.4.0-11-g90ad62e\ncommit 90ad62e1e17546c1f577f4dbe4b18fe302e45db8\n"
+    assert main(_watch_args(tmp_path, repo, source=source)) == 0
+    report = _watch_report(capsys)
+    assert report["errors"] == []
+    assert not [issue for issue in report["issues"] if issue["repo"] == "simonvanlierde/citesync"]
+
+
 def test_watch_reads_the_existing_titles_from_standard_input(
     repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ):

@@ -326,7 +326,7 @@ def hub_main(argv: list[str]) -> int:
 
 def watch_main(argv: list[str]) -> int:
     """Compare downloaded schemas and print issue drafts, without opening issues."""
-    from codemeta_drift.watcher import issue_plans, pin_tag, schema_changes  # noqa: PLC0415 - only watch needs this
+    from codemeta_drift.watcher import issue_plans, pin_ref, schema_changes  # noqa: PLC0415 - only watch needs this
 
     parser = command_parser("watch", "codemeta-drift watch", "Preview schema and pin issues offline, as a JSON report.")
     parser.add_argument("checkout", type=Path)
@@ -353,7 +353,7 @@ def watch_main(argv: list[str]) -> int:
             {fmt: json.loads((directory / name).read_text("utf-8")) for fmt, name in SCHEMA_FILES.items()}
             for directory in (args.before, args.after)
         ]
-        pin = pin_tag(args.citesync_source.read_text("utf-8"))
+        pin, _ = pin_ref(args.citesync_source.read_text("utf-8"))
         existing = json.loads(read_text(args.existing))
         if not isinstance(existing, list) or any(not isinstance(title, str) for title in existing):
             msg = "existing issues must be a JSON list of titles"

@@ -61,10 +61,11 @@ def test_poll_uses_current_schemas_and_only_latest_codemeta_tag(upstream: str):
         return responses[url]
 
     if upstream == "rate-limited":
-        with pytest.raises(HTTPError) as caught:
-            poll({"rows": []}, before, fetch)
-        assert caught.value.code == 429
-        caught.value.close()
+        assert [plan["title"] for plan in poll({"rows": []}, before, fetch)][1:] == [
+            "Update mapping pin to v0.4.0",
+            "Schema watcher could not run Zenodo importer",
+            "Review CodeMeta tag 99.0",
+        ]
         return
     plans = poll({"rows": []}, before, fetch)
     importer = [plan for plan in plans if plan["title"].startswith("Review Zenodo importer")]
@@ -265,10 +266,13 @@ def _sources(pin: str, tags: list[str], cff_tag: str = "1.2.0") -> tuple[dict[st
     return before, responses.__getitem__
 
 
-def test_poll_rejects_a_pin_file_without_exactly_one_tag():
+def test_a_pin_file_without_exactly_one_tag_fails_both_pin_sections():
     before, fetch = _sources("tag v0.3.0\ntag v0.4.0\n", [])
-    with pytest.raises(ValueError, match="exactly one tag"):
-        poll({"rows": []}, before, fetch)
+    body = "ValueError: MAPPING_SOURCE must contain exactly one tag line"
+    assert poll({"rows": []}, before, fetch) == [
+        {"repo": "simonvanlierde/codemeta-drift", "title": f"Schema watcher could not run {section}", "body": body}
+        for section in ("pin version", "pin hashes")
+    ]
 
 
 def test_poll_is_quiet_when_the_newest_codemeta_tag_has_an_export():
@@ -475,3 +479,100 @@ def test_the_newest_codemeta_tag_is_the_highest_number_with_an_optional_v():
     ]
     assert [p["title"] for p in _poll_with_codemeta_tags(["99.0", "v3.10"])] == ["Review CodeMeta tag 99.0"]
     assert _poll_with_codemeta_tags(["not-a-tag"]) == []
+
+
+DESCRIBE_COMMIT = "90ad62e1e17546c1f577f4dbe4b18fe302e45db8"
+SECTION_TITLES = {
+    "schemas": "Review schema changes",
+    "pin version": "Update mapping pin to v0.4.0",
+    "pin hashes": "Update mapping pin hash for local.json at " + DESCRIBE_COMMIT,
+    "Zenodo importer": "Review Zenodo importer",
+    "CodeMeta tags": "Review CodeMeta tag 99.0",
+}
+
+
+def _every_section_drafts() -> tuple[dict[str, Any], dict[str, str], Callable[[str], Any]]:
+    """Sources where each poll section drafts one issue, and one URL per section that a failure can target."""
+    pin = f"tag v0.3.0-11-g90ad62e\ncommit {DESCRIBE_COMMIT}\nsha256 {'0' * 64} local.json a.json\n"
+    before, served = _sources(pin, ["99.0", "4.0"])
+    before["pep621"] = {"properties": {"name": {}}}
+    zenodo = before["zenodo"]["x-source"]
+    zenodo_url = API + zenodo["repo"] + "/contents/" + next(iter(zenodo["files"]))
+    hash_url = API + f"simonvanlierde/codemeta-drift/contents/a.json?ref={DESCRIBE_COMMIT}"
+    urls = {
+        "schemas": SCHEMA_URLS["pep621"],
+        "pin version": API + "simonvanlierde/codemeta-drift/releases/latest",
+        "pin hashes": hash_url,
+        "Zenodo importer": zenodo_url,
+        "CodeMeta tags": API + "codemeta/codemeta/tags?per_page=100",
+    }
+
+    def fetch(url: str) -> Any:  # noqa: ANN401 - parsed JSON
+        if url == hash_url:
+            return {"content": base64.b64encode(b"{}\n").decode()}
+        if url == zenodo_url:
+            return {"sha": "b" * 40}
+        return served(url)
+
+    return before, urls, fetch
+
+
+def test_a_describe_label_pin_checks_its_hashes_at_the_pinned_commit():
+    before, _, fetch = _every_section_drafts()
+    seen = []
+    plans = poll(
+        {"rows": [{"format": "pep621", "term": "name", "path": "name"}]}, before, lambda u: seen.append(u) or fetch(u)
+    )
+    assert [url for url in seen if "/codemeta-drift/contents/" in url] == [
+        API + f"simonvanlierde/codemeta-drift/contents/a.json?ref={DESCRIBE_COMMIT}"
+    ]
+    assert all(plan["title"].startswith(title) for plan, title in zip(plans, SECTION_TITLES.values(), strict=True))
+
+
+@pytest.mark.parametrize("section", list(SECTION_TITLES))
+def test_a_failing_section_becomes_a_draft_and_keeps_the_other_sections(section: str):
+    before, urls, fetch = _every_section_drafts()
+
+    def failing(url: str) -> Any:  # noqa: ANN401 - parsed JSON
+        if url == urls[section]:
+            raise HTTPError(url, 500, "Server Error", Message(), None)
+        return fetch(url)
+
+    plans = poll({"rows": [{"format": "pep621", "term": "name", "path": "name"}]}, before, failing)
+    expected = [f"Schema watcher could not run {section}" if s == section else t for s, t in SECTION_TITLES.items()]
+    assert [plan["title"][: len(title)] for plan, title in zip(plans, expected, strict=True)] == expected
+    failed = plans[list(SECTION_TITLES).index(section)]
+    assert failed == {
+        "repo": "simonvanlierde/codemeta-drift",
+        "title": f"Schema watcher could not run {section}",
+        "body": "HTTPError: HTTP Error 500: Server Error",
+    }
+
+
+@pytest.mark.parametrize("ref", ["90ad62e", "main", "v0.4.0-rc1"])
+def test_a_pin_that_is_not_a_release_or_describe_label_is_a_could_not_run_draft(ref: str):
+    before, fetch = _sources(f"tag {ref}\n", ["4.0"])
+    assert poll({"rows": []}, before, fetch) == [
+        {
+            "repo": "simonvanlierde/codemeta-drift",
+            "title": "Schema watcher could not run pin version",
+            "body": f"ValueError: expected a stable release tag or its git describe label, got {ref!r}",
+        }
+    ]
+
+
+def test_main_writes_the_drafts_and_exits_1_when_a_section_could_not_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    plans = [
+        {"repo": "o/r", "title": "Review CodeMeta tag 99.0", "body": "b"},
+        {"repo": "o/r", "title": "Schema watcher could not run Zenodo importer", "body": "HTTPError: 500"},
+    ]
+    monkeypatch.setattr(runner, "poll", lambda *_: plans)
+    out = tmp_path / "drafts.json"
+    root = Path(__file__).resolve().parents[1]
+    monkeypatch.setattr("sys.argv", ["poll", "--root", str(root), "--out", str(out)])
+    with pytest.raises(SystemExit) as caught:
+        runner.main()
+    assert caught.value.code == 1
+    assert json.loads(out.read_text()) == plans

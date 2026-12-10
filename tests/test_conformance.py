@@ -156,3 +156,17 @@ def test_zenodo_path_coverage_includes_current_github_metadata():
 
 def test_a_key_may_contain_at_as_the_export_grammar_allows():
     assert [step.key for step in parse("Authors@R[role=aut].given")[0][0]] == ["Authors@R", "given"]
+
+
+def test_cff_preferred_rows_are_checked_against_the_cff_reference_schema():
+    rows = [
+        {"format": "cff-preferred", "term": "author", "path": "authors[].family-names"},
+        {"format": "cff-preferred", "term": "volumeNumber", "path": "volume"},
+        {"format": "cff-preferred", "term": "author", "path": "authors[].nope"},
+        # A root-only CFF key is not a reference key.
+        {"format": "cff-preferred", "term": "x", "path": "cff-version"},
+    ]
+    assert [str(f) for f in conform(rows, SCHEMAS)] == [
+        "PATH_NOT_IN_SCHEMA cff-preferred: author: authors[].nope: no 'nope'",
+        "PATH_NOT_IN_SCHEMA cff-preferred: x: cff-version: no 'cff-version'",
+    ]
