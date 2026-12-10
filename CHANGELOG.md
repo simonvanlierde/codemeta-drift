@@ -25,6 +25,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   [the checks docs](docs/checks.md#every-check), and names the commit its findings were read at.
 - The About, Key and Options summaries are 44 px targets, and the CSV link beside Format is larger.
 - The Matrix shows edge shadows when it scrolls sideways.
+- The upstream report flags a crosswalk cell that stops joining even when the cell was empty. Before, an empty
+  cell that lost its join looked unchanged, so the site's upstream panel missed it.
+- The checker reads a full CodeMeta IRI (`https://w3id.org/codemeta/terms/...`) in the definitions as the same
+  address as its `codemeta:` spelling in the context. A mixed spelling no longer gives a false `DEFINITION_IRI`
+  or drops the `rangeIncludes` range.
 
 ## [0.11.0] - 2026-12-01
 

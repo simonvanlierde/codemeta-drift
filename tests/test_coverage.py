@@ -277,11 +277,15 @@ def test_upstream_reports_unmatched_changed_and_fixed_cells(mapping: dict, tag_f
     files[zenodo] = files[zenodo].replace("\nversion,", "\nversion,\nversion,", 1)
     cff = "crosswalks/Citation File Format 1.2.0.csv"
     files[cff] = files[cff].replace("\nname,title", "\nname,name", 1)
+    datacite = "crosswalks/DataCite.csv"
+    assert "\nurl,\n" in files[datacite]
+    files[datacite] = files[datacite].replace("\nurl,\n", "\nurl,\nurl,\n", 1)  # an empty cell stops joining
     found = {(c["format"], c["term"]): c["state"] for c in upstream(files, mapping)}
     assert found == {
         ("cargo", "keywords"): "fixed",
         ("cargo", "version"): "changed",
         ("zenodo", "version"): "unmatched",
+        ("datacite", "url"): "unmatched",
         ("cff-1.2.0", "name"): "changed",  # an as-is cell that changes is never "fixed"
     }
 

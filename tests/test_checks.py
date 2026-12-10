@@ -479,13 +479,23 @@ def test_range_type_iri_spellings_are_equivalent(spelling: str):
     assert [f.code for f in findings] == ["RANGE_MISMATCH"]
 
 
-def test_a_definition_with_a_full_codemeta_iri_overrides_the_table():
-    iri = "https://w3id.org/codemeta/terms/readme"
-    node = {**DEFINITIONS["@graph"][0], "@id": iri, "schema:rangeIncludes": {"@id": "schema:CreativeWork"}}
-    files = snapshot(definitions={"@graph": [node]}, context={"@context": {**CONTEXT, "readme": {"@id": iri}}})
+@pytest.mark.parametrize("defined", ["codemeta:readme", "https://w3id.org/codemeta/terms/readme"])
+@pytest.mark.parametrize("context", ["codemeta:readme", "https://w3id.org/codemeta/terms/readme"])
+def test_a_full_and_a_prefixed_codemeta_iri_are_one_address(context: str, defined: str):
+    node = {**DEFINITIONS["@graph"][0], "@id": defined, "schema:rangeIncludes": {"@id": "schema:CreativeWork"}}
+    files = snapshot(definitions={"@graph": [node]}, context={"@context": {**CONTEXT, "readme": {"@id": context}}})
     ranges, findings = term_ranges(files)
     assert ranges["readme"] == ["CreativeWork"]
     assert [f.code for f in findings] == ["RANGE_MISMATCH"]
+    assert "DEFINITION_IRI" not in [code for code, _ in codes(files)]
+
+
+@pytest.mark.parametrize("context", ["codemeta:readme", "https://w3id.org/codemeta/terms/readme"])
+def test_a_definition_without_a_context_term_names_the_alias_in_any_spelling(context: str):
+    node = {"@id": "https://w3id.org/codemeta/terms/readme", "@type": "rdf:Property", "rdfs:label": "readMe"}
+    files = snapshot(definitions={"@graph": [node]}, context={"@context": {**CONTEXT, "readme": {"@id": context}}})
+    [finding] = [f for f in check(files) if f.code == "DEFINITION_NO_TERM"]
+    assert f"has {node['@id']} as readme" in finding.detail
 
 
 @pytest.mark.parametrize("unknown", [False, True])
