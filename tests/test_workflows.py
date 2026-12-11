@@ -217,15 +217,26 @@ def test_each_attestation_verify_retries_and_then_fails():
     assert all('--source-ref "$GITHUB_REF"' in loop for loop in verifies)
 
 
-def test_the_release_exports_are_the_examples_with_their_checksums(tmp_path: Path):
+def test_the_release_assets_are_the_committed_files_with_their_checksums(tmp_path: Path):
     out = tmp_path / "export"
     subprocess.run(["bash", ".github/scripts/collect-mapping-exports.sh", str(out)], cwd=ROOT, check=True)
-    names = [f"mapping-{tag}.json" for tag in curated_tags()]
-    assert sorted(p.name for p in out.iterdir()) == sorted([*names, "SHA256SUMS"])
-    for name in names:
-        assert (out / name).read_bytes() == (ROOT / "examples" / name).read_bytes()
-    sums = {f"{hashlib.sha256((out / name).read_bytes()).hexdigest()}  {name}" for name in names}
+    examples = [f"mapping-{tag}.json" for tag in curated_tags()] + [
+        "datacite-xml-write-4.7.json",
+        "bibliography-write-1.json",
+    ]
+    package = [
+        "mapping.schema.json",
+        "mapping-vectors.json",
+        "datacite-xml-write.schema.json",
+        "bibliography-write.schema.json",
+    ]
+    sources = {name: f"examples/{name}" for name in examples} | {name: f"src/codemeta_drift/{name}" for name in package}
+    assert sorted(p.name for p in out.iterdir()) == sorted([*sources, "SHA256SUMS"])
+    for name, source in sources.items():
+        assert (out / name).read_bytes() == (ROOT / source).read_bytes()
+    sums = {f"{hashlib.sha256((out / name).read_bytes()).hexdigest()}  {name}" for name in sources}
     assert set((out / "SHA256SUMS").read_text("utf-8").splitlines()) == sums
+    subprocess.run(["sha256sum", "--check", "--strict", "--quiet", "SHA256SUMS"], cwd=out, check=True)
 
 
 def test_the_release_digest_requires_intact_mapping_exports(tmp_path: Path):

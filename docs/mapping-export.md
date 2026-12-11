@@ -11,41 +11,8 @@ keep `CITATION.cff`, `codemeta.json`, `.zenodo.json` and package manifests in st
 The schema is [`src/codemeta_drift/mapping.schema.json`](https://github.com/simonvanlierde/codemeta-drift/blob/main/src/codemeta_drift/mapping.schema.json)
 (JSON Schema 2020-12). [`examples/mapping-3.1.json`](https://github.com/simonvanlierde/codemeta-drift/blob/main/examples/mapping-3.1.json)
 and [`examples/mapping-4.0.json`](https://github.com/simonvanlierde/codemeta-drift/blob/main/examples/mapping-4.0.json)
-are the exports for CodeMeta 3.1 and 4.0.
-
-## DataCite XML writing
-
-[The DataCite 4.7 XML write profile](https://github.com/simonvanlierde/codemeta-drift/blob/main/examples/datacite-xml-write-4.7.json)
-places known software metadata in the XML schema. It does not derive XML locations from the REST
-read paths in the main mapping export. For example, the profile can put a known source repository
-in a typed related identifier without treating every related identifier as a source repository when
-reading.
-
-Each term has a list of write slots. An `element` is a slash-separated XML element path relative to
-the resource. Person sub-terms are relative to the selected creator or contributor. An optional
-`attribute` names where the value goes instead of element text. Optional `fixed` attributes
-identify a role, relation or scheme. If a term has two slots, such as a publication date and year,
-the writer supplies the right value to each slot. DataCite's schema still governs order, required
-fields and values.
-
-## BibTeX and RIS writing
-
-The [bibliography write profile](https://github.com/simonvanlierde/codemeta-drift/blob/main/examples/bibliography-write-1.json)
-covers publication details that the main mapping export does not map for BibTeX or RIS. Its field
-choices match CiteSync's Python writer. Writers still handle whitespace and format escaping. Pin
-the profile by commit and SHA-256. It supplements the main export and does not change any read paths.
-
-- Use `slots` to map a nonempty term to its output field. For `containerTitle`, use the
-  `conference` field for conference papers and `default` for other work types.
-- BibTeX writes pagination as text. RIS matches the entire trimmed value against `range_pattern`.
-  The two captures go to `start` and `end`. If it does not match, put the whole value in
-  `start` after collapsing whitespace and omit `end`.
-- Use BibTeX's `arxivPreprint` only for a preprint with an `arxivId`. Write its fixed field and any
-  nonempty slots. RIS `N1` is a general note, not an identifier slot, even when a writer puts an
-  arXiv identifier in it.
-
-The R DESCRIPTION read mapping leaves `codeRepository` null. `URL` can list homepages as well as
-repositories, and the path grammar cannot select one distinct repository URL from the list.
+are the exports for CodeMeta 3.1 and 4.0. Where a writer puts a term in DataCite XML, BibTeX or RIS is
+in the [write profiles](write-profiles.md).
 
 ## Export a mapping
 
@@ -106,7 +73,9 @@ the pin.
 ### Pin a release's export
 
 Each GitHub release carries `mapping-3.1.json`, `mapping-4.0.json` and a `SHA256SUMS` file covering them,
-so a consumer can pin an export without a CodeMeta checkout. Check a download against the release,
+so a consumer can pin an export without a CodeMeta checkout. Releases after 0.11.0 also carry
+`mapping.schema.json`, `mapping-vectors.json` and the [write profiles](write-profiles.md) with their
+schemas, under the same `SHA256SUMS`. Check a download against the release,
 then record its sha256 and compare later downloads with that value:
 
 ```bash
@@ -352,7 +321,8 @@ required field, changing a meaning, or changing how a reader interprets the path
 ## What a consumer does
 
 1. Read `schema_version` first. An unknown major is an error (citesync exits 3).
-2. Validate against the schema copy kept beside the file, and update the two together. After a minor
+2. Validate against the schema copy kept beside the file, and update the two together. Take both,
+   and `mapping-vectors.json`, from the same release. After a minor
    version that relaxes a pattern, update the resolver and run `mapping-vectors.json`. The CHANGELOG
    says which do.
 3. Ignore formats, terms and fields it doesn't use.

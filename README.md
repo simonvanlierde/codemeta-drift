@@ -104,6 +104,7 @@ The pages below are also a searchable site at <https://simonvanlierde.com/codeme
 - [Findings](https://github.com/simonvanlierde/codemeta-drift/blob/main/docs/findings.md): what the checks found in earlier CodeMeta snapshots.
 - [Coverage](https://github.com/simonvanlierde/codemeta-drift/blob/main/docs/coverage.md): the crosswalk matrix for each CodeMeta release.
 - [Mapping export](https://github.com/simonvanlierde/codemeta-drift/blob/main/docs/mapping-export.md): the JSON contract consumers pin.
+- [Write profiles](https://github.com/simonvanlierde/codemeta-drift/blob/main/docs/write-profiles.md): where a writer puts terms in DataCite XML, BibTeX and RIS.
 - [Crosswalk hub](https://github.com/simonvanlierde/codemeta-drift/blob/main/docs/crosswalk-hub.md): corresponding fields between two formats, and the SSSOM export.
 - [SSSOM compatibility](https://github.com/simonvanlierde/codemeta-drift/blob/main/docs/sssom-compatibility.md): validating the SSSOM export and how it compares with CodeMeta's methodology.
 - [Schema watcher](https://github.com/simonvanlierde/codemeta-drift/blob/main/docs/schema-watcher.md): previewing format schema changes, and [Zenodo path coverage](https://github.com/simonvanlierde/codemeta-drift/blob/main/docs/zenodo-schema.md).

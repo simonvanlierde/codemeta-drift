@@ -24,6 +24,7 @@ nav = [
   { "Findings" = "findings.md" },
   { "Use the mapping" = [
     { "Mapping export" = "mapping-export.md" },
+    { "Write profiles" = "write-profiles.md" },
     { "Read each format's paths" = "reading-formats.md" },
     { "Crosswalk hub" = "crosswalk-hub.md" },
     { "SSSOM compatibility" = "sssom-compatibility.md" },
