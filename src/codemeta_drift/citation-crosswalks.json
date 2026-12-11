@@ -492,6 +492,14 @@
       "reason": "CFF 1.2.0 stores the separate preferred reference in preferred-citation"
     },
     {
+      "format": "cff-1.2.0",
+      "term": "author.name",
+      "path": "authors[].name",
+      "cell": "entity.name",
+      "reason": "the cell says entity.name, the schema definition, not a key; an authors entry is a person or an entity (an organisation, team or project), and an entity's required name key holds its whole name (CFF 1.2.0 schema.json, definitions.entity, https://github.com/citation-file-format/citation-file-format/blob/1.2.0/schema.json)",
+      "kind": "notation"
+    },
+    {
       "format": "codemeta",
       "term": "url",
       "path": "url",
