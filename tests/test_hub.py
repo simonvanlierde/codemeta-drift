@@ -256,16 +256,14 @@ def test_sssom_datacite_rows_follow_codemetas_sssom_methodology(mapping: dict):
         "identifier": "schema:identifier",
         "keywords": "schema:keywords",
     }
+    close = {"license": "schema:license", "publisher": "schema:publisher", "author.name": "term:author.name"}
     related = {
         "author.@id": "term:author.%40id",
         "contributor.@id": "term:contributor.%40id",
-        "license": "schema:license",
         "description": "schema:description",
         "datePublished": "schema:datePublished",
-        "publisher": "schema:publisher",
         "resourceType": "term:resourceType",
         # Citation terms: a property where the property table has one, else the hub's own id.
-        "author.name": "term:author.name",
         "url": "schema:url",
         "contributor.name": "term:contributor.name",
         "author.resourceType": "term:author.resourceType",
@@ -273,14 +271,10 @@ def test_sssom_datacite_rows_follow_codemetas_sssom_methodology(mapping: dict):
         "isVersionOf": "term:isVersionOf",
         "hasVersion": "term:hasVersion",
     }
-    assert {term: row["object_id"] for term, row in rows.items()} == exact | related
-    assert _predicates(rows) == {
-        "skos:exactMatch": exact.keys(),
-        # Our SPDX-only locator is narrower than the sheet's Rights close match.
-        "skos:closeMatch": {"publisher", "author.name"},
-    }
+    assert {term: row["object_id"] for term, row in rows.items()} == exact | close | related
+    assert _predicates(rows) == {"skos:exactMatch": exact.keys(), "skos:closeMatch": close.keys()}
     assert "/datacite/" in rows["version"]["see_also"]
-    assert rows["license"]["see_also"] == ""
+    assert "/datacite/" in rows["license"]["see_also"]
     assert rows["author.givenName"]["subject_id"] == "field:datacite/creators%5B%5D.givenName"
     assert rows["author.givenName"]["subject_label"] == "creators[].givenName"
     # The comment column is the row's source, then its comment when it has one.
@@ -657,3 +651,25 @@ def test_sssom_encodes_every_path_and_term_and_appends_a_comment(mapping: dict):
 def test_a_row_with_only_the_four_required_keys_is_accepted(mapping: dict):
     mapping["rows"][0] = {key: mapping["rows"][0][key] for key in ("format", "term", "path", "source")}
     validate_mapping(mapping)
+
+
+def _newest() -> dict:
+    return json.loads((ROOT / f"examples/mapping-{curated_tags()[-1]}.json").read_text("utf-8"))
+
+
+def test_every_evidence_key_names_a_row_of_the_newest_export():
+    """A key whose path the export no longer has would silently send its row back to relatedMatch.
+
+    A part_of key holds the sheet's joined path, which the export does not read on purpose.
+    """
+    rows = {(r["format"], r["term"], r["path"]) for r in _newest()["rows"]}
+    assert {key for key, relation in hub.EVIDENCE.items() if relation != "part_of"} - rows == set()
+
+
+def test_crosswalk_hub_page_states_the_strong_row_counts():
+    counts = {
+        fmt: sum(r["predicate_id"] != "skos:relatedMatch" for r in _rows(_newest(), fmt).values()) for fmt in hub.SHEETS
+    }
+    page = (ROOT / "docs/crosswalk-hub.md").read_text("utf-8")
+    stated = f"That covers {sum(counts.values())} rows: {counts['datacite']} DataCite, {counts['zenodo']} Zenodo, "
+    assert stated + f"{counts['bibtex']} BibTeX and {counts['swmath']} swMATH." in " ".join(page.split())

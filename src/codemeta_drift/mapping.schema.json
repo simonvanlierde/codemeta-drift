@@ -37,7 +37,7 @@
       "uniqueItems": true
     },
     "term_ranges": {
-      "description": "The expected types of each context term, sorted, in schema.org spelling: the property table's type column, or the definitions' schema:rangeIncludes for a codemeta: term where the tag has them. A value of any listed type, or of a subclass of one (class_parents), fits. A context term with no range is left out; skip it. Optional; emitted since schema 1.11.",
+      "description": "The expected types of each context term, sorted, in schema.org spelling: the property table's type column, or the definitions' schema:rangeIncludes for a codemeta: term where the tag has them. A value of any listed type, or of a subclass of one (class_parents), fits. A Role may stand in for any value; check the value inside it. A context term with no range is left out; skip it. Optional; emitted since schema 1.11.",
       "type": "object",
       "propertyNames": { "pattern": "^[a-z][A-Za-z0-9]*$" },
       "additionalProperties": {
