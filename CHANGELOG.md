@@ -56,6 +56,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - With `--json`, every exit prints one report with the command's keys, error exits and Ctrl-C
   included. An unexpected error exits 3 with a report, not 1 with a traceback.
 - The Matrix count names reviewed formats and their cells apart from the unreviewed crosswalks.
+- The bundled schema snapshots moved from `tests/fixtures/schemas/` to `schemas/`: in a checkout, pass
+  `export --schemas schemas`. REUSE.toml now gives the CFF, SchemaStore and Composer schemas their upstream
+  licences.
 
 ### Fixed
 
@@ -487,7 +490,7 @@ The `hub` commands of 0.4.0 and older refuse a 1.4 export, so upgrade codemeta-d
 ## [0.4.0] - 2026-11-01
 
 **Breaking:** Schema directories passed to `export --schemas` now also need `zenodo.json`.
-Copy the [verified structural subset](tests/fixtures/schemas/zenodo.json) into your schema directory.
+Copy the [verified structural subset](https://github.com/simonvanlierde/codemeta-drift/blob/v0.4.0/tests/fixtures/schemas/zenodo.json) into your schema directory.
 The new watcher uses the same five-file layout; see [Zenodo coverage and limits](docs/zenodo-schema.md).
 
 ### Added

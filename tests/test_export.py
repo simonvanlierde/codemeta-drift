@@ -29,7 +29,7 @@ from codemeta_drift.export import (
 
 ROOT = Path(__file__).parent.parent
 FIXTURE = ROOT / "tests/fixtures/3.1"
-SCHEMAS = ROOT / "tests/fixtures/schemas"
+SCHEMAS = ROOT / "schemas"
 SCHEMA = json.loads((ROOT / "src/codemeta_drift/mapping.schema.json").read_text())
 EXAMPLE_FILE = ROOT / "examples/mapping-3.1.json"
 EXAMPLE = json.loads(EXAMPLE_FILE.read_text())

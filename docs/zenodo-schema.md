@@ -10,10 +10,10 @@ Zenodo's GitHub importer reads `.zenodo.json` through `LegacySchema`, then
 The [current help example](https://help.zenodo.org/docs/vcs/describe-software/zenodo-json/)
 confirms `version`, creators, typed contributors and related identifiers.
 
-The [bundled structural subset](https://github.com/simonvanlierde/codemeta-drift/blob/main/tests/fixtures/schemas/zenodo.json) is locally
+The [bundled structural subset](https://github.com/simonvanlierde/codemeta-drift/blob/main/schemas/zenodo.json) is locally
 authored. It records the field paths the reviewed mapping uses and their array
 structure. Its `x-source` names the reviewed commit and the Git blob hashes
-of the importer and deserializer files. The [snapshot manifest](https://github.com/simonvanlierde/codemeta-drift/blob/main/tests/fixtures/schemas/SOURCES)
+of the importer and deserializer files. The [snapshot manifest](https://github.com/simonvanlierde/codemeta-drift/blob/main/schemas/SOURCES)
 records the subset's SHA-256 hash.
 
 This is not an official Zenodo JSON Schema or a deposit validator.

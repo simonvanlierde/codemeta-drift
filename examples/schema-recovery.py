@@ -27,10 +27,7 @@ def main() -> None:
     contract_bytes = (ROOT / "src/codemeta_drift/mapping.schema.json").read_bytes()
     validator = Draft202012Validator(json.loads(contract_bytes))
     validator.validate(mapping)
-    before = {
-        fmt: json.loads((ROOT / "tests/fixtures/schemas" / name).read_text("utf-8"))
-        for fmt, name in SCHEMA_FILES.items()
-    }
+    before = {fmt: json.loads((ROOT / "schemas" / name).read_text("utf-8")) for fmt, name in SCHEMA_FILES.items()}
     if conform(mapping["rows"], before):
         parser.error("the original mapping does not match its pinned schemas")
     after = copy.deepcopy(before)

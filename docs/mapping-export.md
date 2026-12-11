@@ -54,8 +54,8 @@ a [JSON report](checks.md#read-json-output) on standard output.
 | `RANGE_UNKNOWN_TYPE` | The property table or a CodeMeta range definition names a type the exporter can't resolve, or the context has a class it can't resolve |
 
 `--schemas DIR` adds a `PATH_NOT_IN_SCHEMA` finding for each path absent from the format's schema.
-In a codemeta-drift checkout, pass `--schemas tests/fixtures/schemas`. The
-[snapshots](https://github.com/simonvanlierde/codemeta-drift/blob/main/tests/fixtures/schemas/SOURCES)
+In a codemeta-drift checkout, pass `--schemas schemas`. The
+[snapshots](https://github.com/simonvanlierde/codemeta-drift/blob/main/schemas/SOURCES)
 cover CFF 1.2.0, pyproject.toml, package.json, Cargo.toml and composer.json, and Zenodo a
 [verified subset](zenodo-schema.md). `cff-preferred` rows are checked against the CFF schema's `reference`
 definition. It catches a missing key (Cargo's `package.keyword`), not a

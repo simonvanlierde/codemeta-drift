@@ -250,10 +250,7 @@ def main() -> None:
     args = parser.parse_args()
 
     mapping = json.loads((args.root / f"examples/mapping-{latest_tag()}.json").read_text("utf-8"))
-    before = {
-        fmt: json.loads((args.root / "tests/fixtures/schemas" / name).read_text("utf-8"))
-        for fmt, name in SCHEMA_FILES.items()
-    }
+    before = {fmt: json.loads((args.root / "schemas" / name).read_text("utf-8")) for fmt, name in SCHEMA_FILES.items()}
     plans = poll(mapping, before)
     args.out.write_text(json.dumps(plans, indent=2) + "\n", encoding="utf-8")
     if args.publish:
