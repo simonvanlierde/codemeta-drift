@@ -89,7 +89,8 @@ a [JSON report](checks.md#read-json-output) on standard output.
 In a codemeta-drift checkout, pass `--schemas tests/fixtures/schemas`. The
 [snapshots](https://github.com/simonvanlierde/codemeta-drift/blob/main/tests/fixtures/schemas/SOURCES)
 cover CFF 1.2.0, pyproject.toml, package.json, Cargo.toml and composer.json, and Zenodo a
-[verified subset](zenodo-schema.md). It catches a missing key (Cargo's `package.keyword`), not a
+[verified subset](zenodo-schema.md). `cff-preferred` rows are checked against the CFF schema's `reference`
+definition. It catches a missing key (Cargo's `package.keyword`), not a
 wrong meaning (Zenodo's `id` for a DOI).
 
 ## Pin the export

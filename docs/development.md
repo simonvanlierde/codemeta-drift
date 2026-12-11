@@ -5,7 +5,8 @@ description: "Set up a codemeta-drift checkout: tests, git hooks, fixture update
 # Develop codemeta-drift
 
 You need Git, [uv](https://docs.astral.sh/uv/), [just](https://just.systems),
-[prek](https://github.com/j178/prek) and [Node](https://nodejs.org/) (its built-in test runner, no packages).
+[prek](https://github.com/j178/prek) and [Node](https://nodejs.org/). The coverage page's browser test also needs
+[pnpm](https://pnpm.io).
 
 Clone the repository:
 
@@ -50,7 +51,10 @@ just docs && cp -R _docs _site/docs
 python3 -m http.server -d _site
 ```
 
-The docs pages are then at `/docs/`. The coverage page opens on **Lookup** when
+The docs pages are then at `/docs/`. `just site-smoke ../codemeta` builds the page and loads it in
+Chromium through Playwright: it fails on a page error, an empty matrix, a page wider than the window at
+320 or 1280 px, or an axe violation, in light and dark. It installs the packages in `package.json` and
+Playwright's Chromium on its first run. The `pages` workflow runs the same test before it deploys. The coverage page opens on **Lookup** when
 built with a CodeMeta checkout. This view reads the full property table and per-format CSVs for the
 selected release without using the generated aggregate. The reference shows missing entries and
 lists CSV rows outside the property table separately. Search by property, published field or reviewed path.

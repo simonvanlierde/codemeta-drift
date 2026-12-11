@@ -91,7 +91,12 @@ DATACITE = {
 }
 """A DataCite REST record's attributes."""
 
-CFF = {"cff-version": "1.2.0", "title": "Lens Grader", "preferred-citation": PREFERRED}
+CFF = {
+    "cff-version": "1.2.0",
+    "title": "Lens Grader",
+    "authors": [{"given-names": "Magda", "family-names": "Moon"}, {"name": "Imaginary Lens Society"}],
+    "preferred-citation": PREFERRED,
+}
 
 PERSON = CROSSREF["author"][1]
 # Every non-null row of each format, and what its path gives in that format's sample. Each value appears
@@ -173,7 +178,7 @@ EXPECTED: dict[str, tuple[dict[str, Any], dict[str, list[Any]]]] = {
             "hasVersion": ["10.5555/version"],
         },
     ),
-    "cff-1.2.0": (CFF, {"preferredCitation": [PREFERRED]}),
+    "cff-1.2.0": (CFF, {"author.name": ["Imaginary Lens Society"], "preferredCitation": [PREFERRED]}),
 }
 """For datacite and cff-1.2.0 only the citation terms: their other rows read CodeMeta's crosswalk."""
 

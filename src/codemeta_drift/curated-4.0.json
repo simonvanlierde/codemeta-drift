@@ -83,7 +83,7 @@
       "cell": "id",
       "reason": "the cell says id, the Zenodo record id; a SWHID is the identifier of the related_identifiers entry with scheme swh",
       "kind": "scope",
-      "comment": "scheme is optional: Zenodo detects it from the identifier. Also read an entry with no scheme whose identifier starts swh:1: as the SWHID."
+      "comment": "scheme is optional: Zenodo detects it from the identifier. Also read an entry with no scheme whose identifier starts swh:1: as the SWHID. A writer also sets relation, which Zenodo's importer reads from every entry and fails without (zenodo-rdm site/zenodo_rdm/legacy/deserializers/metadata.py, load_related_identifiers); this row fixes no relation. isIdenticalTo, the relation CodeMeta's crosswalk gives downloadUrl, fits an archived copy of the same source."
     },
     {
       "format": "zenodo",
@@ -91,7 +91,8 @@
       "path": "related_identifiers[relation=isSupplementTo].identifier",
       "cell": "related_identifiers.isSupplementTo",
       "reason": "the cell says related_identifiers.isSupplementTo, a relation, not a key; the URL is the identifier of the entry with that relation",
-      "kind": "notation"
+      "kind": "notation",
+      "comment": "A writer may leave scheme out: Zenodo's importer ignores it and detects the scheme from the identifier."
     },
     {
       "format": "pep621",

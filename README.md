@@ -112,7 +112,7 @@ The pages below are also a searchable site at <https://simonvanlierde.com/codeme
 
 ## Development
 
-From a codemeta-drift checkout, with uv, [just](https://just.systems) and Node (its built-in test runner, no packages) installed:
+From a codemeta-drift checkout, with uv, [just](https://just.systems) and Node installed (`just site-smoke`, the coverage page's browser test, also needs [pnpm](https://pnpm.io)):
 
 ```sh
 uv sync

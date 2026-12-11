@@ -1,4 +1,5 @@
 import contextlib
+import gzip
 import hashlib
 import importlib.util
 import json
@@ -232,6 +233,15 @@ def test_asset_urls_carry_their_content_hash(tmp_path: Path):
     assert f'src="main.mjs?v={stamp("main.mjs")}"' in (out / "index.html").read_text("utf-8")
     assert f'href="style.css?v={stamp("style.css")}"' in (out / "index.html").read_text("utf-8")
     assert f'href="theme-icons.svg?v={stamp("theme-icons.svg")}#system"' in (out / "index.html").read_text("utf-8")
+
+
+def test_data_json_stays_within_its_transfer_budget(tmp_path: Path):
+    """The page fetches data.json on every visit; page-weight.mjs counts only what the HTML links."""
+    out = tmp_path / "site"
+    assert build(out).returncode == 0
+    # NOTE: without a clone the file has no upstream, unreviewed or reference data, about 21 kB of the
+    # deployed file's gzip size. 60 kB here keeps the deployed file under about 80 kB.
+    assert len(gzip.compress((out / "data.json").read_bytes())) < 60_000
 
 
 def test_build_without_a_clone_has_no_upstream_or_unreviewed(tmp_path: Path):

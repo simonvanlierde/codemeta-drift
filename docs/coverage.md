@@ -19,4 +19,4 @@ At CodeMeta 4.0, the base matrix has 19 columns, including person subfields, two
 citation fields add columns where they have a curated path. I reviewed 36 of
 CodeMeta's 46 crosswalks. The page shows 47 of the export's 48 formats (`codemeta.json` has no
 row), 11 of them with no CodeMeta crosswalk. The README's 648 cells are 36 crosswalks times 18
-columns. The page's filters count all 917 cells.
+columns. The page's filters count all 918 cells.

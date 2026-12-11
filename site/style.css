@@ -79,8 +79,7 @@ body {
   color: var(--ink);
   font: 1.125rem / 1.5 var(--serif);
 }
-code,
-.mono {
+code {
   font-family: var(--mono);
 }
 code {
@@ -200,10 +199,12 @@ p {
   justify-self: stretch;
   border-top: 1px solid var(--rule);
 }
+/* 44px targets; the negative margins keep the bar at the text's height. */
 .view-intro .key summary {
   display: list-item;
-  min-height: 36px;
-  padding-block: 8px;
+  min-height: 44px;
+  margin-block: -4px;
+  padding-block: 12px;
   color: var(--link);
   font-size: 0.875rem;
   font-weight: 600;
@@ -305,10 +306,6 @@ h2 {
   font-weight: 400;
   margin: 0 0 10px;
 }
-.lede {
-  max-width: 68ch;
-  margin: 0;
-}
 .hint {
   color: var(--faint);
   max-width: 68ch;
@@ -316,8 +313,7 @@ h2 {
 .note {
   color: var(--mark);
 }
-button,
-select {
+button {
   font: inherit;
   color: var(--ink);
   background: transparent;
@@ -353,12 +349,19 @@ select {
   grid-column: 1 / -1;
 }
 .format-field a {
+  position: relative;
   grid-area: 1 / 2;
   justify-self: start;
   margin-block: -4px;
   padding: 4px 2px;
   font-size: 0.8125rem;
   font-weight: 500;
+}
+/* A larger target, 44px wide; any taller would cover the select below or the About summary above at 390px. */
+.format-field a::before {
+  content: "";
+  position: absolute;
+  inset: -9px -7px 0;
 }
 .select-control,
 .search-control {
@@ -435,6 +438,8 @@ select:hover,
 select {
   appearance: none;
   width: 100%;
+  min-height: 44px;
+  cursor: pointer;
   padding-inline-end: 1.75rem;
   text-overflow: ellipsis;
 }
@@ -538,6 +543,13 @@ select:focus-visible,
   max-height: max(16rem, calc(100svh - var(--matrix-toolbar-space, 15rem)));
   scroll-padding: 5rem 1rem 0.5rem var(--format-width);
   border: 1px solid var(--rule);
+  /* Edge shadows show that the matrix scrolls sideways, the left one after the sticky format column.
+     The `local` layers cover them at the ends, as in docs/assets/docs.css. */
+  background:
+    linear-gradient(to right, var(--paper) 30%, transparent) var(--format-width) 0 / 2rem 100% no-repeat local,
+    linear-gradient(to left, var(--paper) 30%, transparent) right / 2rem 100% no-repeat local,
+    linear-gradient(to right, var(--control-border), transparent) var(--format-width) 0 / 0.6rem 100% no-repeat scroll,
+    linear-gradient(to left, var(--control-border), transparent) right / 0.6rem 100% no-repeat scroll;
 }
 table {
   border-collapse: collapse;
@@ -1057,8 +1069,7 @@ table {
     gap: 6px;
   }
   .view-intro .key summary {
-    min-height: 34px;
-    padding-block: 7px;
+    margin-block: -5px;
   }
   .scroll {
     --format-width: 7.25rem;

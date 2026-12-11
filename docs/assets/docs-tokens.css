@@ -1,6 +1,5 @@
-/* The docs site's look, in one place: Zensical and Starlight both read these. Values follow
-   site/DESIGN.md: paper and ink, navy for links. Dark values have their own names because the
-   engines mark the dark scheme differently. */
+/* The docs site's look, in one place. Values follow site/DESIGN.md: paper and ink, red for links.
+   Dark values have their own names because Zensical marks the dark scheme on the body. */
 :root {
   --docs-paper: #f4f1ea;
   --docs-ink: #1b1a18;
@@ -41,7 +40,7 @@
   font-display: swap;
 }
 
-/* DESIGN.md: navy is for links. */
+/* DESIGN.md: links use the red. */
 :root > * {
   --md-typeset-a-color: var(--docs-accent);
 }

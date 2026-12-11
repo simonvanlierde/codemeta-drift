@@ -6,7 +6,7 @@ import pytest
 
 from codemeta_drift.cli import main
 from codemeta_drift.conformance import SCHEMA_FILES
-from codemeta_drift.watcher import issue_plans, pin_tag, schema_changes, schema_paths
+from codemeta_drift.watcher import issue_plans, pin_ref, release_version, schema_changes, schema_paths
 
 
 @pytest.fixture
@@ -111,10 +111,27 @@ def test_numeric_release_order(pin: str):
     assert len(issue_plans([], pin, "v0.10.0", set())) == 1
 
 
-@pytest.mark.parametrize("pin", ["main", "v0.1", "v0.1.0-rc1"])
+@pytest.mark.parametrize("pin", ["main", "v0.1", "v0.1.0-rc1", "90ad62e", "v0.1.0-3-g", "v0.1.0-g90ad62e"])
 def test_bad_release_is_an_error(pin: str):
     with pytest.raises(ValueError, match="stable release tag"):
         issue_plans([], pin, "v0.10.0", set())
+    with pytest.raises(ValueError, match="stable release tag"):
+        release_version(pin)
+
+
+@pytest.mark.parametrize(
+    ("pin", "latest", "behind"),
+    [
+        ("v0.11.0", "v0.11.0", False),
+        ("v0.10.0", "v0.11.0", True),
+        # citesync pins a `git describe` label when it vendors an unreleased commit: it is ahead of its base tag.
+        ("v0.11.0-11-g90ad62e", "v0.11.0", False),
+        ("v0.11.0-11-g90ad62e", "v0.12.0", True),
+        ("0.11.0-3-gabc1234", "v0.11.0", False),
+    ],
+)
+def test_a_describe_label_pin_is_behind_only_when_its_base_is(pin: str, latest: str, *, behind: bool):
+    assert bool(issue_plans([], pin, latest, set())) is behind
 
 
 def test_alternatives_and_filter_paths_are_checked_separately():
@@ -184,9 +201,14 @@ def test_a_backtick_in_a_schema_path_keeps_the_code_span_closed():
 
 
 @pytest.mark.parametrize("source", ["tag \n", "tag\n", "tag v1\ntag v2\n", "", "commit x\n"])
-def test_pin_tag_needs_exactly_one_tag_line_with_a_value(source: str):
+def test_pin_ref_needs_exactly_one_tag_line_with_a_value(source: str):
     with pytest.raises(ValueError, match=r"^MAPPING_SOURCE must contain exactly one tag line$"):
-        pin_tag(source)
+        pin_ref(source)
+
+
+def test_pin_ref_allows_at_most_one_commit_line():
+    with pytest.raises(ValueError, match=r"^MAPPING_SOURCE must contain at most one commit line$"):
+        pin_ref("tag v1.0.0\ncommit a\ncommit b\n")
 
 
 def test_issue_plans_have_a_stable_title_and_exact_bodies():
@@ -267,8 +289,19 @@ def test_unequal_format_sets_are_refused():
         schema_changes([], {"pep621": {}}, {"cargo": {}})
 
 
-def test_pin_tag_reads_the_tag_among_other_lines():
-    assert pin_tag("commit x\ntag v1.2.3\n") == "v1.2.3"
+def test_pin_ref_reads_the_tag_and_commit_among_other_lines():
+    assert pin_ref("# note\ncommit x\ntag v1.2.3\nsha256 a b c\n") == ("v1.2.3", "x")
+    assert pin_ref("tag v1.2.3\n") == ("v1.2.3", None)
+
+
+def test_a_renamed_cff_reference_field_breaks_the_cff_preferred_row():
+    before = {"cff-1.2.0": json.loads((Path(__file__).parent / "fixtures/schemas/cff-1.2.0.json").read_text())}
+    after = json.loads(json.dumps(before))
+    reference = after["cff-1.2.0"]["definitions"]["reference"]["properties"]
+    reference["tome"] = reference.pop("volume")
+    rows = [{"format": "cff-preferred", "term": "volumeNumber", "path": "volume"}]
+    broken = [change for change in schema_changes(rows, before, after) if change["kind"] == "broken"]
+    assert broken == [{"format": "cff-preferred", "kind": "broken", "path": "volume", "detail": "no 'volume'"}]
 
 
 def test_schema_paths_keep_siblings_of_a_recursive_ref_and_of_list_items():
