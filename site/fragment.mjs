@@ -1,20 +1,15 @@
 // Reads the page's #fragment and ?tag, builds its outside links, and moves focus in the matrix. Kept free of the DOM so node --test can import it.
 
-// The CodeMeta tag that ?tag= names, if data.json lists it; otherwise the newest, the last in tags.
-// Only a listed tag picks a file to fetch.
+// The CodeMeta tag that ?tag= names, if data.json lists it; otherwise the newest, the last in tags, with the
+// unlisted tag as missing. Only a listed tag picks a file to fetch.
 export function chosenTag(search, tags) {
   const tag = new URLSearchParams(search).get("tag");
-  return tags.includes(tag) ? tag : tags.at(-1);
+  return tags.includes(tag) ? { tag, missing: null } : { tag: tags.at(-1), missing: tag || null };
 }
 
 // A release's link, relative so it stays on this origin even at a doubled-slash path: the newest is the page itself.
 export function releaseHref(tag, tags) {
   return tag === tags.at(-1) ? "." : `?tag=${encodeURIComponent(tag)}`;
-}
-
-// The header's release links, each carrying the open view's fragment so that switching keeps the view.
-export function releaseLinks(tags, shown, hash) {
-  return tags.map((tag) => ({ tag, href: `${releaseHref(tag, tags)}${hash}`, current: tag === shown }));
 }
 
 export const pageTitle = (title, tag) => `${title} (CodeMeta ${tag})`;
@@ -27,6 +22,8 @@ export const compareHref = (from, to) => viewHref("route", from, to);
 export const matrixHref = (term) => term ? viewHref("matrix", term) : "#matrix";
 
 // Keep listed and unlisted rows separate. Within each group, rank exact matches before substrings.
+// A query matches the property name, the published field and the reviewed path, not the class: nearly every
+// class is schema:SoftwareSourceCode, so a short query would match every row.
 export function lookupRows(properties, cells, query = "", exact = null) {
   const listed = [];
   const other = [];
@@ -34,7 +31,7 @@ export function lookupRows(properties, cells, query = "", exact = null) {
     const cell = cells[i];
     if (exact) {
       if (property.parent !== exact.parent || property.property !== exact.property) continue;
-    } else if (![`${property.parent} ${property.property}`, cell.cell, cell.review]
+    } else if (![property.property, cell.cell, cell.review]
       .some((value) => value?.toLowerCase().includes(query))) continue;
     (cell.state === "populated" ? listed : other).push([property, cell]);
   }
@@ -242,13 +239,17 @@ export function cellWords(cell) {
 }
 
 // Which rows, groups and cells stay active under the matrix's format, term and status filters.
-// groups holds [{ rows: [{ format, statuses }] }], where each status is a string or null for an empty td.
+// groups holds [{ unreviewed, rows: [{ format, statuses }] }], where each status is a string or null for an empty
+// td. The summary counts reviewed formats and their cells apart from the unreviewed crosswalks.
 export function matrixFilter(groups, terms, { format = "", term = "", status = "" }) {
   const column = terms.indexOf(term);
   const colSpan = column === -1 ? terms.length + 2 : 3;
   let matches = 0;
   let visibleRows = 0;
-  const out = groups.map(({ rows }) => {
+  const reviewed = { rows: 0, cells: 0 };
+  const unreviewed = { rows: 0, cells: 0 };
+  const out = groups.map(({ rows, unreviewed: shapes = false }) => {
+    const tally = shapes ? unreviewed : reviewed;
     let groupRows = 0;
     const nextRows = rows.map((row) => {
       const formatMatches = !format || row.format === format;
@@ -261,14 +262,19 @@ export function matrixFilter(groups, terms, { format = "", term = "", status = "
       });
       if (rowMatches) groupRows++;
       matches += rowMatches;
+      tally.cells += rowMatches;
       return { hidden: !rowMatches, inert };
     });
     visibleRows += groupRows;
+    tally.rows += groupRows;
     return { hidden: !groupRows, rows: nextRows };
   });
-  const summary = matches
-    ? `${visibleRows} ${visibleRows === 1 ? "format" : "formats"} · ${matches.toLocaleString("en")} ${matches === 1 ? "cell" : "cells"}`
-    : "0 cells";
+  const plural = (n, one) => `${n.toLocaleString("en")} ${one}${n === 1 ? "" : "s"}`;
+  const formats = plural(reviewed.rows, "reviewed format");
+  const crosswalks = plural(unreviewed.rows, "unreviewed crosswalk");
+  const summary = reviewed.rows && unreviewed.rows ? `${formats} · ${plural(reviewed.cells, "cell")}, plus ${crosswalks}`
+    : reviewed.rows ? `${formats} · ${plural(reviewed.cells, "cell")}`
+      : unreviewed.rows ? `${crosswalks} · ${plural(unreviewed.cells, "cell")}` : "0 cells";
   return { column, colSpan, groups: out, matches, visibleRows, summary };
 }
 
@@ -283,4 +289,17 @@ export function routeEmpty(from, to, count, unavailable = []) {
   return from === to
     ? "Choose two different formats to compare their fields."
     : "Neither format has a reviewed path for any term. Choose another format or show all terms.";
+}
+
+// Returns a function that passes its text to say once calls pause for wait ms, and only when the text differs
+// from the last text said, so a live region speaks the settled count, not one per keystroke.
+export function settle(say, wait = 500) {
+  let timer;
+  let last;
+  return (text) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (text !== last) say((last = text));
+    }, wait);
+  };
 }

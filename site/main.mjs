@@ -4,7 +4,7 @@
 
 import {
   cellHref, cellWords, chosenTag, compareHref, crosswalkFormats, hubTerm, linkParts, lookupHref, lookupMatrixTerm, lookupRows, matrixFilter, matrixHref, matrixKey, needed, pageTitle, parseFragment,
-  routeEmpty, scoreCaption, sourceHref, splitByCrosswalk, tabStop, upstreamLines, upstreamParts, checkHref,
+  releaseHref, routeEmpty, settle, scoreCaption, sourceHref, splitByCrosswalk, tabStop, upstreamLines, upstreamParts, checkHref,
   codeMetaSources, retiredFieldTerm, termKind,
 } from "./fragment.mjs";
 
@@ -79,6 +79,7 @@ function matrix(data, unreviewed, onPick) {
   if (!unreviewed) return;
   const shapes = el("span", {}, "Unreviewed crosswalks · the last column counts cells that read as paths");
   table.append(group(data.terms, unreviewed.formats, unreviewed, onPick, { legend: shapes, tally: pathTally, note: ", not reviewed" }));
+  table.lastElementChild.dataset.unreviewed = "";
 }
 
 // One tbody: an optional group label row, then a row per format with a button per term and a tally.
@@ -263,6 +264,7 @@ function filters(data, formats, shapes, clearDetails) {
   const terms = [...table.querySelectorAll("thead .term")];
   const bodies = [...table.tBodies].map((body) => ({
     body,
+    unreviewed: "unreviewed" in body.dataset,
     heading: body.rows[0].cells[0],
     rows: [...body.querySelectorAll("tr[data-format]")].map((row) => {
       const fields = [...row.querySelectorAll("td:not(.tally)")];
@@ -502,6 +504,7 @@ function crosswalkReference(data, tag, matrixProperties) {
   const disclosure = document.getElementById("reference-disclosure");
   const unmatched = document.getElementById("reference-unmatched");
   const summary = document.getElementById("reference-summary");
+  const announce = settle((text) => { document.getElementById("reference-count-status").textContent = text; });
   const source = document.getElementById("reference-source");
   const context = document.getElementById("reference-context");
   const notice = document.getElementById("reference-notice");
@@ -638,6 +641,7 @@ function crosswalkReference(data, tag, matrixProperties) {
     exact = selected = null;
     history.replaceState(null, "", href());
     draw();
+    announce(summary.textContent);
   };
   wide.addEventListener("change", placeAnswer);
   format.addEventListener("change", () => {
@@ -795,7 +799,7 @@ function releases(tags, tag) {
     const fragment = (!chosen || (chosen.tab === "reference" && !chosen.format)) && format
       ? lookupHref(select.value, format).split("#", 2)[1]
       : location.hash.slice(1);
-    location.assign(`?tag=${encodeURIComponent(select.value)}${fragment ? `#${fragment}` : ""}`);
+    location.assign(`${releaseHref(select.value, tags)}${fragment ? `#${fragment}` : ""}`);
   });
 }
 
@@ -808,7 +812,12 @@ async function load(file) {
 async function start() {
   const latest = await load("data.json");
   const newest = latest.tags.at(-1);
-  const tag = chosenTag(location.search, latest.tags);
+  const { tag, missing } = chosenTag(location.search, latest.tags);
+  if (missing) {
+    const notice = document.getElementById("release-notice");
+    notice.textContent = `Release ${missing} is not on this page; showing ${tag}.`;
+    notice.hidden = false;
+  }
   // Before the older file loads, so a failed load still leaves the way back to the newest.
   releases(latest.tags, tag);
   // Only the newest release is compared with CodeMeta's main branch.
@@ -819,7 +828,7 @@ async function start() {
   document.getElementById("upstream-properties").href = links.properties;
   document.getElementById("upstream-crosswalks").href = links.crosswalks;
   const matrixLink = document.getElementById("matrix-md");
-  matrixLink.href = matrixLink.href.replace(/coverage\.md$/, `coverage-${coverage.codemeta_tag}.md`);
+  matrixLink.href = matrixLink.href.replace(/coverage-[^/]+\/$/, `coverage-${coverage.codemeta_tag}/`);
   const exportFile = document.getElementById("export-file");
   exportFile.href = exportFile.href.replace(/mapping-[^/]+\.json$/, `mapping-${coverage.codemeta_tag}.json`);
   if (coverage.schema_version) document.getElementById("schema").textContent = `, schema ${coverage.schema_version}`;

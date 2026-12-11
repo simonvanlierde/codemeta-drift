@@ -8,7 +8,8 @@ import { codeMetaSources, termKind } from "./fragment.mjs";
 const source = readFileSync(new URL("./main.mjs", import.meta.url), "utf8");
 
 test("changing releases keeps a lookup or comparison fragment", () => {
-  assert.match(source, /location\.assign\(`\?tag=\$\{encodeURIComponent\(select\.value\)\}/);
+  // The newest release goes to the page itself, not to ?tag=<newest>.
+  assert.match(source, /location\.assign\(`\$\{releaseHref\(select\.value, tags\)\}/);
   assert.match(source, /location\.hash\.slice\(1\)/);
 });
 
@@ -69,4 +70,11 @@ test("links to the full vocabulary and original crosswalks for the selected rele
     properties: "https://github.com/codemeta/codemeta/blob/3.1/properties_description.csv",
     crosswalks: "https://github.com/codemeta/codemeta/tree/3.1/crosswalks",
   });
+});
+
+test("the downloads link the latest release's mapping file and this site's matrix page, not GitHub blob views", () => {
+  const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+  assert.doesNotMatch(html + source, /blob\/main\/(examples|docs)/);
+  assert.match(html, /id="export-file" href="https:\/\/github\.com\/simonvanlierde\/codemeta-drift\/releases\/latest\/download\/mapping-4\.0\.json"/);
+  assert.match(html, /id="matrix-md" href="https:\/\/simonvanlierde\.com\/codemeta-drift\/docs\/coverage-4\.0\/"/);
 });

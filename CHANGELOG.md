@@ -19,6 +19,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The Matrix uses more room for rows and keeps its filters and key compact.
 - With `--json`, every exit prints one report with the command's keys, error exits and Ctrl-C
   included. An unexpected error exits 3 with a report, not 1 with a traceback.
+- The Matrix count names reviewed formats and their cells apart from the unreviewed crosswalks.
 
 ### Fixed
 
@@ -47,6 +48,13 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   or drops the `rangeIncludes` range.
 - The `pages` workflow loads the built coverage page in Chromium before it deploys, so a script
   error, an empty matrix, a page wider than a phone screen or an axe violation fails the build.
+- Lookup search no longer matches the property's class, so a short query such as `e` or `code` no longer
+  matches every property.
+- Lookup's result count is announced once typing pauses, not on every keystroke.
+- A `?tag=` that names a release the page does not have says so above the views instead of silently showing
+  the newest. Choosing the newest release opens the page itself, not `?tag=<newest>`.
+- The Matrix key links the mapping file of the latest package release and the matrix page in the docs,
+  instead of GitHub's view of the files on `main`.
 
 ## [0.11.0] - 2026-12-01
 
