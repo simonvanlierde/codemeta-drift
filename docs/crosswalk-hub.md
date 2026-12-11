@@ -27,8 +27,9 @@ or no term) and the reason for every reviewed cell. Add `--json` for the cells a
 [coverage page](https://simonvanlierde.com/codemeta-drift/) reads: the newest release at its
 bare address, an older one at `?tag=3.1`. With `--codemeta <checkout>`,
 it also lists the crosswalks nobody has reviewed, read at the export's tag, under `unreviewed` in
-the JSON. Each has a `status` (`superseded`, `registry` or `niche`), `reason` and `url`, all three
-`null` when no reason is listed yet.
+the JSON: `formats` gives each crosswalk's `status` (`superseded`, `registry` or `niche`), `reason` and
+`url`, all three `null` when no reason is listed yet; `cells` give each cell a status (`path`, `prose`, `empty`,
+`no-term` or `unmatched`) that `statuses` explains.
 
 `pair` writes CSV columns `term,source,target`. It skips a term when either format has
 `path: null` or no row, and rejects an unknown source or target format. Paths keep their

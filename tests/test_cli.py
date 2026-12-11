@@ -13,7 +13,7 @@ import jsonschema
 import pytest
 
 from codemeta_drift.checks import Finding
-from codemeta_drift.cli import found, is_input, json_report, main, read_dir, read_ref
+from codemeta_drift.cli import HUB_COMMANDS, found, is_input, json_report, main, read_dir, read_ref
 from codemeta_drift.conformance import SCHEMA_FILES
 from codemeta_drift.export import curated_tags, formats
 
@@ -299,12 +299,39 @@ def test_a_parse_error_without_json_stays_a_line_on_standard_error(capsys: pytes
     assert "unrecognized arguments" in captured.err
 
 
-def test_help_ends_with_an_example_and_the_exit_codes(capsys: pytest.CaptureFixture[str]):
+@pytest.mark.parametrize(
+    ("argv", "codes"),
+    [
+        ([], "0 done, 1 findings, 2 usage"),
+        (["export"], "0 done, 1 findings, 2 usage"),
+        (["watch"], "0 done, 1 findings, 2 usage"),
+        (["export", "diff"], "0 done, 2 usage"),
+        *((["hub", name], "0 done, 2 usage") for name in ("pair", "sssom", "crosswalk", "coverage")),
+    ],
+)
+def test_help_ends_with_an_example_and_the_exit_codes_the_command_uses(
+    argv: list[str], codes: str, capsys: pytest.CaptureFixture[str]
+):
+    """Only check, export and watch exit 1: diff's changes and hub's joins are output, not findings."""
     with pytest.raises(SystemExit):
-        main(["hub", "pair", "--help"])
+        main([*argv, "--help"])
     out = capsys.readouterr().out
-    assert "example:\n  codemeta-drift hub pair " in out
-    assert "exit codes: 0 done, 1 findings, 2 usage error, 3 could not run, 130 interrupted" in out
+    assert f"example:\n  codemeta-drift {' '.join(argv)}".rstrip() in out
+    assert f"exit codes: {codes} error, 3 could not run, 130 interrupted\n" in out
+    assert "whatever it finds" not in out
+
+
+def test_hub_help_describes_each_command(capsys: pytest.CaptureFixture[str]):
+    with pytest.raises(SystemExit):
+        main(["hub", "--help"])
+    listed = capsys.readouterr().out
+    assert "exit codes: 0 done, 2 usage error" in listed
+    for name in HUB_COMMANDS:
+        with pytest.raises(SystemExit):
+            main(["hub", name, "--help"])
+        assert re.search(rf"^ +{name} +\w", listed, re.MULTILINE)  # a one-line help beside the name
+        description = capsys.readouterr().out.split("\n\n")[1]  # the paragraph after the usage
+        assert not description.startswith(("positional arguments", "options"))
 
 
 def test_check_json_validates_against_the_committed_schema(
