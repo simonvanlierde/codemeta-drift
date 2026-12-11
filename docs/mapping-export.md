@@ -284,7 +284,9 @@ A path is a list of steps joined by `.`. A step is a key, optionally followed by
   only when `a` and `b` both have no value.
 - A filter matches only an element that has the key.
 - A filter compares `true` and `false` as those words, and a whole number as its digits, so `[n=2]`
-  matches both `2` and `2.0`. It never matches `null` or a number with a fraction.
+  matches both `2` and `2.0`. It never matches `null` or a number with a fraction. Keep a compared
+  number within ±2^53 (9007199254740992). Past that, JavaScript can't hold every whole number exactly,
+  and from 1e21 it prints one with an exponent, so resolvers in different languages disagree.
 - There are no list indexes (`a[0]`) and no wildcards. The schema's `path` pattern accepts exactly
   this grammar.
 - A writer updates the alternative that already has a value, else the first. So `version` goes into
