@@ -3,7 +3,7 @@ import { test } from "node:test";
 import {
   cellHref, cellWords, chosenTag, hubTerm, linkParts, lookupHref, lookupMatrixTerm, lookupRows, matrixFilter, matrixHref, matrixKey, needed, nextCell, pageTitle, parseFragment, releaseHref,
   releaseLinks, routeEmpty, scoreCaption, sourceHref, splitByCrosswalk, tabStop, upstreamLines,
-  retiredFieldTerm,
+  retiredFieldTerm, upstreamParts, checkHref,
 } from "./fragment.mjs";
 
 test("every view has a linkable tab", () => {
@@ -428,4 +428,19 @@ test("lookup ranks exact property and field matches ahead of substrings within e
     .map((cell) => ({ cell, state: cell ? "populated" : "missing" }));
   const found = lookupRows(properties, cells, "name").map(([property]) => property.property);
   assert.deepEqual(found, ["name", "title", "funder", "relatedLink", "name", "unnamed"]);
+});
+
+test("each upstream state reads as whole sentences", () => {
+  const text = (parts) => parts.map((p) => (typeof p === "string" ? p : p.code)).join("");
+  for (const [state, now] of [["missing", null], ["unmatched", null], ["fixed", "name"], ["changed", ""]]) {
+    const line = `GitHub API · name · ${text(upstreamParts(state, "full_name", now))}`;
+    assert.doesNotMatch(line, /\. [a-z]/, line);
+    assert.match(line, /· [A-Z][^·]*\.$/, line);
+  }
+  assert.deepEqual(upstreamParts("changed", " a ", "")
+    .filter((p) => typeof p !== "string"), [{ code: "a" }, { code: "Blank" }]);
+});
+
+test("a check code links to its row in the checks docs", () => {
+  assert.equal(checkHref("CROSSWALK_ROWS"), "docs/checks/#CROSSWALK_ROWS");
 });

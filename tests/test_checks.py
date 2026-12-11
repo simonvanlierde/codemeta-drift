@@ -608,7 +608,8 @@ def test_code_span_fences_past_every_backtick_run(text: str, span: str):
 
 def test_docs_list_every_finding_code_of_checks():
     section = (ROOT / "docs/checks.md").read_text("utf-8").partition("## Every check")[2].partition("\n## ")[0]
-    documented = set(re.findall(r"^\| `([A-Z_]+)` \|", section, re.MULTILINE))
+    # Each code carries an anchor of its own name, which the coverage page links to.
+    documented = set(re.findall(r"^\| `([A-Z_]+)`\{#\1\} \|", section, re.MULTILINE))
     tree = ast.parse((ROOT / "src/codemeta_drift/checks.py").read_text("utf-8"))
     # Under `just mutation` the file also holds each mutant's copy (name ends __mutmut_<n>), with altered strings.
     mutated = {

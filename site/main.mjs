@@ -4,7 +4,7 @@
 
 import {
   cellHref, cellWords, chosenTag, compareHref, crosswalkFormats, hubTerm, linkParts, lookupHref, lookupMatrixTerm, lookupRows, matrixFilter, matrixHref, matrixKey, needed, pageTitle, parseFragment,
-  routeEmpty, scoreCaption, sourceHref, splitByCrosswalk, tabStop, upstreamLines,
+  routeEmpty, scoreCaption, sourceHref, splitByCrosswalk, tabStop, upstreamLines, upstreamParts, checkHref,
   codeMetaSources, retiredFieldTerm, termKind,
 } from "./fragment.mjs";
 
@@ -34,14 +34,6 @@ const statusLabel = (name) => ({
 const TERM_NOTES = {
   identifier: "This page reads identifier as the software's DOI. CodeMeta's own definition takes any identifier.",
   swhid: "CodeMeta has no SWHID term; it keeps one in identifier. This column is the page's own.",
-};
-
-// What each upstream state says about a cell on CodeMeta's main branch.
-const STATES = {
-  missing: "has no crosswalk file or property table on main",
-  unmatched: "can't be compared: on main, CodeMeta's property table and this crosswalk list the property a different number of times",
-  fixed: "now matches the checked path. Review the local override.",
-  changed: "changed. Check the reviewed mapping.",
 };
 
 function el(tag, attrs = {}, ...children) {
@@ -209,7 +201,7 @@ function detail(statuses, formats, coverage, upstream) {
     if (format?.status) rows.push(["Not reviewed", el("span", {}, `${format.status}: ${format.reason}. `, el("a", { href: format.url }, format.url))]);
     const now = changes.get(`${cell.format} ${cell.term}`);
     if (now) {
-      rows.push(["On main", el("span", {}, `The cell ${STATES[now.state]}`, now.now ? el("span", {}, ": ", code(now.now)) : null, ".")]);
+      rows.push(["On main", el("span", {}, ...upstreamParts(now.state, now.cell, now.now).map((part) => (typeof part === "string" ? part : code(part.code))))]);
     }
     const list = el("dl");
     for (const [key, value] of rows) list.append(el("dt", {}, key), el("dd", {}, value));
@@ -415,17 +407,18 @@ function upstreamSection(upstream, tag) {
     const names = formats.map(label);
     const where = names.length === 1 ? names[0] : `${names.length} formats (${names.join(", ")})`;
     const original = upstream.cells.find((cell) => cell.term === term && cell.format === formats[0]);
-    const change = now === null ? [] : [" ", code(original.cell?.trim() || "Blank"), " → ", code(now || "Blank"), "."];
-    list.append(el("li", {}, where, " · ", code(term), ...change, " ", STATES[state], " ",
+    const parts = upstreamParts(state, original.cell, now).map((part) => (typeof part === "string" ? part : code(part.code)));
+    list.append(el("li", {}, where, " · ", code(term), " · ", ...parts, " ",
       el("a", { href: `?tag=${encodeURIComponent(tag)}${cellHref(formats[0], term)}` }, "Reviewed cell")));
   }
-  document.getElementById("upstream-findings").textContent = `${upstream.drift.length} consistency findings`;
+  document.getElementById("upstream-findings").textContent =
+    `${upstream.drift.length} consistency findings on main at ${upstream.commit.slice(0, 7)}`;
   const counts = new Map();
   for (const f of upstream.drift) counts.set(f.code, (counts.get(f.code) ?? 0) + 1);
   const table = document.getElementById("drift");
   table.append(el("thead", {}, el("tr", {}, el("th", {}, "Check"), el("th", {}, "Findings"))));
   const body = el("tbody");
-  for (const [name, n] of [...counts].sort()) body.append(el("tr", {}, el("td", {}, code(name)), el("td", {}, String(n))));
+  for (const [name, n] of [...counts].sort()) body.append(el("tr", {}, el("td", {}, el("a", { href: checkHref(name) }, code(name))), el("td", {}, String(n))));
   table.append(body);
 }
 
@@ -491,8 +484,8 @@ function setupTheme() {
     current = (current + 1) % modes.length;
     apply();
     try {
-      if (current === 0) localStorage.removeItem(key);
-      else localStorage.setItem(key, modes[current]);
+      // Stored even for system: an unset key tells docs/assets/docs.js to keep the docs' own choice.
+      localStorage.setItem(key, modes[current]);
     } catch {
       // The preference has already been applied.
     }
