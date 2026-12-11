@@ -255,14 +255,29 @@ def read_curated(tag: str) -> list[dict[str, Any]]:
 
     A row is for ``tag`` when ``tag`` is within its ``since`` and ``until`` and its format is in ``formats(tag)``.
     Each keeps its 1-based position in the curated file under ``row``, so messages name the row to edit.
+    Raises ValueError for any row of the file that lacks a required key, names an unknown format or tag, or has
+    ``since`` after ``until``: such a row would drop out of every export without a finding.
     """
-    if tag not in curated_tags():
+    data = json.loads((PACKAGE / CURATED_FILE).read_text("utf-8"))
+    tags = data["codemeta_tags"]
+    if tag not in tags:
         raise KeyError(tag)
-    rows = json.loads((PACKAGE / CURATED_FILE).read_text("utf-8"))["rows"]
+    for i, row in enumerate(data["rows"], 1):
+        check_keys(CURATED_FILE, i, row)
+        if row["format"] not in FORMATS:
+            msg = f"{CURATED_FILE}: row {i} has format {row['format']!r}, not a format id"
+            raise ValueError(msg)
+        for bound in ("since", "until"):
+            if bound in row and row[bound] not in tags:
+                msg = f"{CURATED_FILE}: row {i} has {bound} {row[bound]!r}, not one of codemeta_tags"
+                raise ValueError(msg)
+        if {"since", "until"} <= row.keys() and tag_key(row["since"]) > tag_key(row["until"]):
+            msg = f"{CURATED_FILE}: row {i} has since {row['since']!r} after until {row['until']!r}"
+            raise ValueError(msg)
     gated, at = formats(tag), tag_key(tag)
     tagged = [
         row | {"row": i}
-        for i, row in enumerate(rows, 1)
+        for i, row in enumerate(data["rows"], 1)
         if row["format"] in gated and tag_key(row.get("since", tag)) <= at <= tag_key(row.get("until", tag))
     ]
     citation = json.loads((PACKAGE / CITATION_FILE).read_text("utf-8"))["rows"]
@@ -309,6 +324,16 @@ def curated_file(row: Mapping[str, Any]) -> str:
     return row.get("file", CURATED_FILE)
 
 
+def check_keys(name: str, i: int, row: Mapping[str, Any]) -> None:
+    """Raise ValueError, naming the file and 1-based row ``i``, for a curated row without a required key or kind."""
+    if missing := sorted({"format", "term", "path", "reason"} - row.keys()):
+        msg = f"{name}: row {i} has no {', '.join(missing)}"
+        raise ValueError(msg)
+    if row.get("kind") not in (None, *KINDS):
+        msg = f"{name}: row {i} has kind {row['kind']!r}, not one of {', '.join(KINDS)}"
+        raise ValueError(msg)
+
+
 def index_curated(
     tag: str, curated: list[dict[str, Any]]
 ) -> tuple[dict[tuple[str, str], dict[str, Any]], list[Finding]]:
@@ -324,12 +349,7 @@ def index_curated(
         name = curated_file(c)
         counted[name] += 1
         i = c.get("row", counted[name])
-        if missing := sorted({"format", "term", "path", "reason"} - c.keys()):
-            msg = f"{name}: row {i} has no {', '.join(missing)}"
-            raise ValueError(msg)
-        if c.get("kind") not in (None, *KINDS):
-            msg = f"{name}: row {i} has kind {c['kind']!r}, not one of {', '.join(KINDS)}"
-            raise ValueError(msg)
+        check_keys(name, i, c)
         if (c["format"], c["term"]) in overrides:
             findings.append(Finding("CURATED_DUPLICATE", name, c["term"], f"second row for {c['format']}"))
         overrides[c["format"], c["term"]] = c

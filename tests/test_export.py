@@ -693,9 +693,20 @@ def test_reordering_the_context_keeps_the_export_bytes(tag: str):
     assert json.dumps(reordered) == json.dumps(mapping)
 
 
-def test_a_new_tag_keeps_every_row_its_formats_have(monkeypatch: pytest.MonkeyPatch):
+def curated_copy(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, *extra: dict, tags: list[str] | None = None) -> None:
+    """Point the package at a copy of its curated files, with ``extra`` rows appended and ``tags`` as codemeta_tags."""
+    for name in ("curated.json", "citation-crosswalks.json"):
+        shutil.copy(export_module.PACKAGE / name, tmp_path / name)
+    data = json.loads((tmp_path / "curated.json").read_text("utf-8"))
+    data["rows"] += extra
+    data["codemeta_tags"] = tags or data["codemeta_tags"]
+    (tmp_path / "curated.json").write_text(json.dumps(data), "utf-8")
+    monkeypatch.setattr(export_module, "PACKAGE", tmp_path)
+
+
+def test_a_new_tag_keeps_every_row_its_formats_have(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     """A row with no until carries to the next CodeMeta tag; a format that starts at 4.0 keeps its rows."""
-    monkeypatch.setattr(export_module, "curated_tags", lambda: ["3.1", "4.0", "9.9"])
+    curated_copy(monkeypatch, tmp_path, tags=["3.1", "4.0", "9.9"])
     keys = {tag: [(c["format"], c["term"]) for c in read_curated(tag)] for tag in ("3.1", "4.0", "9.9")}
     assert keys["9.9"] == keys["4.0"]
     assert {fmt for fmt, _ in keys["9.9"]} - {fmt for fmt, _ in keys["3.1"]} == {"gitlab", "code-json-2.0"}
@@ -719,3 +730,26 @@ def test_a_bad_curated_row_is_named_by_its_row_in_the_file():
     broken = [{k: v for k, v in c.items() if k != "reason"} if c is tagged[-1] else c for c in curated]
     with pytest.raises(ValueError, match=rf"^curated\.json: row {last} has no reason$"):
         build_rows(read_dir(FIXTURE), "3.1", broken)
+
+
+ROW = {"format": "zenodo", "term": "version", "path": "metadata.version", "reason": "x"}
+
+
+@pytest.mark.parametrize(
+    ("row", "why"),
+    [
+        ({**ROW, "format": "zenodoo"}, "has format 'zenodoo', not a format id"),
+        ({**ROW, "until": "3.0"}, "has until '3.0', not one of codemeta_tags"),
+        ({**ROW, "since": "9.9"}, "has since '9.9', not one of codemeta_tags"),
+        ({**ROW, "since": "4.0", "until": "3.1"}, "has since '4.0' after until '3.1'"),
+        ({k: v for k, v in ROW.items() if k != "format"}, "has no format"),
+        ({**{k: v for k, v in ROW.items() if k != "term"}, "until": "3.1"}, "has no term"),
+    ],
+)
+def test_a_curated_row_no_tag_can_use_is_refused(row: dict, why: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+    """Every row is checked before the tag picks its rows, so a typo cannot drop a row from every export."""
+    curated_copy(monkeypatch, tmp_path, row)
+    last = len(json.loads((tmp_path / "curated.json").read_text("utf-8"))["rows"])
+    for tag in curated_tags():
+        with pytest.raises(ValueError, match=rf"^curated\.json: row {last} {re.escape(why)}$"):
+            read_curated(tag)
