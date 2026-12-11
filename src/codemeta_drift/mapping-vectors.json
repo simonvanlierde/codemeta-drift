@@ -2105,6 +2105,415 @@
    "expected": [
     "https://example.org/carberry/notes/tree/1.2.0"
    ]
+  },
+  {
+   "name": "code.gov code.json: each licence's name, in order",
+   "path": "permissions.licenses[].name",
+   "document": {
+    "name": "tidewater",
+    "permissions": {
+     "usageType": "openSource",
+     "licenses": [
+      {
+       "URL": "https://spdx.org/licenses/MIT.html",
+       "name": "MIT"
+      },
+      {
+       "URL": "https://spdx.org/licenses/Apache-2.0.html",
+       "name": "Apache-2.0"
+      }
+     ]
+    }
+   },
+   "expected": [
+    "MIT",
+    "Apache-2.0"
+   ]
+  },
+  {
+   "name": "Crossref: an article with no page reads its article-number",
+   "path": "page | article-number",
+   "document": {
+    "DOI": "10.5555/carberry.cracks",
+    "type": "journal-article",
+    "container-title": [
+     "Journal of Psychoceramics"
+    ],
+    "volume": "5",
+    "issue": "11",
+    "article-number": "e1011234"
+   },
+   "expected": [
+    "e1011234"
+   ]
+  },
+  {
+   "name": "DataCite: a creator's ORCID, not their other identifiers, and none for an organisation",
+   "path": "creators[].nameIdentifiers[nameIdentifierScheme=ORCID].nameIdentifier",
+   "document": {
+    "doi": "10.5555/carberry.notes",
+    "creators": [
+     {
+      "name": "Carberry, Josiah",
+      "nameType": "Personal",
+      "givenName": "Josiah",
+      "familyName": "Carberry",
+      "nameIdentifiers": [
+       {
+        "nameIdentifier": "https://example.org/isni/carberry",
+        "nameIdentifierScheme": "ISNI"
+       },
+       {
+        "nameIdentifier": "https://orcid.org/0000-0002-1825-0097",
+        "nameIdentifierScheme": "ORCID",
+        "schemeUri": "https://orcid.org"
+       }
+      ]
+     },
+     {
+      "name": "Carberry Institute",
+      "nameType": "Organizational",
+      "nameIdentifiers": [
+       {
+        "nameIdentifier": "https://example.org/ror/carberry-institute",
+        "nameIdentifierScheme": "ROR"
+       }
+      ]
+     }
+    ]
+   },
+   "expected": [
+    "https://orcid.org/0000-0002-1825-0097"
+   ]
+  },
+  {
+   "name": "DCAT 3: a dataset without dcterms:license reads its distributions' licences",
+   "path": "dcterms:license | dcat:distribution[].dcterms:license",
+   "document": {
+    "@id": "https://example.org/dataset/animalcules",
+    "dcterms:title": "Animalcule counts",
+    "dcat:distribution": [
+     {
+      "dcat:downloadURL": "https://example.org/animalcules.csv",
+      "dcterms:license": "https://spdx.org/licenses/CC-BY-4.0"
+     },
+     {
+      "dcat:downloadURL": "https://example.org/animalcules.parquet"
+     }
+    ]
+   },
+   "expected": [
+    "https://spdx.org/licenses/CC-BY-4.0"
+   ]
+  },
+  {
+   "name": "Debian: a source tree without debian/upstream/metadata reads the Homepage",
+   "path": "upstream.Repository | control.Homepage",
+   "document": {
+    "control": {
+     "Source": "carberry",
+     "Homepage": "https://carberry.example.org/"
+    },
+    "packages": [
+     {
+      "Package": "python3-carberry",
+      "Description": "lab notes for psychoceramics research"
+     }
+    ],
+    "copyright": {
+     "Upstream-Name": "carberry",
+     "License": "Expat"
+    }
+   },
+   "expected": [
+    "https://carberry.example.org/"
+   ]
+  },
+  {
+   "name": "DOAP: developers' @id, in order, and not the maintainer's",
+   "path": "doap:developer[].@id | doap:maintainer[].@id",
+   "document": {
+    "doap:name": "tidewater",
+    "doap:developer": [
+     {
+      "@id": "https://orcid.org/0000-0002-1825-0097",
+      "foaf:name": "Josiah Carberry"
+     },
+     {
+      "@id": "https://example.org/people/ada",
+      "foaf:name": "Ada Lovelace"
+     }
+    ],
+    "doap:maintainer": [
+     {
+      "@id": "https://example.org/people/grace",
+      "foaf:name": "Grace Hopper"
+     }
+    ]
+   },
+   "expected": [
+    "https://orcid.org/0000-0002-1825-0097",
+    "https://example.org/people/ada"
+   ]
+  },
+  {
+   "name": "GitHub: the repository licence's spdx_id, not its key or name",
+   "path": "license.spdx_id",
+   "document": {
+    "name": "tidewater",
+    "html_url": "https://github.com/example/tidewater",
+    "license": {
+     "key": "apache-2.0",
+     "name": "Apache License 2.0",
+     "spdx_id": "Apache-2.0",
+     "url": "https://api.github.com/licenses/apache-2.0"
+    },
+    "topics": [
+     "oceanography",
+     "time-series"
+    ]
+   },
+   "expected": [
+    "Apache-2.0"
+   ]
+  },
+  {
+   "name": "GitLab: the project licence's key, not its name or nickname",
+   "path": "license.key",
+   "document": {
+    "name": "tidewater",
+    "web_url": "https://gitlab.example.org/carberry/tidewater",
+    "license": {
+     "key": "gpl-3.0",
+     "name": "GNU General Public License v3.0",
+     "nickname": "GNU GPLv3"
+    }
+   },
+   "expected": [
+    "gpl-3.0"
+   ]
+  },
+  {
+   "name": "ISO 19115: with no author or coAuthor, the originators are the authors; the publisher is not",
+   "path": "identificationInfo.citation.citedResponsibleParty[role=author].party[].name + identificationInfo.citation.citedResponsibleParty[role=coAuthor].party[].name | identificationInfo.citation.citedResponsibleParty[role=originator].party[].name",
+   "document": {
+    "identificationInfo": {
+     "citation": {
+      "title": "carberry-notes",
+      "citedResponsibleParty": [
+       {
+        "role": "publisher",
+        "party": [
+         {
+          "_class": "CI_Organisation",
+          "name": "Carberry Institute"
+         }
+        ]
+       },
+       {
+        "role": "originator",
+        "party": [
+         {
+          "_class": "CI_Individual",
+          "name": "Antonie van Leeuwenhoek"
+         },
+         {
+          "_class": "CI_Individual",
+          "name": "Hua Luogeng"
+         }
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "expected": [
+    "Antonie van Leeuwenhoek",
+    "Hua Luogeng"
+   ]
+  },
+  {
+   "name": "Leiningen: :licenses, each licence's url",
+   "path": "license.url | licence.url | licenses[].url | licences[].url",
+   "document": {
+    "name": "carberry/notes",
+    "licenses": [
+     {
+      "name": "EPL-2.0",
+      "url": "https://www.eclipse.org/legal/epl-2.0/"
+     },
+     {
+      "name": "GPL-2.0-or-later WITH Classpath-exception-2.0",
+      "url": "https://www.gnu.org/software/classpath/license.html"
+     }
+    ]
+   },
+   "expected": [
+    "https://www.eclipse.org/legal/epl-2.0/",
+    "https://www.gnu.org/software/classpath/license.html"
+   ]
+  },
+  {
+   "name": "Maven: a module without its own version inherits the parent's",
+   "path": "version | parent.version",
+   "document": {
+    "artifactId": "lens-grader-core",
+    "parent": {
+     "groupId": "org.example",
+     "artifactId": "lens-grader",
+     "version": "2.3.1"
+    }
+   },
+   "expected": [
+    "2.3.1"
+   ]
+  },
+  {
+   "name": "publiccode.yml: the licence under legal",
+   "path": "legal.license",
+   "document": {
+    "publiccodeYmlVersion": "0.4",
+    "name": "tidewater",
+    "url": "https://example.org/carberry/tidewater.git",
+    "legal": {
+     "license": "AGPL-3.0-or-later",
+     "mainCopyrightOwner": "Carberry Institute"
+    }
+   },
+   "expected": [
+    "AGPL-3.0-or-later"
+   ]
+  },
+  {
+   "name": "pubspec: no authors list, so the older single author",
+   "path": "authors[] | author",
+   "document": {
+    "name": "tidewater",
+    "author": "Josiah Carberry <josiah@example.org>"
+   },
+   "expected": [
+    "Josiah Carberry <josiah@example.org>"
+   ]
+  },
+  {
+   "name": "Quarto: an author list is one value",
+   "path": "author",
+   "document": {
+    "title": "Crack patterns in glazed ceramics",
+    "author": [
+     {
+      "name": "Josiah Carberry",
+      "orcid": "0000-0002-1825-0097"
+     },
+     {
+      "name": "Ada Lovelace"
+     }
+    ]
+   },
+   "expected": [
+    [
+     {
+      "name": "Josiah Carberry",
+      "orcid": "0000-0002-1825-0097"
+     },
+     {
+      "name": "Ada Lovelace"
+     }
+    ]
+   ]
+  },
+  {
+   "name": "setup.py: a GitHub project URL wins over url",
+   "path": "project_urls.source | project_urls.repository | project_urls.sourcecode | project_urls.github | url",
+   "document": {
+    "name": "tidewater",
+    "url": "https://example.org/tidewater",
+    "project_urls": {
+     "documentation": "https://example.org/tidewater/docs",
+     "github": "https://github.com/example/tidewater"
+    }
+   },
+   "expected": [
+    "https://github.com/example/tidewater"
+   ]
+  },
+  {
+   "name": "SPDX 2.3: a package's swh externalRef, not its purl",
+   "path": "packages[].externalRefs[referenceType=swh].referenceLocator",
+   "document": {
+    "spdxVersion": "SPDX-2.3",
+    "packages": [
+     {
+      "SPDXID": "SPDXRef-Package-tidewater",
+      "name": "tidewater",
+      "externalRefs": [
+       {
+        "referenceCategory": "PACKAGE-MANAGER",
+        "referenceType": "purl",
+        "referenceLocator": "pkg:pypi/tidewater@2.1.0"
+       },
+       {
+        "referenceCategory": "PERSISTENT-ID",
+        "referenceType": "swh",
+        "referenceLocator": "swh:1:dir:d198bc9d7a6bcf6db04f476d29314f157507d505"
+       }
+      ]
+     }
+    ]
+   },
+   "expected": [
+    "swh:1:dir:d198bc9d7a6bcf6db04f476d29314f157507d505"
+   ]
+  },
+  {
+   "name": "Wikidata: each P275 claim's item id, in order",
+   "path": "claims.P275[].mainsnak.datavalue.value.id",
+   "document": {
+    "labels": {
+     "en": {
+      "language": "en",
+      "value": "tidewater"
+     }
+    },
+    "claims": {
+     "P275": [
+      {
+       "mainsnak": {
+        "snaktype": "value",
+        "property": "P275",
+        "datavalue": {
+         "value": {
+          "entity-type": "item",
+          "numeric-id": 334661,
+          "id": "Q334661"
+         },
+         "type": "wikibase-entityid"
+        }
+       },
+       "rank": "normal"
+      },
+      {
+       "mainsnak": {
+        "snaktype": "value",
+        "property": "P275",
+        "datavalue": {
+         "value": {
+          "entity-type": "item",
+          "numeric-id": 13785927,
+          "id": "Q13785927"
+         },
+         "type": "wikibase-entityid"
+        }
+       },
+       "rank": "normal"
+      }
+     ]
+    }
+   },
+   "expected": [
+    "Q334661",
+    "Q13785927"
+   ]
   }
  ]
 }
