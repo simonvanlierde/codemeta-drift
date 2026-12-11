@@ -1,4 +1,5 @@
 import copy
+import io
 import json
 from pathlib import Path
 
@@ -155,6 +156,9 @@ def test_export_help_points_to_export_diff(capsys: pytest.CaptureFixture[str]):
         {"term_ranges": []},
         {"term_ranges": {"name": "Text"}},
         {"term_ranges": {"name": [1]}},
+        {"context_terms": ["x\n- context_terms: fake"]},
+        {"context_terms": ["Name"]},
+        {"term_ranges": {"x\n- context_terms: fake": ["Text"]}},
     ],
 )
 def test_a_malformed_term_list_is_blamed_on_its_own_file(
@@ -171,3 +175,14 @@ def test_a_malformed_term_list_is_blamed_on_its_own_file(
 
 def test_an_export_without_context_terms_or_term_ranges_is_valid():
     validate_terms({"rows": []})
+
+
+def test_both_sides_from_standard_input_is_a_usage_error(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+):
+    monkeypatch.setattr("sys.stdin", io.StringIO(EXAMPLE.read_text("utf-8")))
+    with pytest.raises(SystemExit) as exit_:
+        main(["export", "diff", "-", "-", "--json"])
+    assert exit_.value.code == 2
+    [error] = json.loads(capsys.readouterr().out)["errors"]
+    assert error["message"] == "only one of OLD and NEW can be -"

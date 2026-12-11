@@ -305,6 +305,8 @@ def diff_main(argv: list[str]) -> int:
     parser.add_argument("new", type=Path, help="the later mapping JSON export, or - for standard input")
     parser.add_argument("--json", action="store_true", help="write a JSON report instead of one line per change")
     args = parser.parse_args(argv)
+    if str(args.old) == str(args.new) == "-":
+        parser.error("only one of OLD and NEW can be -")
     mappings = []
     try:
         for path in (args.old, args.new):
