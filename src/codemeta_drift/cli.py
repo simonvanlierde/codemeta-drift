@@ -17,6 +17,7 @@ between two mapping exports. It exits 0 whatever it finds: the changes are its o
 
 ``codemeta-drift hub {pair,sssom,crosswalk,coverage} MAPPING`` joins a mapping export into a pair's
 field correspondences, a CodeMeta-layout crosswalk, SSSOM or coverage (``hub --help`` lists the options).
+It never exits 1: the joins are its output.
 
 ``codemeta-drift watch CHECKOUT --tag TAG --before DIR --after DIR --citesync-source FILE --latest TAG
 --existing FILE`` compares two schema snapshots and prints issue drafts as a JSON report, errors
@@ -82,6 +83,11 @@ def json_report(fields: Mapping[str, object], errors: Sequence[dict[str, str | N
 
 EXIT_CODES = "exit codes: 0 done, 1 findings, 2 usage error, 3 could not run, 130 interrupted"
 
+FINDS = ("check", "export", "watch")
+"""The commands that exit 1 on findings; the others' changes or joins are their output."""
+
+NO_FINDINGS_EXIT_CODES = EXIT_CODES.replace(" 1 findings,", "")
+
 EXAMPLES = {
     "check": "codemeta-drift ../codemeta --json",
     "export": "codemeta-drift export ../codemeta --tag 4.0 --out mapping-4.0.json",
@@ -96,6 +102,14 @@ EXAMPLES = {
     "coverage": "codemeta-drift hub coverage mapping-4.0.json --codemeta ../codemeta --json",
 }
 """One example per command, shown in its ``--help``."""
+
+HUB_HELP = {
+    "pair": "List the fields two formats map to the same term, as CSV.",
+    "sssom": "Write every format's fields as SSSOM mappings to the terms, as TSV.",
+    "crosswalk": "Write one format's paths in the layout of CodeMeta's crosswalk CSV.",
+    "coverage": "Write each term and format with its review status, as Markdown or JSON.",
+}
+"""Each hub command's one line in ``hub --help`` and the description in its own ``--help``."""
 
 
 JSON_ERRORS = False
@@ -147,14 +161,14 @@ class JsonParser(argparse.ArgumentParser):
         self.exit(EXIT_USAGE)
 
 
-def help_ending(text: str) -> dict[str, Any]:
-    """Parser keywords for a help that ends with ``text`` and the exit codes, line breaks kept."""
-    return {"epilog": f"{text}\n\n{EXIT_CODES}", "formatter_class": argparse.RawDescriptionHelpFormatter}
+def help_ending(text: str, codes: str) -> dict[str, Any]:
+    """Parser keywords for a help that ends with ``text`` and the exit ``codes``, line breaks kept."""
+    return {"epilog": f"{text}\n\n{codes}", "formatter_class": argparse.RawDescriptionHelpFormatter}
 
 
 def example(name: str) -> dict[str, Any]:
-    """Parser keywords for a help that ends with the command's example and the exit codes."""
-    return help_ending(f"example:\n  {EXAMPLES[name]}")
+    """Parser keywords for a help that ends with the command's example and the exit codes it uses."""
+    return help_ending(f"example:\n  {EXAMPLES[name]}", EXIT_CODES if name in FINDS else NO_FINDINGS_EXIT_CODES)
 
 
 def command_parser(name: str, prog: str, description: str) -> JsonParser:
@@ -298,13 +312,14 @@ def diff_main(argv: list[str]) -> int:
     parser = command_parser(
         "diff",
         "codemeta-drift export diff",
-        "List the rows (by format and term), context terms and term ranges that differ between two mapping exports. "
-        "Exits 0 whatever it finds.",
+        "List the rows (by format and term), context terms and term ranges that differ between two mapping exports.",
     )
     parser.add_argument("old", type=Path, help="the earlier mapping JSON export, or - for standard input")
     parser.add_argument("new", type=Path, help="the later mapping JSON export, or - for standard input")
     parser.add_argument("--json", action="store_true", help="write a JSON report instead of one line per change")
     args = parser.parse_args(argv)
+    if str(args.old) == str(args.new) == "-":
+        parser.error("only one of OLD and NEW can be -")
     mappings = []
     try:
         for path in (args.old, args.new):
@@ -344,11 +359,11 @@ def hub_parser() -> argparse.ArgumentParser:
     parser = JsonParser(
         prog="codemeta-drift hub",
         description="Join curated field correspondences.",
-        **help_ending(f"formats for --format, --from and --to: {', '.join(ids)}"),
+        **help_ending(f"formats for --format, --from and --to: {', '.join(ids)}", NO_FINDINGS_EXIT_CODES),
     )
     commands = parser.add_subparsers(dest="command", required=True, parser_class=JsonParser)
     for name in HUB_COMMANDS:
-        command = commands.add_parser(name, **example(name))
+        command = commands.add_parser(name, help=HUB_HELP[name], description=HUB_HELP[name], **example(name))
         command.add_argument("mapping", type=Path, help="a mapping JSON export, or - for standard input")
         command.add_argument("--out", type=Path, help="write here instead of standard output")
         if name == "crosswalk":

@@ -10,7 +10,7 @@ codemeta_drift.conformance.x_branches__mutmut_40  same as _38: get() without a d
 codemeta_drift.conformance.x_branches__mutmut_52  an invalid pointer target as None or {} cannot resolve any field
 codemeta_drift.cli.x_json_report__mutmut_4  json.dumps reads ensure_ascii as a truth value, so None is False
 codemeta_drift.cli.x_export_main__mutmut_61  same as json_report_4
-codemeta_drift.cli.x_hub_parser__mutmut_17  add_subparsers' parser_class defaults to the parent's class, JsonParser
+codemeta_drift.cli.x_hub_parser__mutmut_20  add_subparsers' parser_class defaults to the parent's class, JsonParser
 codemeta_drift.cli.x_read_dir__mutmut_5  every INPUTS glob is at most one folder deep, so parents[:-1] and parents[:1] agree
 codemeta_drift.cli.x_read_ref__mutmut_1  only cat-file reads its standard input; rev-parse and ls-tree ignore it
 codemeta_drift.cli.x_read_ref__mutmut_24  rev-parse --verify refuses a ref that looks like an option with or without --end-of-options

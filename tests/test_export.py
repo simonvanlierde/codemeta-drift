@@ -180,7 +180,7 @@ def test_crosswalk_rows_give_each_cell_its_first_line():
 
 
 @pytest.mark.parametrize("tag", curated_tags())
-def test_export_equals_the_example_in_order(tag: str):
+def test_export_equals_the_example_and_fits_the_schema(tag: str):
     mapping, findings = export(read_dir(ROOT / "tests/fixtures" / tag), tag)
     assert findings == []
     Draft202012Validator(SCHEMA).validate(mapping)
@@ -484,13 +484,17 @@ def test_a_cell_that_already_reads_as_a_list_is_refused():
     assert not [r for r in rows if r["path"] and "[][]" in r["path"]]
 
 
-def test_cli_export_reads_the_tag_and_writes_the_example(repo: Path, tmp_path: Path):
-    """HEAD is 4.0 and the working tree has an edit: the rows must come from tag 3.1."""
+@pytest.mark.parametrize("tag", curated_tags())
+def test_cli_export_reads_the_tag_and_writes_the_example(tag: str, repo: Path, tmp_path: Path):
+    """The working tree has an edit, so the rows must come from the tag; the bytes are the example's.
+
+    Consumers pin each example's sha256, so key order, indent, escaping and the last newline all count.
+    """
     cargo = repo / "crosswalks/Cargo.csv"
     cargo.write_text(cargo.read_text().replace("version,package.version", "version,see the docs"))
     out = tmp_path / "mapping.json"
-    assert main(["export", str(repo), "--tag", "3.1", "--out", str(out), "--schemas", str(SCHEMAS)]) == 0
-    assert out.read_bytes() == EXAMPLE_FILE.read_bytes()
+    assert main(["export", str(repo), "--tag", tag, "--out", str(out), "--schemas", str(SCHEMAS)]) == 0
+    assert out.read_bytes() == (ROOT / f"examples/mapping-{tag}.json").read_bytes()
 
 
 @pytest.mark.parametrize(
@@ -693,9 +697,20 @@ def test_reordering_the_context_keeps_the_export_bytes(tag: str):
     assert json.dumps(reordered) == json.dumps(mapping)
 
 
-def test_a_new_tag_keeps_every_row_its_formats_have(monkeypatch: pytest.MonkeyPatch):
+def curated_copy(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, *extra: dict, tags: list[str] | None = None) -> None:
+    """Point the package at a copy of its curated files, with ``extra`` rows appended and ``tags`` as codemeta_tags."""
+    for name in ("curated.json", "citation-crosswalks.json"):
+        shutil.copy(export_module.PACKAGE / name, tmp_path / name)
+    data = json.loads((tmp_path / "curated.json").read_text("utf-8"))
+    data["rows"] += extra
+    data["codemeta_tags"] = tags or data["codemeta_tags"]
+    (tmp_path / "curated.json").write_text(json.dumps(data), "utf-8")
+    monkeypatch.setattr(export_module, "PACKAGE", tmp_path)
+
+
+def test_a_new_tag_keeps_every_row_its_formats_have(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     """A row with no until carries to the next CodeMeta tag; a format that starts at 4.0 keeps its rows."""
-    monkeypatch.setattr(export_module, "curated_tags", lambda: ["3.1", "4.0", "9.9"])
+    curated_copy(monkeypatch, tmp_path, tags=["3.1", "4.0", "9.9"])
     keys = {tag: [(c["format"], c["term"]) for c in read_curated(tag)] for tag in ("3.1", "4.0", "9.9")}
     assert keys["9.9"] == keys["4.0"]
     assert {fmt for fmt, _ in keys["9.9"]} - {fmt for fmt, _ in keys["3.1"]} == {"gitlab", "code-json-2.0"}
@@ -719,3 +734,33 @@ def test_a_bad_curated_row_is_named_by_its_row_in_the_file():
     broken = [{k: v for k, v in c.items() if k != "reason"} if c is tagged[-1] else c for c in curated]
     with pytest.raises(ValueError, match=rf"^curated\.json: row {last} has no reason$"):
         build_rows(read_dir(FIXTURE), "3.1", broken)
+
+
+ROW = {"format": "zenodo", "term": "version", "path": "metadata.version", "reason": "x"}
+
+
+@pytest.mark.parametrize(
+    ("row", "why"),
+    [
+        ({**ROW, "format": "zenodoo"}, "has format 'zenodoo', not a format id"),
+        ({**ROW, "until": "3.0"}, "has until '3.0', not one of codemeta_tags"),
+        ({**ROW, "since": "9.9"}, "has since '9.9', not one of codemeta_tags"),
+        ({**ROW, "since": "4.0", "until": "3.1"}, "has since '4.0' after until '3.1'"),
+        ({k: v for k, v in ROW.items() if k != "format"}, "has no format"),
+        ({**{k: v for k, v in ROW.items() if k != "term"}, "until": "3.1"}, "has no term"),
+    ],
+)
+def test_a_curated_row_no_tag_can_use_is_refused(row: dict, why: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+    """Every row is checked before the tag picks its rows, so a typo cannot drop a row from every export."""
+    curated_copy(monkeypatch, tmp_path, row)
+    last = len(json.loads((tmp_path / "curated.json").read_text("utf-8"))["rows"])
+    for tag in curated_tags():
+        with pytest.raises(ValueError, match=rf"^curated\.json: row {last} {re.escape(why)}$"):
+            read_curated(tag)
+
+
+def test_a_row_whose_since_is_its_until_is_for_that_tag_only(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+    curated_copy(monkeypatch, tmp_path, {**ROW, "since": "4.0", "until": "4.0"})
+    last = len(json.loads((tmp_path / "curated.json").read_text("utf-8"))["rows"])
+    assert [c["row"] for c in read_curated("4.0") if c.get("row") == last] == [last]
+    assert [c["row"] for c in read_curated("3.1") if c.get("row") == last] == []

@@ -76,7 +76,7 @@ The checks test consistency between files. They do not validate every JSON-LD ru
 | 130 | Interrupted with Ctrl-C. The command ends by SIGINT, so a shell loop around it stops too; on Windows it exits 130 |
 
 Every `codemeta-drift` command uses these codes. For `export` and `watch`, a finding is a row, range type or context class they could not build.
-`export diff` reports changes, not findings, and exits 0 whatever it finds.
+`export diff` reports changes and `hub` writes joins, not findings, so neither exits 1; their `--help` lists the codes they use.
 
 ## Read JSON output
 
@@ -119,13 +119,14 @@ keys, present on error exits too, empty or `null`:
 | `export --json` | `mapping` (the export, `null` when findings block it) and `findings` |
 | `export diff --json` | `added` and `removed` (whole rows), `changed` (each `format`, `term` and `changes`, a field name -> `[old, new]`), `context_terms` (`added`, `removed`) and `term_ranges` (a term -> `[old, new]`); [Compare two exports](mapping-export.md#compare-two-exports) |
 | `watch` | `issues` (the drafts) and `findings` |
-| `hub pair --json` | `rows`, each `term`, `source`, `target` |
+| `hub pair --json` | `rows` (each `term`, `source`, `target`) |
 | `hub sssom --json`, `hub crosswalk --json` | `text`, the file's content |
 | `hub coverage --json` | `codemeta_tag`, `generator`, `formats`, `terms`, `statuses` and `cells`; with `--codemeta`, also `unreviewed` |
 
 Each `findings` entry has the keys of a checker finding.
 
-`hub` takes `-` for the mapping and `watch` takes `-` for `--existing` to read standard input.
+`hub` and `export diff` take `-` for a mapping, and `watch` takes `-` for `--existing`, to read standard input.
+`export diff` reads standard input for one of OLD and NEW, not both.
 A release may add keys. Removing a key or changing its type bumps `schema_version`.
 
 The command line, exit codes, finding codes and mapping export form the public interface.

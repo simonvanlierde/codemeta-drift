@@ -1,21 +1,32 @@
 """Compare two mapping exports: rows keyed by format and term, ``context_terms`` and ``term_ranges``."""
 
 import json
+import re
+from pathlib import Path
 from typing import Any
+
+TERM = re.compile(
+    json.loads(Path(__file__).with_name("mapping.schema.json").read_text("utf-8"))["properties"]["context_terms"][
+        "items"
+    ]["pattern"]
+)
+"""The schema's term name pattern. ``text`` prints term names raw, so a newline in one would forge a line."""
 
 
 def validate_terms(mapping: dict[str, Any]) -> None:
-    """Reject ``context_terms`` that is not a list of strings, or ``term_ranges`` not a map of term -> type list.
+    """Reject ``context_terms`` that is not a list of term names, or ``term_ranges`` not a map of term -> type list.
 
-    ``hub.validate_mapping`` checks the rows only; both fields may be absent, as in exports before schema 1.11.
+    A term name matches the schema's pattern. ``hub.validate_mapping`` checks the rows only; both fields may be
+    absent, as in exports before schema 1.11.
     """
     terms = mapping.get("context_terms", [])
-    if not isinstance(terms, list) or not all(isinstance(t, str) for t in terms):
+    if not isinstance(terms, list) or not all(isinstance(t, str) and TERM.fullmatch(t) for t in terms):
         msg = "mapping context_terms must be a list of term names"
         raise ValueError(msg)
     ranges = mapping.get("term_ranges", {})
     if not isinstance(ranges, dict) or not all(
-        isinstance(types, list) and all(isinstance(t, str) for t in types) for types in ranges.values()
+        TERM.fullmatch(term) and isinstance(types, list) and all(isinstance(t, str) for t in types)
+        for term, types in ranges.items()
     ):
         msg = "mapping term_ranges must map each term to a list of type names"
         raise ValueError(msg)
