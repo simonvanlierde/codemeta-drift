@@ -52,11 +52,17 @@ def parse(path: str) -> list[list[list[Step]]]:
 
 
 def as_text(value: object) -> str | None:
-    """A JSON scalar as a filter value spells it: ``true`` or ``false`` for a boolean, None for null (never matches)."""
+    """A JSON scalar as a filter value spells it, or None when no filter value can match it.
+
+    A boolean is ``true`` or ``false``. A whole number is its decimal digits, so ``2.0`` is ``2``, as a
+    JavaScript parser reads it. A number with a fraction and null never match.
+    """
     if value is None:
         return None
     if isinstance(value, bool):
         return "true" if value else "false"
+    if isinstance(value, float):
+        return str(int(value)) if value.is_integer() else None
     return str(value)
 
 

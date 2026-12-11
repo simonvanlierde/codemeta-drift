@@ -27,7 +27,9 @@ def test_offline_schema_recovery(tmp_path: Path, *, approved: bool):
         "repeated_drafts": [],
         "approved": approved,
     }
-    assert len(json.loads((out / "drafts.json").read_text())) == 1
+    (draft,) = json.loads((out / "drafts.json").read_text())
+    assert draft["repo"] == "simonvanlierde/codemeta-drift"
+    assert "pep621: broken `project.name`" in draft["body"]
     result = (out / "mapping.json").read_bytes()
     pin = json.loads((out / "pin.json").read_text())
     assert pin["mapping_sha256"] == hashlib.sha256(result).hexdigest()
@@ -38,6 +40,8 @@ def test_offline_schema_recovery(tmp_path: Path, *, approved: bool):
     assert (result != original) is approved
     rows = {(r["format"], r["term"]): r for r in json.loads(result)["rows"]}
     assert (rows["pep621", "name"]["path"] == "project.display_name") is approved
+    reason = json.loads((ROOT / "examples/schema-recovery-approval.json").read_text())["reason"]
+    assert (rows["pep621", "name"]["source"] == "curated:" + reason) is approved
     assert pin["generator_version"].endswith("+recovery-example") is approved
     assert pin["example_only"] is True
     Draft202012Validator(json.loads((ROOT / "src/codemeta_drift/mapping.schema.json").read_text())).validate(
@@ -46,12 +50,26 @@ def test_offline_schema_recovery(tmp_path: Path, *, approved: bool):
     assert mapping.read_bytes() == original
 
 
-def test_recovery_rejects_an_unrelated_approval(tmp_path: Path):
-    approval = tmp_path / "approval.json"
-    approval.write_text('{"format":"npm","reason":"different change"}')
+APPROVAL = json.loads((ROOT / "examples/schema-recovery-approval.json").read_text())
+
+
+@pytest.mark.parametrize(
+    "approval",
+    [
+        [],
+        {"format": "npm", "reason": "different change"},
+        {**APPROVAL, "to": "project.title"},
+        {**APPROVAL, "reason": "  "},
+        {**APPROVAL, "reason": 1},
+    ],
+    ids=["not-an-object", "other-format", "other-target", "blank-reason", "reason-not-text"],
+)
+def test_recovery_rejects_an_approval_of_another_change(tmp_path: Path, approval: object):
+    path = tmp_path / "approval.json"
+    path.write_text(json.dumps(approval))
     out = tmp_path / "result"
     result = subprocess.run(
-        [sys.executable, str(ROOT / "examples/schema-recovery.py"), str(out), "--approval", str(approval)],
+        [sys.executable, str(ROOT / "examples/schema-recovery.py"), str(out), "--approval", str(path)],
         capture_output=True,
         text=True,
         check=False,

@@ -56,8 +56,9 @@ the Crossref and arXiv APIs, or a CFF preferred citation.
 [Crosswalk coverage](https://github.com/simonvanlierde/codemeta-drift/blob/main/docs/coverage.md#what-the-counts-cover)
 relates these counts to the page's.
 
-The [coverage page](https://simonvanlierde.com/codemeta-drift/) gives the reason for each
-correction and checks CodeMeta's main branch each week. It also lists the 10 crosswalks I haven't
+The [coverage page](https://simonvanlierde.com/codemeta-drift/) opens on a Lookup: find any
+crosswalk entry at a release by property, published field or reviewed path, with the reason for
+each correction. It checks CodeMeta's main branch each week. It also lists the 10 crosswalks I haven't
 reviewed, and why. The same matrix is in Markdown for
 [4.0](https://github.com/simonvanlierde/codemeta-drift/blob/main/docs/coverage-4.0.md) and
 [3.1](https://github.com/simonvanlierde/codemeta-drift/blob/main/docs/coverage-3.1.md).
@@ -107,6 +108,7 @@ The pages below are also a searchable site at <https://simonvanlierde.com/codeme
 - [Coverage](https://github.com/simonvanlierde/codemeta-drift/blob/main/docs/coverage.md): the crosswalk matrix for each CodeMeta release.
 - [Mapping export](https://github.com/simonvanlierde/codemeta-drift/blob/main/docs/mapping-export.md): the JSON contract consumers pin.
 - [Write profiles](https://github.com/simonvanlierde/codemeta-drift/blob/main/docs/write-profiles.md): where a writer puts terms in DataCite XML, BibTeX and RIS.
+- [Read each format's paths](https://github.com/simonvanlierde/codemeta-drift/blob/main/docs/reading-formats.md): how to read the formats that aren't JSON trees, and which values to convert.
 - [Crosswalk hub](https://github.com/simonvanlierde/codemeta-drift/blob/main/docs/crosswalk-hub.md): corresponding fields between two formats, and the SSSOM export.
 - [SSSOM compatibility](https://github.com/simonvanlierde/codemeta-drift/blob/main/docs/sssom-compatibility.md): validating the SSSOM export and how it compares with CodeMeta's methodology.
 - [Schema watcher](https://github.com/simonvanlierde/codemeta-drift/blob/main/docs/schema-watcher.md): previewing format schema changes, and [Zenodo path coverage](https://github.com/simonvanlierde/codemeta-drift/blob/main/docs/zenodo-schema.md).
@@ -116,6 +118,12 @@ The pages below are also a searchable site at <https://simonvanlierde.com/codeme
 ## Development
 
 The [development guide](https://github.com/simonvanlierde/codemeta-drift/blob/main/docs/development.md) covers setup, tests and maintainer tasks, and [CONTRIBUTING.md](https://github.com/simonvanlierde/codemeta-drift/blob/main/.github/CONTRIBUTING.md) the commit, sign-off and release rules.
+
+## Cite it
+
+Cite the release you used. [CITATION.cff](https://github.com/simonvanlierde/codemeta-drift/blob/main/CITATION.cff)
+holds the citation, which GitHub shows as "Cite this repository", and the concept DOI
+[10.5281/zenodo.23774728](https://doi.org/10.5281/zenodo.23774728) resolves to the latest version.
 
 ## License
 

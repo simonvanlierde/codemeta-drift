@@ -43,13 +43,24 @@
           "type": "string",
           "minLength": 1
         },
-        "fixed": {
-          "description": "Attributes with fixed values that name a role, relation or scheme.",
+        "fixed": { "$ref": "#/$defs/fixed" },
+        "spdx": {
+          "description": "For a value that is an SPDX licence: the attribute that takes its SPDX id, and the attributes that name the SPDX scheme. A writer adds them only for an SPDX licence, which the mapping export's read path then reads back.",
           "type": "object",
-          "minProperties": 1,
-          "additionalProperties": { "type": "string", "minLength": 1 }
+          "required": ["attribute", "fixed"],
+          "additionalProperties": false,
+          "properties": {
+            "attribute": { "type": "string", "minLength": 1 },
+            "fixed": { "$ref": "#/$defs/fixed" }
+          }
         }
       }
+    },
+    "fixed": {
+      "description": "Attributes with fixed values that name a role, relation or scheme.",
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "type": "string", "minLength": 1 }
     }
   }
 }
