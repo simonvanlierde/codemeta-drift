@@ -64,11 +64,12 @@ def test_reference_states_follow_the_export_join(
     table: list[tuple[str, str]], crosswalk: str, expected: list[tuple[str, str | None, int | None]]
 ):
     files = {
-        TABLE: "Parent Type,Property,Type,Description\n" + "".join(f"{p},{n},Text,x\n" for p, n in table),
+        TABLE: "Parent Type,Property,Type,Description\n" + "".join(f"{p},{n},,x\n" for p, n in table),
         CROSSWALK: f"Property,DataCite\n{crosswalk}",
     }
     rows, _ = reference_rows(files, CROSSWALK)
     assert [(r.state, r.cell, r.cell_line) for r in rows] == expected
+    assert [r.property_line for r in rows] == list(range(2, len(table) + 2))
 
 
 @pytest.mark.parametrize("tag", ["3.1", "4.0"])
