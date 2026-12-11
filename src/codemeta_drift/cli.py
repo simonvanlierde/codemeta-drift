@@ -213,8 +213,8 @@ def read_dir(root: Path) -> dict[str, str]:
     }
 
 
-def read_ref(root: Path, ref: str) -> dict[str, str]:
-    """The input files at a commit, read with git without touching the working tree."""
+def read_ref(root: Path, ref: str) -> tuple[str, dict[str, str]]:
+    """The commit ``ref`` names and its input files, read with git without touching the working tree."""
 
     def git(*args: str, stdin: bytes = b"") -> bytes:
         return subprocess.run(["git", "-C", str(root), *args], input=stdin, check=True, capture_output=True).stdout
@@ -241,7 +241,7 @@ def read_ref(root: Path, ref: str) -> dict[str, str]:
         end = start + int(out[pos:header_end].split()[2])
         files[path] = out[start:end].decode("utf-8")
         pos = end + 1
-    return files
+    return commit, files
 
 
 def export_main(argv: list[str]) -> int:
@@ -260,7 +260,7 @@ def export_main(argv: list[str]) -> int:
     # Each step names what it failed on: the checkout, a schema file or the output file.
     target: object = f"{args.checkout} at tag {args.tag}"
     try:
-        files = read_ref(args.checkout, f"refs/tags/{args.tag}")
+        _, files = read_ref(args.checkout, f"refs/tags/{args.tag}")
         if missing := [p for p in (CONTEXT, TABLE) if p not in files]:
             return fail(EXIT_CANNOT_RUN, f"{target} has no {' or '.join(missing)}", as_json=args.json)
         mapping, findings = export(files, args.tag)
@@ -326,7 +326,7 @@ def coverage_text(mapping: dict, checkout: Path | None, *, as_json: bool) -> str
 
     validate_mapping(mapping)  # before git sees its codemeta_tag
     try:
-        files = read_ref(checkout, f"refs/tags/{mapping['codemeta_tag']}") if checkout else None
+        files = read_ref(checkout, f"refs/tags/{mapping['codemeta_tag']}")[1] if checkout else None
     except subprocess.CalledProcessError as err:
         msg = f"cannot read {checkout}: {err.stderr.decode().strip()}"
         raise ValueError(msg) from err
@@ -338,7 +338,9 @@ def coverage_text(mapping: dict, checkout: Path | None, *, as_json: bool) -> str
 
 def hub_parser() -> argparse.ArgumentParser:
     """The ``hub`` command's options."""
-    ids = sorted({*(fmt for tag in curated_tags() for fmt in formats(tag)), "gomod"})
+    from codemeta_drift.hub import HUB_ONLY  # noqa: PLC0415 - only the hub command needs this
+
+    ids = sorted({*(fmt for tag in curated_tags() for fmt in formats(tag)), HUB_ONLY})
     parser = JsonParser(
         prog="codemeta-drift hub",
         description="Join curated field correspondences.",
@@ -425,7 +427,7 @@ def watch_main(argv: list[str]) -> int:
     if args.tag not in curated_tags():
         return fail(EXIT_USAGE, f"no curated rows for {args.tag}; have {', '.join(curated_tags())}", as_json=True)
     try:
-        mapping, findings = export(read_ref(args.checkout, f"refs/tags/{args.tag}"), args.tag)
+        mapping, findings = export(read_ref(args.checkout, f"refs/tags/{args.tag}")[1], args.tag)
         if findings:
             return found(findings, as_json=True, issues=[])
         snapshots = [
@@ -513,7 +515,7 @@ def check_main(argv: list[str]) -> int:
         return fail(EXIT_CANNOT_RUN, message, as_json=args.json, help_=help_)
 
     try:
-        files = read_ref(args.checkout, args.ref) if args.ref else read_dir(args.checkout)
+        files = read_ref(args.checkout, args.ref)[1] if args.ref else read_dir(args.checkout)
         if missing := [p for p in (CONTEXT, TABLE) if p not in files]:
             return cannot_run(f"{args.checkout} has no {' or '.join(missing)}", "pass the root of a codemeta clone")
         findings = check(files)

@@ -8,7 +8,6 @@ never guessed.
 """
 
 import json
-import re
 from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -25,6 +24,7 @@ from codemeta_drift.checks import (
     table_rows,
     term_ranges,
 )
+from codemeta_drift.paths import PATH, PIECES
 
 PACKAGE = Path(__file__).parent
 """The installed package directory, which holds the schema and curated files: a plain path, cheaper than
@@ -160,13 +160,6 @@ FORMATS = {
     "spase-2.6.1": Spoke("crosswalks/spase-v2.6.1.csv"),
     "iso-19115-1-2014": Spoke("crosswalks/ISO_19115-1.csv", person_list=True, person_prefix="party."),
 }
-
-PATH = re.compile(
-    json.loads((PACKAGE / "mapping.schema.json").read_text("utf-8"))["$defs"]["row"]["properties"]["path"]["pattern"]
-)
-
-# Splits a path into its single-chain pieces, at both `` | `` and `` + ``.
-PIECES = re.compile(r" [|+] ")
 
 
 def classify(cell: str) -> str:

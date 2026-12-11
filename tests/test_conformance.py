@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from codemeta_drift.cli import read_dir
-from codemeta_drift.conformance import SCHEMA_FILES, conform, resolve
+from codemeta_drift.conformance import SCHEMA_FILES, conform, resolve_schema
 from codemeta_drift.export import build_rows
 from codemeta_drift.paths import parse
 
@@ -66,8 +66,8 @@ def test_raw_crosswalk_paths_fail():
         ("pep621", "project.urls.Source | project.homepage", "not a path"),  # one alternative at a time
     ],
 )
-def test_resolve(fmt: str, path: str, why: str | None):
-    assert resolve(SCHEMAS[fmt], path) == why
+def test_resolve_schema(fmt: str, path: str, why: str | None):
+    assert resolve_schema(SCHEMAS[fmt], path) == why
 
 
 def test_every_alternative_and_no_null_or_unchecked_format():
@@ -106,7 +106,7 @@ TOY = {
     ],
 )
 def test_resolve_follows_refs_and_combinators(path: str, why: str | None):
-    assert resolve(TOY, path) == why
+    assert resolve_schema(TOY, path) == why
 
 
 def test_local_ref_can_index_a_schema_array():
@@ -114,7 +114,7 @@ def test_local_ref_can_index_a_schema_array():
         "allOf": [{"properties": {"hidden": {"type": "string"}}}],
         "properties": {"project": {"$ref": "#/allOf/0"}},
     }
-    assert resolve(schema, "project.hidden") is None
+    assert resolve_schema(schema, "project.hidden") is None
 
 
 @pytest.mark.parametrize("ref", ["#/$defs/a~1b~0c", "#/$defs/"])
@@ -123,35 +123,35 @@ def test_local_ref_preserves_escaped_and_empty_tokens(ref: str):
         "$defs": {"a/b~c": {"properties": {"name": {}}}, "": {"properties": {"name": {}}}},
         "properties": {"project": {"$ref": ref}},
     }
-    assert resolve(schema, "project.name") is None
+    assert resolve_schema(schema, "project.name") is None
 
 
 @pytest.mark.parametrize("index", ["01", "-1", "1", "8", "-"])
 def test_invalid_array_ref_does_not_resolve(index: str):
     schema = {"allOf": [{"properties": {"name": {}}}], "properties": {"project": {"$ref": f"#/allOf/{index}"}}}
-    assert resolve(schema, "project.name") == "no 'name'"
+    assert resolve_schema(schema, "project.name") == "no 'name'"
 
 
 def test_unsupported_local_anchor_does_not_resolve_as_root():
     schema = {"properties": {"name": {}, "project": {"$ref": "#not-a-pointer"}}}
-    assert resolve(schema, "project.name") == "no 'name'"
+    assert resolve_schema(schema, "project.name") == "no 'name'"
 
 
 @pytest.mark.parametrize("key", ["items", "prefixItems"])
 def test_tuple_array_schemas_resolve(key: str):
     schema = {"properties": {"authors": {"type": "array", key: [{"properties": {"name": {}}}]}}}
-    assert resolve(schema, "authors[].name") is None
+    assert resolve_schema(schema, "authors[].name") is None
 
 
 def test_local_ref_can_point_to_root():
     schema = {"properties": {"name": {}, "project": {"$ref": "#"}}}
-    assert resolve(schema, "project.name") is None
+    assert resolve_schema(schema, "project.name") is None
 
 
 def test_zenodo_path_coverage_includes_current_github_metadata():
     assert "zenodo" in SCHEMAS
     for path in ("version", "creators[].orcid", "contributors[].type", "related_identifiers[scheme=swh].identifier"):
-        assert resolve(SCHEMAS["zenodo"], path) is None
+        assert resolve_schema(SCHEMAS["zenodo"], path) is None
     assert conform([{"format": "zenodo", "term": "name", "path": "not_a_zenodo_field"}], SCHEMAS)
 
 

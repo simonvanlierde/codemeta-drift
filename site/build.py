@@ -103,7 +103,7 @@ def upstream_data(checkout: Path, mapping: dict[str, Any]) -> dict[str, Any]:
         .stdout.decode()
         .split()
     )
-    files = read_ref(checkout, commit)
+    _, files = read_ref(checkout, commit)
     return {
         "commit": commit,
         "date": date,
@@ -156,16 +156,7 @@ def tag_matrix(checkout: Path | None, tag: str, mapping: dict[str, Any]) -> dict
     """Build both views from the same commit when a checkout is available."""
     if checkout is None:
         return {**matrix(mapping, None), "reference": None}
-    commit = (
-        subprocess.run(  # noqa: S603 - fixed git call, no shell
-            ["git", "-C", str(checkout), "rev-parse", "--verify", f"refs/tags/{tag}^{{commit}}"],  # noqa: S607
-            check=True,
-            capture_output=True,
-        )
-        .stdout.decode()
-        .strip()
-    )
-    source = read_ref(checkout, commit)
+    commit, source = read_ref(checkout, f"refs/tags/{tag}")
     return {**matrix(mapping, source), "reference": reference_data(source, tag, commit, mapping)}
 
 

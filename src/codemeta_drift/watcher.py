@@ -6,7 +6,7 @@ import re
 from typing import Any
 
 from codemeta_drift.checks import code_span
-from codemeta_drift.conformance import array_items, branches, resolve, with_derived
+from codemeta_drift.conformance import array_items, branches, resolve_schema, with_derived
 from codemeta_drift.paths import PIECES, parse
 
 
@@ -60,7 +60,7 @@ def schema_changes(rows: list[dict[str, Any]], before: dict[str, Any], after: di
         changes.extend(
             {"format": fmt, "kind": "broken", "path": path, "detail": reason}
             for path in sorted(paths)
-            if (reason := resolve(schema, path))
+            if (reason := resolve_schema(schema, path))
         )
         covered = set()
         # Sorted so a path outside the grammar always meets the rest in one order.
