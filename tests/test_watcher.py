@@ -206,6 +206,27 @@ def test_pin_ref_needs_exactly_one_tag_line_with_a_value(source: str):
         pin_ref(source)
 
 
+@pytest.mark.parametrize("tag", ["v0.11.0-22-g9db2e1a", "0.11.0-3-gabc1234"])
+def test_a_describe_label_pin_needs_a_commit_line(tag: str):
+    """GitHub does not resolve a describe label as a ref, so every pinned file would read as missing."""
+    with pytest.raises(ValueError, match=r"^MAPPING_SOURCE tag .* is a git describe label and needs a commit line$"):
+        pin_ref(f"tag {tag}\n")
+    assert pin_ref(f"tag {tag}\ncommit abc\n") == (tag, "abc")
+
+
+def test_a_new_cff_reference_field_is_reported_once_per_place():
+    """cff-preferred covers preferred-citation, so the cff-1.2.0 preferred-citation copy is not reported."""
+    root = Path(__file__).parents[1]
+    before = {fmt: json.loads((root / "schemas" / name).read_text()) for fmt, name in SCHEMA_FILES.items()}
+    after = json.loads(json.dumps(before))
+    after["cff-1.2.0"]["definitions"]["reference"]["properties"]["newfield"] = {"type": "string"}
+    rows = json.loads((root / "examples/mapping-4.0.json").read_text())["rows"]
+    assert [(c["format"], c["kind"], c["path"]) for c in schema_changes(rows, before, after)] == [
+        ("cff-1.2.0", "unmapped", "references[].newfield"),
+        ("cff-preferred", "unmapped", "newfield"),
+    ]
+
+
 def test_pin_ref_allows_at_most_one_commit_line():
     with pytest.raises(ValueError, match=r"^MAPPING_SOURCE must contain at most one commit line$"):
         pin_ref("tag v1.0.0\ncommit a\ncommit b\n")

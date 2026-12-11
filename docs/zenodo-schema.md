@@ -29,8 +29,9 @@ and `related_identifiers.isSupplementTo` paths. The reviewed mapping already use
 
 The poller checks the three upstream blob hashes. A changed file produces a
 review draft. A missing file (HTTP 404) also produces a review draft, so a renamed
-importer does not stop the other checks. Other HTTP failures still
-stop the poll before publication. Existing titles, including closed ones, suppress repeats.
+importer does not stop the other checks. Any other HTTP failure, after one retry for a server error, becomes a
+"Schema watcher could not run Zenodo importer" draft. The other sections' drafts are still written and published,
+and the poll exits 1 without publishing the could-not-run draft. Existing titles, including closed ones, suppress repeats.
 The baseline is not refreshed automatically: inspect the changed
 source, update the subset if needed, and record the reviewed hashes.
 A changed file does not always mean a mapped field changed.
