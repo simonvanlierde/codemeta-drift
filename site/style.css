@@ -276,10 +276,30 @@ p {
   color: var(--faint);
   font: 0.875rem / 1.3 system-ui, sans-serif;
 }
-.release-control select {
-  padding-inline: 0.6rem 1.65rem;
+.tags {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tags a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 10px;
+  border-bottom: 2px solid transparent;
+  color: var(--faint);
   font: var(--label-size) var(--mono);
   font-variant-numeric: tabular-nums;
+  text-decoration: none;
+}
+.tags a:hover,
+.tags [aria-current="page"] {
+  color: var(--ink);
+  background: var(--tint);
+}
+.tags [aria-current="page"] {
+  border-bottom-color: var(--mark);
 }
 .tabs [role="tab"] {
   border: 0;
@@ -339,29 +359,6 @@ button {
   min-width: 0;
   color: var(--faint);
   font: 600 0.875rem / 1.3 system-ui, sans-serif;
-}
-.format-field {
-  grid-template-columns: max-content minmax(0, 1fr);
-  align-items: baseline;
-  column-gap: 8px;
-}
-.format-field .select-control {
-  grid-column: 1 / -1;
-}
-.format-field a {
-  position: relative;
-  grid-area: 1 / 2;
-  justify-self: start;
-  margin-block: -4px;
-  padding: 4px 2px;
-  font-size: 0.8125rem;
-  font-weight: 500;
-}
-/* A larger target, 44px wide; any taller would cover the select below or the About summary above at 390px. */
-.format-field a::before {
-  content: "";
-  position: absolute;
-  inset: -9px -7px 0;
 }
 .select-control,
 .search-control {
@@ -887,6 +884,16 @@ table {
   margin: 4px 0;
   color: var(--faint);
 }
+/* A full 44px target; the negative margin keeps the count's row as short as before. */
+#reference-source {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-block: -8px;
+  margin-inline-start: auto;
+  padding-inline: 8px;
+  font-weight: 500;
+}
 .reference-list {
   list-style: none;
   padding: 0;
@@ -986,6 +993,10 @@ table {
   align-items: start;
   gap: 8px;
 }
+/* The layout lets words break anywhere; Close keeps its width instead. */
+.reference-answer-heading button {
+  flex: none;
+}
 .reference-evidence {
   display: grid;
   gap: 8px 16px;
@@ -1065,11 +1076,8 @@ table {
   .release-control {
     font-size: 0.8125rem;
   }
-  .release-control select {
-    padding-inline: 6px 1.2rem;
-  }
-  .release-control .select-control::after {
-    inset-inline-end: 0.45rem;
+  .tags a {
+    padding-inline: 6px;
   }
   .matrix-tools {
     gap: 6px;
@@ -1086,6 +1094,13 @@ table {
   }
   .compare-tools label:last-child {
     grid-column: 2;
+  }
+  /* The format names before each path are visually hidden, so the selects stay in view as the column labels. */
+  .compare-tools {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--paper);
   }
   .route li {
     row-gap: 2px;
@@ -1141,7 +1156,8 @@ table {
   .view-button {
     border: 1px solid ButtonText;
   }
-  .tabs [role="tab"][aria-selected="true"] {
+  .tabs [role="tab"][aria-selected="true"],
+  .tags [aria-current="page"] {
     forced-color-adjust: none;
     color: HighlightText;
     background: Highlight;
@@ -1157,20 +1173,22 @@ table {
   .bar .s-as-is {
     background: CanvasText;
   }
-  /* Forced colours drop box-shadow, which marks the chosen cell, hovered header and active release otherwise. */
-  .cell[aria-current="true"],
-  #matrix th.on,
-  .tags [aria-current="page"] {
+  /* Forced colours drop box-shadow, which marks the chosen cell and hovered header otherwise. The open cell
+     gets a border, so the focus outline below stays a shape of its own. */
+  .cell[aria-current="true"] {
+    border: 2px solid Highlight;
+  }
+  #matrix th.on {
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
   #matrix th:first-child {
     border-right: 1px solid CanvasText;
   }
-  /* The ring above would hide the focus ring, so focus moves it outside. */
-  .cell[aria-current="true"]:focus-visible,
-  .tags [aria-current="page"]:focus-visible {
-    outline-offset: -4px;
+  /* Dashed and inside the open cell's border, so focus never looks like the open cell. */
+  .cell:focus-visible {
+    outline: 3px dashed Highlight;
+    outline-offset: -6px;
   }
   .s-notation,
   .s-corrected,

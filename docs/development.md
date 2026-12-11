@@ -48,7 +48,7 @@ export) and serve the output:
 ```sh
 uv run site/build.py --out _site --codemeta ../codemeta
 just docs && cp -R _docs _site/docs
-python3 -m http.server -d _site
+uv run python -m http.server -d _site
 ```
 
 The docs pages are then at `/docs/`. `just site-smoke ../codemeta` builds the page and loads it in

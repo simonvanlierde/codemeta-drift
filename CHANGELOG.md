@@ -78,9 +78,22 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   licences.
 - The Matrix draws its red ≈, ✎ and + marks in bold, so they stand out next to the ✓ in greyscale too.
   Opening a cell or filtering the Matrix restyles less of the page.
+- The coverage page switches releases with a short list of links instead of a select, which reloaded the page
+  on the first arrow key. A link keeps the open view; a single release shows no list.
+- Lookup shows the DataCite review notes for every release whose export still has the reviewed path, not
+  only for 4.0.
+- The Matrix's last column is headed "As written". Lookup's CSV link sits beside the count as a full-size target.
 
 ### Fixed
 
+- Field ids for paths an export dropped since v0.8.0 open their term's cell on the coverage page again:
+  DataCite `rightsList[].rightsUri`, `maven/name` and seven more did not open anything.
+- Arrow keys in the Matrix scroll the focused cell fully into view, and in forced colours the focused cell no
+  longer looks like the open one. Lookup's Close button no longer breaks mid-word on phones, and Compare keeps
+  its format selects in view on phones.
+- A failed older release says which release failed and offers the others. An unknown `?tag=` is named only
+  when it looks like a version number.
+- The docs' theme radios are named for their own mode, so the checked one says the mode in use.
 - The coverage page's reference view now ties crosswalk cells to property rows as the mapping export does, so
   the two agree when a property name repeats in the table (`name` under Thing and under Person).
 - `check` and `export` read a CodeMeta CSV file with CR-only line endings, and stop on an unterminated quote

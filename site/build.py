@@ -31,27 +31,47 @@ from codemeta_drift.reference import reference_rows
 
 ROOT = Path(__file__).resolve().parent.parent
 STATIC = ("index.html", "style.css", "main.mjs", "fragment.mjs", "favicon.svg", "theme-icons.svg")
-DATACITE_CSV = "crosswalks/DataCite.csv"
+_GUIDE = ("DataCite XML to JSON guide", "https://support.datacite.org/docs/datacite-xml-to-json-mapping")
+_API_ROOT = "Start inside data.attributes in the DataCite API."
+# Lookup's reviewed reading of single crosswalk cells, keyed by (crosswalk file, parent, property, cell text).
+# Each names the export row (format, term) it explains and that row's path (None: no row), and shows in every
+# release whose export still has that path, so a changed export never keeps a stale review.
+# Evidence links outside; without it, Lookup links the term's Matrix cell.
+REVIEWS: dict[tuple[str, str, str, str], tuple[str, str, str | None, str, tuple[str, str] | None]] = {
+    ("crosswalks/DataCite.csv", "schema:Thing", "name", "title "): (
+        "datacite",
+        "name",
+        "titles[].title",
+        _API_ROOT,
+        _GUIDE,
+    ),
+    ("crosswalks/DataCite.csv", "schema:CreativeWork", "author", "creators"): (
+        "datacite",
+        "author",
+        "creators[]",
+        _API_ROOT,
+        _GUIDE,
+    ),
+    ("crosswalks/DataCite.csv", "schema:SoftwareSourceCode", "programmingLanguage", "Format"): (
+        "datacite",
+        "programmingLanguage",
+        None,
+        "DataCite uses Format for technical formats, not programming languages.",
+        ("DataCite Format definition", "https://datacite-metadata-schema.readthedocs.io/en/4.7/properties/format/"),
+    ),
+    ("crosswalks/Zenodo.csv", "schema:Thing", "identifier", "id"): ("zenodo", "identifier", "doi", "DOI only", None),
+    ("crosswalks/Zenodo.csv", "schema:Person", "identifier", "ORCID"): (
+        "zenodo",
+        "author.@id",
+        "creators[].orcid",
+        "Creator ORCID only",
+        None,
+    ),
+}
 
 
-def reference_data(files: dict[str, str], tag: str, commit: str, mapping: dict[str, Any]) -> dict[str, Any]:
+def reference_data(files: dict[str, str], commit: str, mapping: dict[str, Any]) -> dict[str, Any]:
     """The full tagged property table and each original crosswalk, independent of the citation export."""
-    # Do not let a changing export silently change which paths the reference calls checked.
-    guide = ("DataCite XML to JSON guide", "https://support.datacite.org/docs/datacite-xml-to-json-mapping")
-    api_root = "Start inside data.attributes in the DataCite API."
-    checked: dict[tuple[str, str, str | None], tuple[str | None, str, tuple[str, str]]] = {
-        ("schema:Thing", "name", "title "): ("titles[].title", api_root, guide),
-        ("schema:CreativeWork", "author", "creators"): ("creators[]", api_root, guide),
-        ("schema:SoftwareSourceCode", "programmingLanguage", "Format"): (
-            None,
-            "DataCite uses Format for technical formats, not programming languages.",
-            ("DataCite Format definition", "https://datacite-metadata-schema.readthedocs.io/en/4.7/properties/format/"),
-        ),
-    }
-    zenodo: dict[tuple[str, str, str | None], tuple[str, str, str]] = {
-        ("schema:Thing", "identifier", "id"): ("identifier", "doi", "DOI only"),
-        ("schema:Person", "identifier", "ORCID"): ("author.@id", "creators[].orcid", "Creator ORCID only"),
-    }
     exported = {(r["format"], r["term"]): r["path"] for r in mapping["rows"]}
     available = {fmt for fmt, _ in exported}
     mapping_formats = {spec.crosswalk: fmt for fmt, spec in FORMATS.items() if spec.crosswalk and fmt in available}
@@ -64,13 +84,12 @@ def reference_data(files: dict[str, str], tag: str, commit: str, mapping: dict[s
         cells = []
         for row in rows:
             cell: dict[str, Any] = {"state": row.state, "cell": row.cell, "line": row.cell_line}
-            key = (row.parent, row.property, row.cell)
-            if tag == "4.0" and path == DATACITE_CSV and (review := checked.get(key)) is not None:
-                cell.update(review=review[0], scope=review[1], evidence=review[2])
-            if path == "crosswalks/Zenodo.csv" and (interpretation := zenodo.get(key)) is not None:
-                term, reviewed_path, scope = interpretation
-                if exported.get(("zenodo", term)) == reviewed_path:
-                    cell.update(review=reviewed_path, scope=scope, term=term)
+            review = REVIEWS.get((path, row.parent, row.property, row.cell))
+            if review is not None and exported.get((review[0], review[1])) == review[2]:
+                _, term, reviewed_path, scope, evidence = review
+                cell.update(
+                    review=reviewed_path, scope=scope, **({"evidence": evidence} if evidence else {"term": term})
+                )
             cells.append(cell)
         formats.append(
             {
@@ -157,7 +176,7 @@ def tag_matrix(checkout: Path | None, tag: str, mapping: dict[str, Any]) -> dict
     if checkout is None:
         return {**matrix(mapping, None), "reference": None}
     commit, source = read_ref(checkout, f"refs/tags/{tag}")
-    return {**matrix(mapping, source), "reference": reference_data(source, tag, commit, mapping)}
+    return {**matrix(mapping, source), "reference": reference_data(source, commit, mapping)}
 
 
 def main() -> None:

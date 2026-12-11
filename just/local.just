@@ -23,7 +23,7 @@ site-smoke codemeta='../codemeta':
     pnpm install --frozen-lockfile
     pnpm exec playwright install chromium
     uv run site/build.py --out _site --codemeta {{ quote(codemeta) }}
-    rm -rf _site/docs && just docs && cp -R _docs _site/docs
+    just docs && cp -R _docs _site/docs
     node --test site/smoke/
 
 # Fails on a survivor not in tests/mutation-baseline.txt, and on a listed one that no longer

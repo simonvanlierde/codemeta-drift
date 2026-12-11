@@ -3,29 +3,9 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { codeMetaSources, termKind } from "./fragment.mjs";
 
-// main.mjs touches the DOM on import, so this reads its source instead of running it.
-// site/smoke/browser.test.mjs runs it in a browser.
+// main.mjs touches the DOM on import, so this reads its source instead of running it. Behaviour a browser
+// can show is checked in site/smoke/browser.test.mjs; these pin only what it cannot see.
 const source = readFileSync(new URL("./main.mjs", import.meta.url), "utf8");
-
-test("changing releases keeps a lookup or comparison fragment", () => {
-  // The newest release goes to the page itself, not to ?tag=<newest>.
-  assert.match(source, /location\.assign\(`\$\{releaseHref\(select\.value, tags\)\}/);
-  assert.match(source, /location\.hash\.slice\(1\)/);
-});
-
-test("opening and closing a lookup result leaves the search URL alone", () => {
-  const close = source.match(/^  const dismiss = \(\) => \{([\s\S]*?)\n  \};/m);
-  const open = source.match(/if \(selected === entry\) return dismiss\(\);([\s\S]*?)\n      \}\);/);
-  assert.ok(close && open);
-  assert.doesNotMatch(close[1] + open[1], /history\.replaceState/);
-});
-
-test("codemeta field ids are looked up through hubTerm with the shown release's map", () => {
-  assert.match(source, /const term = hubTerm\(target, hub\);\n.*cells\.find\(match\) \?\? \(term === undefined \? undefined : cells\.find\(\(b\) => b\.dataset\.term === term\)\)/);
-  assert.match(source, /follow\(hub, grid, lookup, compare, Boolean\(latest\.upstream\)\);\n\s*window\.addEventListener\("hashchange"/);
-  assert.match(source, /^function follow\(hub, grid, lookup, compare, canShowUpstream, focus = false\) \{/m);
-  assert.match(source, /const \{ coverage, hub, unreviewed, upstream, reference \} = tag === newest \? latest : \{ \.\.\.\(await load\(`data-\$\{tag\}\.json`\)\)/);
-});
 
 test("the route distinguishes an absent citation row from a null path", () => {
   assert.match(source, /: path === null \? "No usable path" : "No reviewed path"/);
@@ -48,12 +28,11 @@ test("the coverage summary and row tallies count only the base terms", () => {
 });
 
 test("the matrix and route do not call every column a CodeMeta term", () => {
+  // site/smoke/browser.test.mjs checks the kind labels on the matrix and Compare.
   const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
   assert.match(html, /Selected properties/);
   assert.match(html, /id="upstream-properties"/);
   assert.match(html, /id="upstream-crosswalks"/);
-  assert.match(source, /terms\) head\.append.*termKind/);
-  assert.match(source, /class: "hub", href: matrixHref.*\n.*termCode\(term, termKind/);
 });
 
 test("labels extra citation fields and JSON-LD types without renaming mapping terms", () => {

@@ -4,7 +4,7 @@ A proofreader's pass over the crosswalks: the sheet is paper and ink, and a red 
 the source of truth for values.
 
 - **Paper and ink, one Venetian red.** Shared University Press / Monograph family ground: warm rag paper `#f4f1ea`, ink `#1b1a18`, faint `#59554d`. Venetian red (`--mark`, `#a42420`) marks both the brand accent/links and what a crosswalk gets wrong (a strong wash) or leaves out (a light wash); a cell that names the right field in another notation gets the red mark with no wash. Cells that work stay ink, and so do cells that are right by CodeMeta's definition but not by the page's narrower reading, or that need only another field beside them; a format with no field is a faint dash. Dark mode keeps the roles on charcoal paper (`#181715`) with a lighter red (`#f08c84`).
-- **Mark.** A Venetian red offset-bars stamp (`logo.svg` / `favicon.svg`) shared across the coverage page, Zensical docs header, and social card.
+- **Mark.** A Venetian red offset-bars stamp (`site/favicon.svg`, `docs/assets/logo.svg`) shared across the coverage page, Zensical docs header, and social card.
 - **Contrast.** Every text pair clears AA. Light: ink 15.4:1, faint 6.6:1, red 6.5:1 on paper and 5.5:1 on its strong
   wash. Dark: ink 14.7:1, faint 8.2:1, red 7.5:1 on paper and 5.7:1 on its strong wash. Links use the red. `--control-border` clears 3:1 against paper and tint in both themes for button and select boundaries.
 - **Marks and words, not colour alone.** ✓ as written, ⊂ scope, ≈ notation, ✎ corrected, + added, – no field, ∅ no CodeMeta property. The red marks are bold, so they hold their own beside the ink ✓ without colour. The status picker and the matrix key use the same marks.
@@ -21,13 +21,14 @@ the source of truth for values.
   Disclosure summaries are 44 px targets, like the controls; negative margins keep the row at text height.
 - **Lookup.** Search matches property names, published fields and reviewed paths, not the class: almost every
   class is `schema:SoftwareSourceCode`. Exact matches come
-  first within each group. Clear search inside the field or open the full CSV beside Format. One match shows its evidence directly, without a repeated result row.
+  first within each group. Clear search inside the field or open the full CSV beside the count. One match shows its evidence directly, without a repeated result row.
   When browsing, select a row to open the evidence beside it on wide screens or below it on phones.
   Clipped field previews keep the list readable. The evidence shows the full field, exact source,
   review status and a matching Matrix term when available. Properties without a published entry
   follow the listed rows, with their own disclosure while browsing. The visible count updates as you
   type; a hidden live region announces it once typing pauses for 500 ms, and only when it changed.
-- **Releases.** One selector applies to Lookup, Compare and Matrix. The newest release is the page itself,
+- **Releases.** One short list of release links applies to Lookup, Compare and Matrix; the shown release has
+  `aria-current="page"`, and a single release shows no list. A link keeps the open view. The newest release is the page itself,
   and every link to it has no `?tag=`; a `?tag=` the page does not have shows the newest and a one-line note. The main-branch report
   always compares with the newest release, even when opened from an older lookup.
 - **Downloads.** The Matrix key links the release's mapping file from the latest package release and its
@@ -38,7 +39,7 @@ the source of truth for values.
 - **Coverage counts.** The count follows the filters and names reviewed formats and their cells apart from
   unreviewed crosswalks. On wider screens it shares a row with the
   common marks. The key holds the full legend and release-wide review at every width. The last
-  column counts cells across the whole format.
+  column, As written, counts the cells across the whole format that work as written.
 - **Matrix.** Formats are grouped by reviewed crosswalks, reviewed formats with no CodeMeta crosswalk,
   and unreviewed crosswalks. The reviewed groups use a fixed order that puts citation and repository
   metadata ahead of package manifests. Unreviewed crosswalks are alphabetical by label.

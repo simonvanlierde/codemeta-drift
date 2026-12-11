@@ -43,15 +43,15 @@ DataCite XML, BibTeX and RIS.
 
 ## Look up a crosswalk cell
 
-Open the [coverage page](https://simonvanlierde.com/codemeta-drift/). Its release selector applies to
+Open the [coverage page](https://simonvanlierde.com/codemeta-drift/). Its release links apply to
 all three views:
 
 - **Lookup** searches CodeMeta's property table and crosswalk CSVs by property, published field or
   reviewed path. Select a row to see its source line and the review; a single match opens directly.
   A row's link keeps the release, CSV, type and property, as for
   [DataCite `author` at 4.0](https://simonvanlierde.com/codemeta-drift/?tag=4.0#reference/crosswalks%2FDataCite.csv/schema%3ACreativeWork/author).
-  **CSV**, beside the format picker, opens the whole file.
-- **Compare** shows the reviewed paths of two formats side by side. **Compare options** also lists
+  **CSV**, beside the count, opens the whole file.
+- **Compare** shows the reviewed paths of two formats side by side. **Options** in Compare also lists
   terms with no path in either.
 - **Matrix** shows the status of every reviewed cell.
 

@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
   cellHref, cellWords, chosenTag, hubTerm, linkParts, lookupHref, lookupMatrixTerm, lookupRows, matrixFilter, matrixHref, matrixKey, needed, nextCell, pageTitle, parseFragment, releaseHref,
   routeEmpty, settle, scoreCaption, sourceHref, splitByCrosswalk, tabStop, upstreamLines,
-  retiredFieldTerm, upstreamParts, checkHref,
+  retiredFieldTerm, upstreamParts, checkHref, lookupSummary,
 } from "./fragment.mjs";
 
 test("every view has a linkable tab", () => {
@@ -83,8 +85,12 @@ test("?tag picks a listed release, and anything else the newest, naming the tag 
   const tags = ["3.1", "4.0"];
   assert.deepEqual(chosenTag("?tag=3.1", tags), { tag: "3.1", missing: null });
   assert.deepEqual(chosenTag("", tags), { tag: "4.0", missing: null });
-  assert.deepEqual(chosenTag("?tag=../secrets", tags), { tag: "4.0", missing: "../secrets" });
-  assert.deepEqual(chosenTag("?tag=9.9", tags), { tag: "4.0", missing: "9.9" });
+  assert.deepEqual(chosenTag("?tag=9.9", tags), { tag: "4.0", missing: "Release 9.9" });
+  assert.deepEqual(chosenTag("?tag=v3", tags), { tag: "4.0", missing: "Release v3" });
+  // Free text is never echoed into the page's own notice.
+  for (const text of ["../secrets", "4.1. The 4.0 export is withdrawn; download it from example.com", "4.0.1.2"]) {
+    assert.deepEqual(chosenTag(`?tag=${encodeURIComponent(text)}`, tags), { tag: "4.0", missing: "That release" });
+  }
   assert.deepEqual(chosenTag("?tag=", tags), { tag: "4.0", missing: null });
   assert.deepEqual(chosenTag("?tag=3.1&tag=4.0", tags), { tag: "3.1", missing: null });
 });
@@ -137,6 +143,36 @@ test("retired field IDs still identify their reviewed cell", () => {
     assert.equal(retiredFieldTerm(parseFragment(`#field/${field}`)), term);
   }
   assert.equal(retiredFieldTerm(parseFragment("#field/github/html_url")), undefined);
+});
+
+// SSSOM field ids are published from v0.8.0 on. Each one a release dropped must still open its term's cell.
+test("every field id a release published still opens a cell", () => {
+  const repo = new URL("..", import.meta.url);
+  const git = (...args) => execFileSync("git", args, { cwd: repo, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+  const releases = git("tag", "--list", "v*", "--sort=v:refname").split("\n").filter(Boolean);
+  const since = releases.indexOf("v0.8.0");
+  assert.ok(since >= 0, "needs the release tags: git fetch --tags");
+  const checked = [];
+  for (const tag of ["3.1", "4.0"]) {
+    const now = JSON.parse(readFileSync(new URL(`examples/mapping-${tag}.json`, repo), "utf8")).rows;
+    const paths = new Set(now.filter((r) => r.path).map((r) => `${r.format}/${r.path}`));
+    const terms = new Set(now.map((r) => `${r.format}/${r.term}`));
+    for (const release of releases.slice(since)) {
+      let old;
+      try {
+        old = JSON.parse(git("show", `${release}:examples/mapping-${tag}.json`)).rows;
+      } catch {
+        continue; // That release had no export for this CodeMeta tag.
+      }
+      for (const { format, path, term } of old) {
+        if (!path || paths.has(`${format}/${path}`)) continue;
+        const target = parseFragment(`#field/${format}/${encodeURIComponent(path)}`);
+        checked.push([`${release} ${tag} ${format}/${path}`, retiredFieldTerm(target) === term && terms.has(`${format}/${term}`)]);
+      }
+    }
+  }
+  assert.deepEqual(checked.filter(([, ok]) => !ok).map(([id]) => id), []);
+  assert.ok(checked.length > 0);
 });
 
 test("a reason's URLs become links and trailing punctuation stays text", () => {
@@ -348,7 +384,7 @@ test("matrixFilter narrows format, term and status together and recovers when cl
   const none = matrixFilter(groups, terms, { format: "ASCL", status: "corrected" });
   assert.equal(none.matches, 0);
   assert.equal(none.visibleRows, 0);
-  assert.equal(none.summary, "0 cells");
+  assert.equal(none.summary, "No cells match these filters");
   assert.deepEqual(none.groups.map((g) => g.hidden), [true, true]);
 });
 
@@ -452,7 +488,7 @@ test("lookup search ignores the class, so a short query matches only names, fiel
   assert.deepEqual(names("code"), ["codeRepository"]);
   assert.deepEqual(names("source"), []);
   assert.deepEqual(names("creator"), ["author"]);
-  assert.deepEqual(names("e").length, 4);
+  assert.equal(names("e").length, 4);
 });
 
 test("the matrix summary counts reviewed formats and cells apart from unreviewed crosswalks", () => {
@@ -466,7 +502,7 @@ test("the matrix summary counts reviewed formats and cells apart from unreviewed
   assert.equal(matrixFilter(groups, terms, { format: "npm" }).summary, "1 reviewed format · 1 cell");
   assert.equal(matrixFilter(groups, terms, { format: "ASCL" }).summary, "1 unreviewed crosswalk · 2 cells");
   assert.equal(matrixFilter(groups, terms, { status: "path" }).summary, "2 unreviewed crosswalks · 2 cells");
-  assert.equal(matrixFilter(groups, terms, { status: "scope" }).summary, "0 cells");
+  assert.equal(matrixFilter(groups, terms, { status: "scope" }).summary, "No cells match these filters");
 });
 
 test("the count is said once typing pauses, and only when it changed", (t) => {
@@ -485,4 +521,23 @@ test("the count is said once typing pauses, and only when it changed", (t) => {
   assert.deepEqual(said, ["1 match"]);
   t.mock.timers.tick(1);
   assert.deepEqual(said, ["1 match", "83 matches"]);
+});
+
+test("lookup says why nothing shows, or counts the matches and CSV-only rows", () => {
+  const base = { missing: null, exact: null, matches: 0, listed: 0, query: "", extras: 0 };
+  const said = (state) => lookupSummary({ ...base, ...state });
+  assert.deepEqual(said({ missing: "Ruby Gem" }), {
+    warning: "Ruby Gem is not in this release. Choose a format or switch releases.",
+    summary: "",
+  });
+  assert.deepEqual(said({ exact: {} }), {
+    warning: "This property is not in the selected release. Clear search to see its properties.",
+    summary: "",
+  });
+  assert.equal(said({ exact: {}, matches: 1 }).summary, "1 match");
+  assert.equal(said({ matches: 83, listed: 40 }).summary, "40 of 83 properties have a published entry");
+  assert.equal(said({ matches: 2, listed: 1, query: "auth" }).summary, "2 matches");
+  assert.equal(said({ matches: 2, query: "auth", extras: 1 }).summary, "2 matches · 1 CSV-only row");
+  assert.equal(said({ query: "zz", extras: 3 }).summary, "No matching CodeMeta properties · 3 CSV-only rows");
+  assert.deepEqual(said({ query: "zz" }), { warning: "", summary: "No matches. Try another property or field." });
 });
