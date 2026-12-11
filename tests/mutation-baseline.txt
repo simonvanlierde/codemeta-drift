@@ -19,6 +19,8 @@ codemeta_drift.cli.x_read_ref__mutmut_65  starting one byte late cuts the first 
 codemeta_drift.cli.x_read_ref__mutmut_82  same as read_ref_65, for each later header
 codemeta_drift.cli.x_main__mutmut_23  the padding only fills in a missing argument, and no command is named XXXX
 codemeta_drift.cli.x_main__mutmut_24  same as main_23, for the second argument
+codemeta_drift.cli.xǁJsonParserǁ__init____mutmut_2  argparse reads allow_abbrev as a truth value, so None is False
+codemeta_drift.cli.xǁJsonParserǁ__init____mutmut_4  same as _2: setdefault without a value stores None
 codemeta_drift.coverage.x_fixes__mutmut_1  a non-path cell derives to itself, which is never a valid curated path
 codemeta_drift.watcher.x_schema_paths__mutmut_46  a None prefix is falsy like "", so the first level still joins no dot
 codemeta_drift.watcher.x_schema_changes__mutmut_48  same as schema_paths_46
