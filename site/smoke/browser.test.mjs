@@ -1,17 +1,25 @@
-// Loads the built coverage page (SITE_DIR, default _site) in Chromium: no page errors, a filled matrix,
-// no page-wide horizontal scroll, and no axe violations. Run with `just site-smoke`, which builds _site first.
+// Loads the built coverage page (SITE_DIR, default _site, with the docs in _site/docs) in Chromium: no page
+// errors, a filled matrix, no page-wide horizontal scroll, no axe violations, 44px summaries, the Lookup
+// links and count announcement, and the theme shared with the docs. Run with `just site-smoke`, which builds _site first.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, join, normalize } from "node:path";
+import process from "node:process";
 import { after, before, describe, test } from "node:test";
 import AxeBuilder from "@axe-core/playwright";
 import { chromium } from "playwright";
 
 const root = process.env.SITE_DIR ?? "_site";
 const types = {
-  ".html": "text/html", ".mjs": "text/javascript", ".js": "text/javascript", ".css": "text/css",
-  ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2",
+  ".css": "text/css",
+  ".html": "text/html",
+  ".js": "text/javascript",
+  ".json": "application/json",
+  ".mjs": "text/javascript",
+  ".png": "image/png",
+  ".svg": "image/svg+xml",
+  ".woff2": "font/woff2",
 };
 
 let server;
@@ -44,7 +52,7 @@ after(async () => {
 const cellLink = async () => {
   const { coverage } = JSON.parse(await readFile(join(root, "data.json"), "utf8"));
   const { format, term } = coverage.cells[0];
-  return { hash: `#cell/${encodeURIComponent(format)}/${encodeURIComponent(term)}`, format, term };
+  return { format, hash: `#cell/${encodeURIComponent(format)}/${encodeURIComponent(term)}`, term };
 };
 
 describe("coverage page", { concurrency: true }, () => {
@@ -53,19 +61,22 @@ describe("coverage page", { concurrency: true }, () => {
       test(`page at ${width}px, ${colorScheme}`, async (t) => {
         const cell = await cellLink();
         // axe reads the page through a context of its own, so it needs newContext(), not browser.newPage().
-        const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme });
+        const context = await browser.newContext({ colorScheme, viewport: { height: 900, width } });
         const page = await context.newPage();
         const errors = [];
         page.on("pageerror", (err) => errors.push(err.message));
         page.on("console", (msg) => msg.type() === "error" && errors.push(msg.text()));
         try {
           for (const hash of ["", "#matrix", "#route", cell.hash]) {
+            // biome-ignore lint/performance/noAwaitInLoops: the subtests share one page, so they run in order.
             await t.test(hash || "/", async () => {
               // A fresh load each time: a hash change alone would keep the first load's state.
               await page.goto("about:blank");
               await page.goto(`${base}/${hash}`);
-              await page.waitForFunction(() => document.getElementById("load-status").hidden
-                || document.body.textContent.includes("Could not load"));
+              await page.waitForFunction(
+                () =>
+                  document.getElementById("load-status").hidden || document.body.textContent.includes("Could not load"),
+              );
               assert.equal(await page.locator("body").getByText("Could not load").count(), 0);
               assert.equal(await page.locator("#load-status").isHidden(), true);
               if (hash === cell.hash) {
@@ -74,17 +85,27 @@ describe("coverage page", { concurrency: true }, () => {
                 assert.equal(focused.term, cell.term);
               }
               // The matrix scrolls in its own box, which hides a page-wide overflow from screenshots.
-              const [scrollWidth, clientWidth] = await page.evaluate(() =>
-                [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+              const [scrollWidth, clientWidth] = await page.evaluate(() => [
+                document.documentElement.scrollWidth,
+                document.documentElement.clientWidth,
+              ]);
               assert.ok(scrollWidth <= clientWidth, `the page is ${scrollWidth}px wide in a ${clientWidth}px window`);
+              // About, Key or Options, whichever the view shows, is a touch target. evaluate() needs one match.
+              const [text, height] = await page
+                .locator(".view-intro .key > summary:visible")
+                .evaluate((e) => [e.textContent, e.getBoundingClientRect().height]);
+              assert.ok(height >= 44, `${text} is ${height}px tall`);
               // #matrix shows the same view as the cell link, which adds the open cell details; axe skips the copy.
               if (hash !== "#matrix") {
                 const { violations } = await new AxeBuilder({ page }).analyze();
-                assert.deepEqual(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`), []);
+                assert.deepEqual(
+                  violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`),
+                  [],
+                );
               }
               // axe checked the view the link opens; the cell count needs the Matrix tab.
               await page.locator("#tab-matrix").click();
-              assert.ok(await page.locator("#matrix .cell:visible").count() > 0, "the matrix shows cells");
+              assert.ok((await page.locator("#matrix .cell:visible").count()) > 0, "the matrix shows cells");
               assert.deepEqual(errors, []);
             });
           }
@@ -94,4 +115,65 @@ describe("coverage page", { concurrency: true }, () => {
       });
     }
   }
+});
+
+const newestTag = async () => JSON.parse(await readFile(join(root, "data.json"), "utf8")).coverage.codemeta_tag;
+
+const open = async (url, options = {}) => {
+  const context = await browser.newContext({ viewport: { height: 900, width: 1280 }, ...options });
+  const page = await context.newPage();
+  await page.goto(url);
+  return { context, page };
+};
+
+describe("lookup and theme", { concurrency: true }, () => {
+  test("lookup links and one count announcement", async () => {
+    const tag = await newestTag();
+    const { context, page } = await open(`${base}/`);
+    try {
+      await page.locator("#load-status").waitFor({ state: "hidden" });
+      assert.equal(
+        await page.locator("#matrix-md").getAttribute("href"),
+        `https://simonvanlierde.com/codemeta-drift/docs/coverage-${tag}/`,
+      );
+      // The docs build holds the page the matrix link names.
+      await readFile(join(root, "docs", `coverage-${tag}`, "index.html"));
+      assert.equal(
+        await page.locator("#export-file").getAttribute("href"),
+        `https://github.com/simonvanlierde/codemeta-drift/releases/latest/download/mapping-${tag}.json`,
+      );
+      await page.evaluate(() => {
+        const status = document.getElementById("reference-count-status");
+        window.said = [];
+        new MutationObserver(() => window.said.push(status.textContent)).observe(status, {
+          characterData: true,
+          childList: true,
+          subtree: true,
+        });
+      });
+      await page.locator("#reference-search").pressSequentially("author", { delay: 60 });
+      // The count settles 500ms after the last keystroke.
+      await page.waitForTimeout(900);
+      const said = await page.evaluate(() => window.said);
+      assert.equal(said.length, 1, `announced ${JSON.stringify(said)}`);
+      assert.ok(said[0].trim(), "the announcement has text");
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("dark on the coverage page carries to the docs", async () => {
+    // A light system scheme, so only the stored choice can make the docs dark.
+    const { context, page } = await open(`${base}/`, { colorScheme: "light" });
+    try {
+      // The button cycles system, light, dark.
+      await page.locator("#theme").click();
+      await page.locator("#theme").click();
+      assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), "dark");
+      await page.goto(`${base}/docs/`);
+      await page.waitForFunction(() => document.body.dataset.mdColorScheme === "slate", null, { timeout: 5000 });
+    } finally {
+      await context.close();
+    }
+  });
 });
