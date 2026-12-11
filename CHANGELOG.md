@@ -52,7 +52,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   matches every property.
 - Lookup's result count is announced once typing pauses, not on every keystroke.
 - A `?tag=` that names a release the page does not have says so above the views instead of silently showing
-  the newest. Choosing the newest release opens the page itself, not `?tag=<newest>`.
+  the newest. Choosing the newest release, a Lookup link to it, and the upstream report's cell links open the page
+  itself, not `?tag=<newest>`.
 - The Matrix key links the mapping file of the latest package release and the matrix page in the docs,
   instead of GitHub's view of the files on `main`.
 

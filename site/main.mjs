@@ -395,7 +395,7 @@ function route(data) {
   return { open, href };
 }
 
-function upstreamSection(upstream, tag) {
+function upstreamSection(upstream, tag, tags) {
   if (!upstream) return;
   document.getElementById("upstream-link").hidden = false;
   const intro = document.getElementById("upstream-intro");
@@ -411,7 +411,7 @@ function upstreamSection(upstream, tag) {
     const original = upstream.cells.find((cell) => cell.term === term && cell.format === formats[0]);
     const parts = upstreamParts(state, original.cell, now).map((part) => (typeof part === "string" ? part : code(part.code)));
     list.append(el("li", {}, where, " · ", code(term), " · ", ...parts, " ",
-      el("a", { href: `?tag=${encodeURIComponent(tag)}${cellHref(formats[0], term)}` }, "Reviewed cell")));
+      el("a", { href: `${releaseHref(tag, tags)}${cellHref(formats[0], term)}` }, "Reviewed cell")));
   }
   document.getElementById("upstream-findings").textContent =
     `${upstream.drift.length} consistency findings on main at ${upstream.commit.slice(0, 7)}`;
@@ -424,11 +424,11 @@ function upstreamSection(upstream, tag) {
   table.append(body);
 }
 
-function permalink(tag, file, property, announcement) {
+function permalink(tag, tags, file, property, announcement) {
   const { parent } = property;
   const action = navigator.clipboard ? "Copy lookup link" : "Open exact lookup";
   const link = el("a", {
-    href: lookupHref(tag, file, parent, property.property),
+    href: lookupHref(tag, tags, file, parent, property.property),
     "aria-label": `${action} to ${parent} ${property.property}`,
   }, action);
   link.addEventListener("click", async (event) => {
@@ -494,7 +494,7 @@ function setupTheme() {
   });
 }
 
-function crosswalkReference(data, tag, matrixProperties) {
+function crosswalkReference(data, tag, tags, matrixProperties) {
   if (!data?.formats.length) return null;
   const format = document.getElementById("reference-format");
   const search = document.getElementById("reference-search");
@@ -570,7 +570,7 @@ function crosswalkReference(data, tag, matrixProperties) {
         interpretation(cell, current.mapping) ?? el("div", {}, el("h3", {}, "Review"), el("p", {}, "No reviewed path for this entry."))),
       el("div", { class: "reference-links" },
         el("a", { href: sourceHref(data.commit, "properties_description.csv", property.line) }, "Property definition"),
-        permalink(tag, current.file, property, announcement),
+        permalink(tag, tags, current.file, property, announcement),
         term ? el("a", { href: matrixHref(term) }, "See across formats") : null),
     );
     answer.querySelector("button")?.addEventListener("click", dismiss);
@@ -635,7 +635,7 @@ function crosswalkReference(data, tag, matrixProperties) {
   const href = () => {
     const query = search.value.trim();
     const parts = exact ? [exact.parent, exact.property] : query ? [query] : [];
-    return lookupHref(tag, format.value, ...parts);
+    return lookupHref(tag, tags, format.value, ...parts);
   };
   const filter = () => {
     exact = selected = null;
@@ -797,7 +797,7 @@ function releases(tags, tag) {
     const chosen = parseFragment(location.hash);
     const format = document.getElementById("reference-format").value;
     const fragment = (!chosen || (chosen.tab === "reference" && !chosen.format)) && format
-      ? lookupHref(select.value, format).split("#", 2)[1]
+      ? lookupHref(select.value, tags, format).split("#", 2)[1]
       : location.hash.slice(1);
     location.assign(`${releaseHref(select.value, tags)}${fragment ? `#${fragment}` : ""}`);
   });
@@ -842,10 +842,10 @@ async function start() {
   const grid = filters(coverage, formats, unreviewed?.statuses, inspector.clear);
   markKey(coverage.statuses, unreviewed?.statuses);
   const compare = route(coverage);
-  const lookup = crosswalkReference(reference, tag, coverage.properties ?? {});
+  const lookup = crosswalkReference(reference, tag, latest.tags, coverage.properties ?? {});
   document.getElementById("tab-reference").hidden = !lookup;
   defaultView = lookup ? "reference" : "matrix";
-  upstreamSection(latest.upstream, newest);
+  upstreamSection(latest.upstream, newest, latest.tags);
   document.getElementById("load-status").hidden = true;
   tabs(lookup, compare, grid);
   showView(defaultView);

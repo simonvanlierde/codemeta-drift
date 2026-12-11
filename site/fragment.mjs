@@ -17,7 +17,7 @@ export const pageTitle = (title, tag) => `${title} (CodeMeta ${tag})`;
 export const cellHref = (format, term) => `#cell/${encodeURIComponent(format)}/${encodeURIComponent(term)}`;
 
 const viewHref = (view, ...parts) => `#${view}${parts.map((p) => `/${encodeURIComponent(p)}`).join("")}`;
-export const lookupHref = (tag, format, ...property) => `?tag=${encodeURIComponent(tag)}${viewHref("reference", format, ...property)}`;
+export const lookupHref = (tag, tags, format, ...property) => `${releaseHref(tag, tags)}${viewHref("reference", format, ...property)}`;
 export const compareHref = (from, to) => viewHref("route", from, to);
 export const matrixHref = (term) => term ? viewHref("matrix", term) : "#matrix";
 

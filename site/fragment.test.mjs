@@ -16,8 +16,8 @@ test("every view has a linkable tab", () => {
 test("lookup links pin the exact property and distinguish duplicate names", () => {
   const format = "crosswalks/R Package Description.csv";
   for (const parent of ["schema:Person", "schema:Thing"]) {
-    const href = lookupHref("4.0", format, parent, "identifier");
-    assert.equal(href, `?tag=4.0#reference/crosswalks%2FR%20Package%20Description.csv/${encodeURIComponent(parent)}/identifier`);
+    const href = lookupHref("4.0", ["3.1", "4.0"], format, parent, "identifier");
+    assert.equal(href, `.#reference/crosswalks%2FR%20Package%20Description.csv/${encodeURIComponent(parent)}/identifier`);
     assert.deepEqual(parseFragment(href.slice(href.indexOf("#"))), { tab: "reference", format, parent, property: "identifier" });
   }
   assert.deepEqual(parseFragment("#reference/crosswalks%2FZenodo.csv"), { tab: "reference", format: "crosswalks/Zenodo.csv" });
@@ -389,7 +389,8 @@ test("lookup leads with listed mappings and still finds unlisted properties", ()
 test("lookup links carry a text search as well as an exact property", () => {
   const format = "crosswalks/R Package Description.csv";
   const query = "author / name";
-  const href = lookupHref("3.1", format, query);
+  const href = lookupHref("3.1", ["3.1", "4.0"], format, query);
+  assert.equal(href.slice(0, href.indexOf("#")), "?tag=3.1");
   assert.deepEqual(parseFragment(href.slice(href.indexOf("#"))), { tab: "reference", format, query });
 });
 

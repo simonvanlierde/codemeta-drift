@@ -28,7 +28,7 @@ the source of truth for values.
   follow the listed rows, with their own disclosure while browsing. The visible count updates as you
   type; a hidden live region announces it once typing pauses for 500 ms, and only when it changed.
 - **Releases.** One selector applies to Lookup, Compare and Matrix. The newest release is the page itself,
-  with no `?tag=`; a `?tag=` the page does not have shows the newest and a one-line note. The main-branch report
+  and every link to it has no `?tag=`; a `?tag=` the page does not have shows the newest and a one-line note. The main-branch report
   always compares with the newest release, even when opened from an older lookup.
 - **Downloads.** The Matrix key links the release's mapping file from the latest package release and its
   matrix page in the docs, never a GitHub view of `main`.
