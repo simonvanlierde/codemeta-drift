@@ -122,7 +122,7 @@ On macOS, use `shasum -a 256 -c -` in place of `sha256sum -c -`.
 
 ```json
 {
-  "schema_version": "1.11",
+  "schema_version": "1.12",
   "codemeta_tag": "4.0",
   "generator": {"name": "codemeta-drift", "version": "0.11.0"},
   "context_terms": ["address", "affiliation", "alternateName", "..."],
@@ -231,7 +231,7 @@ Pass the value at the `cff-1.2.0` `preferredCitation` path, the `preferred-citat
 
 `author` and `contributor` each have the person sub-terms `.givenName`, `.familyName` and `.@id`
 (the ORCID), as in `contributor.givenName`, and `.name` and `.resourceType` where a citation
-mapping reviews them.
+mapping reviews them. `author` also has `.nameParticle` and `.nameSuffix` there.
 
 | Term | Meaning | Term | Meaning |
 | --- | --- | --- | --- |
@@ -248,6 +248,7 @@ Exports from schema 1.10 on also include these curated citation terms where a ma
 | Term | Meaning |
 | --- | --- |
 | `author.name`, `contributor.name` | a full person or organisation name |
+| `author.nameParticle`, `author.nameSuffix` | a person's name particle (van) and suffix (Jr.), which some formats keep apart from the family name (schema 1.12) |
 | `author.resourceType`, `contributor.resourceType` | the provider's person or organisation type |
 | `url` | the work's landing URL |
 | `containerTitle`, `volume`, `issue`, `pagination` | the containing publication and where the work appears in it |
@@ -285,7 +286,7 @@ A path is a list of steps joined by `.`. A step is a key, optionally followed by
 | `key[]` | each element of the list under `key` | `authors[]` |
 | `key[k=v]` | each element under `key` whose `k` equals `v` or is a list holding `v` | `identifiers[type=doi].value` |
 | `a + b` | the values of `a`, then those of `b` | `Author[] + Author-email[]` |
-| `a \| b` | `a` if it has any value, else `b`; any number, left to right | `project.urls.Source \| project.urls.Repository \| project.urls.Homepage` |
+| `a \| b` | `a` if it has any value, else `b`; any number, left to right | `project.urls.source \| project.urls.repository \| project.urls.homepage` |
 
 - A key starts with an ASCII letter or `_`, optionally after `@` (`author[].@id`). Later characters
   are ASCII letters, digits, `_`, `-` or `@` (`Authors@R`). A key may have one prefix,

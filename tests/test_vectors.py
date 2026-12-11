@@ -169,6 +169,50 @@ def test_composer_rows_read_the_manifest_without_guessing(tag: str) -> None:
     assert resolve({"homepage": document["homepage"]}, paths["codeRepository"]) == []
 
 
+def normalised_labels(urls: dict[str, str]) -> dict[str, str]:
+    """[project.urls] with each label normalised as the well-known project URLs spec says."""
+    return {re.sub(r"[\W_]", "", label).lower(): url for label, url in urls.items()}
+
+
+@pytest.mark.parametrize("tag", ["3.1", "4.0"])
+@pytest.mark.parametrize(
+    ("urls", "expected"),
+    [
+        ({"Homepage": "https://example.org/home", "Source Code": "https://example.org/src"}, "https://example.org/src"),
+        ({"Homepage": "https://example.org/home", "GitHub": "https://example.org/gh"}, "https://example.org/gh"),
+        ({"GitHub": "https://example.org/gh", "Repository": "https://example.org/repo"}, "https://example.org/repo"),
+        ({"Source": "https://example.org/src", "Repository": "https://example.org/repo"}, "https://example.org/src"),
+        ({"Homepage": "https://example.org/home"}, "https://example.org/home"),
+    ],
+)
+def test_pep621_repository_picks_the_url_pkg_info_picks(tag: str, urls: dict[str, str], expected: str) -> None:
+    pep621 = curated_paths(tag, "pep621")["codeRepository"]
+    pkg_info = curated_paths(tag, "pkg-info")["codeRepository"]
+    project_urls = [{"label": label, "url": url} for label, url in normalised_labels(urls).items()]
+    assert resolve({"project": {"urls": normalised_labels(urls)}}, pep621) == [expected]
+    assert resolve({"Project-URL": project_urls}, pkg_info) == [expected]
+
+
+@pytest.mark.parametrize("tag", ["3.1", "4.0"])
+def test_maven_rows_read_artifact_id_and_one_entry_per_licence(tag: str) -> None:
+    paths = curated_paths(tag, "maven")
+    licence = {"name": "Apache-2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"}
+    pom = {"artifactId": "lens-grader", "licenses": {"license": [licence]}}
+    assert resolve(pom, paths["name"]) == ["lens-grader"]
+    assert resolve(pom | {"name": "Lens Grader"}, paths["name"]) == ["Lens Grader"]
+    # A licence with a name and a url is one licence: the reader picks per entry, so the pair stays together.
+    assert resolve(pom, paths["license"]) == [licence]
+
+
+@pytest.mark.parametrize("tag", ["3.1", "4.0"])
+def test_r_description_repository_reads_url_then_bug_reports(tag: str) -> None:
+    path = curated_paths(tag, "r-description")["codeRepository"]
+    links = "https://example.org/lensgrader/, https://github.com/example/lensgrader"
+    issues = "https://github.com/example/lensgrader/issues"
+    assert resolve({"URL": links, "BugReports": issues}, path) == [links, issues]
+    assert resolve({"BugReports": issues}, path) == [issues]
+
+
 def raw_case(fmt: str) -> dict:
     return next(c for c in CASES if c.get("raw_input", {}).get("format") == fmt)
 

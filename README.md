@@ -38,14 +38,14 @@ At CodeMeta 4.0 I reviewed 36 of its 46 crosswalks, from CFF, Zenodo and DataCit
 Wikidata and GitLab, for the 18 terms citation tools need. That gives 648 cells, one per crosswalk
 and term:
 
-- 121 can be used as written.
+- 120 can be used as written.
 - 79 name the right field in a form a tool can't use as a path, such as another case, no prefix
   or XPath.
-- 42 are right by CodeMeta's definition, but codemeta-drift reads the term more narrowly, such as
+- 44 are right by CodeMeta's definition, but codemeta-drift reads the term more narrowly, such as
   `identifier` as the software's DOI and `swhid` as a term of its own, or also reads another
   field, such as a fallback or a newer one. The reviewed mapping gives the path, or says the
   format has none.
-- 81 are wrong, ambiguous or prose. 20 of them have no usable path.
+- 80 are wrong, ambiguous or prose. 19 of them have no usable path.
 - 109 are blank although the format has the field.
 - 216 have no usable path in this review.
 

@@ -53,7 +53,13 @@ PREFERRED = {
     "title": "On the grading of lenses",
     "version": "2",
     "authors": [
-        {"given-names": "Magda", "family-names": "Moon", "orcid": "https://orcid.org/0000-0002-1825-0097"},
+        {
+            "given-names": "Magda",
+            "name-particle": "van der",
+            "family-names": "Moon",
+            "name-suffix": "Jr.",
+            "orcid": "https://orcid.org/0000-0002-1825-0097",
+        },
         {"name": "Imaginary Lens Society"},
     ],
     "license": "CC-BY-4.0",
@@ -94,9 +100,22 @@ DATACITE = {
 CFF = {
     "cff-version": "1.2.0",
     "title": "Lens Grader",
-    "authors": [{"given-names": "Magda", "family-names": "Moon"}, {"name": "Imaginary Lens Society"}],
+    "authors": [
+        {"given-names": "Antonie", "name-particle": "van", "family-names": "Leeuwenhoek", "name-suffix": "III"},
+        {"name": "Imaginary Lens Society"},
+    ],
     "preferred-citation": PREFERRED,
 }
+
+JULIA = {
+    "name": "LensGrader",
+    "authors": [
+        "Magda Moon <magda@example.org>",
+        {"given-names": "Ada", "family-names": "Valence"},
+        {"name": "Imaginary Lens Society"},
+    ],
+}
+"""A Julia Project.toml: Pkg takes an author as a 'NAME <EMAIL>' string or a table with CFF's keys."""
 
 PERSON = CROSSREF["author"][1]
 # Every non-null row of each format, and what its path gives in that format's sample. Each value appears
@@ -150,6 +169,8 @@ EXPECTED: dict[str, tuple[dict[str, Any], dict[str, list[Any]]]] = {
             "author.familyName": ["Moon"],
             "author.@id": ["https://orcid.org/0000-0002-1825-0097"],
             "author.name": ["Imaginary Lens Society"],
+            "author.nameParticle": ["van der"],
+            "author.nameSuffix": ["Jr."],
             "license": ["CC-BY-4.0"],
             "identifier": ["10.5555/paper"],
             "swhid": ["swh:1:rel:0000000000000000000000000000000000000000"],
@@ -178,9 +199,18 @@ EXPECTED: dict[str, tuple[dict[str, Any], dict[str, list[Any]]]] = {
             "hasVersion": ["10.5555/version"],
         },
     ),
-    "cff-1.2.0": (CFF, {"author.name": ["Imaginary Lens Society"], "preferredCitation": [PREFERRED]}),
+    "cff-1.2.0": (
+        CFF,
+        {
+            "author.name": ["Imaginary Lens Society"],
+            "author.nameParticle": ["van"],
+            "author.nameSuffix": ["III"],
+            "preferredCitation": [PREFERRED],
+        },
+    ),
+    "julia": (JULIA, {"author.name": JULIA["authors"]}),
 }
-"""For datacite and cff-1.2.0 only the citation terms: their other rows read CodeMeta's crosswalk."""
+"""For datacite, cff-1.2.0 and julia only the citation terms: their other rows read CodeMeta's crosswalk."""
 
 
 @cache
@@ -199,7 +229,7 @@ def test_every_citation_provider_row_resolves_in_a_sample(tag: str, fmt: str) ->
         for row in exported(tag)["rows"]
         if row["format"] == fmt
         and row["path"]
-        and (fmt not in ("datacite", "cff-1.2.0") or row["term"] in CITATION_TERMS)
+        and (fmt not in ("datacite", "cff-1.2.0", "julia") or row["term"] in CITATION_TERMS)
     }
     assert rows.keys() == expected.keys()
     assert {term: resolve(sample, path) for term, path in rows.items()} == expected
@@ -272,4 +302,4 @@ def test_citation_terms_with_a_property_row_join_its_cell(tag: str) -> None:
 
 
 def test_the_export_names_its_schema_version() -> None:
-    assert exported(curated_tags()[-1])["schema_version"] == "1.11"
+    assert exported(curated_tags()[-1])["schema_version"] == "1.12"

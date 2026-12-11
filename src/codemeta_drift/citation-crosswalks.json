@@ -411,6 +411,18 @@
     },
     {
       "format": "cff-preferred",
+      "term": "author.nameParticle",
+      "path": "authors[].name-particle",
+      "reason": "a CFF 1.2.0 reference keeps a person's nobiliary particle, such as van in van Leeuwenhoek, apart from the family name in name-particle (https://github.com/citation-file-format/citation-file-format/blob/1.2.0/schema-guide.md#definitionspersonname-particle)"
+    },
+    {
+      "format": "cff-preferred",
+      "term": "author.nameSuffix",
+      "path": "authors[].name-suffix",
+      "reason": "a CFF 1.2.0 reference keeps a person's name suffix, such as Jr. or III, apart from the family name in name-suffix (https://github.com/citation-file-format/citation-file-format/blob/1.2.0/schema-guide.md#definitionspersonname-suffix)"
+    },
+    {
+      "format": "cff-preferred",
       "term": "url",
       "path": "url",
       "reason": "a CFF 1.2.0 reference can provide the work URL"
@@ -500,6 +512,18 @@
       "kind": "notation"
     },
     {
+      "format": "cff-1.2.0",
+      "term": "author.nameParticle",
+      "path": "authors[].name-particle",
+      "reason": "CFF 1.2.0 keeps a person's nobiliary particle, such as van in van Leeuwenhoek, apart from the family name in name-particle (https://github.com/citation-file-format/citation-file-format/blob/1.2.0/schema-guide.md#definitionspersonname-particle)"
+    },
+    {
+      "format": "cff-1.2.0",
+      "term": "author.nameSuffix",
+      "path": "authors[].name-suffix",
+      "reason": "CFF 1.2.0 keeps a person's name suffix, such as Jr. or III, apart from the family name in name-suffix (https://github.com/citation-file-format/citation-file-format/blob/1.2.0/schema-guide.md#definitionspersonname-suffix)"
+    },
+    {
       "format": "codemeta",
       "term": "url",
       "path": "url",
@@ -534,6 +558,14 @@
       "term": "preferredCitation",
       "path": "referencePublication",
       "reason": "codemeta.json's own property"
+    },
+    {
+      "format": "julia",
+      "term": "author.name",
+      "path": "authors[]",
+      "cell": "",
+      "reason": "no cell; an authors entry is a string 'NAME' or 'NAME <EMAIL>', or a table with CFF's person or entity keys (https://pkgdocs.julialang.org/v1/toml-files/#The-authors-field)",
+      "comment": "A string entry is the whole name, followed by the email in angle brackets. A table entry is not a name: read given-names and family-names, or name for an entity."
     }
   ]
 }

@@ -10,6 +10,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Upgrade
 
 - Spell options in full: abbreviations such as `--js` are now usage errors (exit 2).
+- Mapping schema 1.12 adds the citation terms `author.nameParticle` and `author.nameSuffix`. A 1.11 reader skips
+  them; update the hub CLI before pinning, as it checks every term.
+- Some paths now read more, so re-run your resolver tests before moving a pin: the `pep621` `codeRepository`
+  labels are lower case and expect normalised `[project.urls]` keys, as `pkg-info` already did, and the `maven`
+  `license` row gives each `license` element, not its `url`.
 
 ### Added
 
@@ -17,9 +22,21 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   author that is an organisation or team (`- name: Example Lab`) in CITATION.cff.
 - The Zenodo `swhid` and `codeRepository` rows say what a writer adds to a `related_identifiers` entry:
   Zenodo's importer needs `relation` on every entry and ignores `scheme`.
+- `cff-1.2.0` and `cff-preferred` rows for `author.nameParticle` (`name-particle`) and `author.nameSuffix`
+  (`name-suffix`), so a tool can keep `van` and `Jr.` apart from the family name.
+- A `julia` `author.name` row, `authors[]`: Pkg allows an author string, `"NAME <EMAIL>"`, which has no
+  given or family name.
+- An `r-description` `codeRepository` row, `URL + BugReports`. Take the first link on a code host, as cffr does.
+- `maven` reads `name | artifactId`, since `name` is optional.
 
 ### Changed
 
+- The `pep621` `codeRepository` row knows the aliases of the well-known `source` label (`sourcecode`,
+  `github`) and ranks them as the `pkg-info` row does, so pyproject.toml and its PKG-INFO give the same URL.
+  The `pkg-info` row also reads a `homepage` Project-URL before the deprecated `Home-page`.
+- The `maven` `license` row reads each `license` element: take its `name` when that is an SPDX id, as the POM
+  reference recommends, else its `url`.
+- The `composer` `datePublished` row says `time` has a space where ISO 8601 has `T`.
 - Aligned the coverage page, documentation, favicon, logo, and social card with the shared University Press / Monograph visual family (warm rag paper `#f4f1ea`, 2px ink-ruled docs header, Venetian red `#a42420` accent, and offset-bars mark).
 - Aligned the tools and help across Lookup, Compare and Matrix. Compare's selectors also head the
   path columns. Lookup shows a single match directly and ranks exact matches first.

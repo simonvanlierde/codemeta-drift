@@ -177,7 +177,7 @@ def test_example_null_rows():
         | {(f, "datePublished") for f in ("pep621", "cargo", "npm")}
         | {("composer", t) for t in ("author.@id", "identifier", "swhid", "publisher", "resourceType", *contributor)}
         | {("pkg-info", t) for t in ("author.@id", "identifier", "swhid", "datePublished", *contributor)}
-        | {("r-description", t) for t in ("identifier", "swhid", "keywords", "codeRepository")}
+        | {("r-description", t) for t in ("identifier", "swhid", "keywords")}
         | {("julia", t) for t in ("license", "identifier", "swhid", "codeRepository", "description", "keywords")}
         | {("julia", t) for t in ("datePublished", *contributor)}
         | {("datacite", t) for t in ("swhid", "codeRepository")}

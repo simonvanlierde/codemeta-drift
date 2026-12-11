@@ -30,7 +30,7 @@ PACKAGE = Path(__file__).parent
 """The installed package directory, which holds the schema and curated files: a plain path, cheaper than
 importlib.resources, which this wheel-only package does not need."""
 
-SCHEMA_VERSION = "1.11"
+SCHEMA_VERSION = "1.12"
 
 TERMS = {
     "name": ("schema:Thing", "name"),
@@ -61,6 +61,9 @@ NO_PROPERTY = frozenset({"resourceType"})
 
 CITATION_TERMS: dict[str, tuple[str, str] | None] = {
     "author.name": ("schema:Person", "name"),
+    # CodeMeta has no term for these name parts: schema:honorificSuffix is a title such as PhD, not Jr.
+    "author.nameParticle": None,
+    "author.nameSuffix": None,
     "author.resourceType": None,
     # The property table's Person rows describe creators (see hub.crosswalk), so a contributor's name joins no cell.
     "contributor.name": None,
