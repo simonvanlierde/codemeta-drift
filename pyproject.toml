@@ -155,6 +155,7 @@ only_mutate = [
   "src/codemeta_drift/cli.py",
   "src/codemeta_drift/conformance.py",
   "src/codemeta_drift/coverage.py",
+  "src/codemeta_drift/diff.py",
   "src/codemeta_drift/export.py",
   "src/codemeta_drift/hub.py",
   "src/codemeta_drift/paths.py",

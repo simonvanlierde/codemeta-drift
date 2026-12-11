@@ -76,6 +76,7 @@ The checks test consistency between files. They do not validate every JSON-LD ru
 | 130 | Interrupted with Ctrl-C. The command ends by SIGINT, so a shell loop around it stops too; on Windows it exits 130 |
 
 Every `codemeta-drift` command uses these codes. For `export` and `watch`, a finding is a row, range type or context class they could not build.
+`export diff` reports changes, not findings, and exits 0 whatever it finds.
 
 ## Read JSON output
 
@@ -107,7 +108,7 @@ label that can describe a group, and `detail` is text for a person.
 is an object with `message` and `help` (the next step, or `null`). In the checker's report, `findings` is then empty.
 [`report.schema.json`](https://github.com/simonvanlierde/codemeta-drift/blob/main/src/codemeta_drift/report.schema.json) is its JSON Schema.
 
-`export --json`, `watch` and `hub pair|sssom|crosswalk|coverage --json` share `schema_version` and
+`export --json`, `export diff --json`, `watch` and `hub pair|sssom|crosswalk|coverage --json` share `schema_version` and
 `errors`. With `--json`, every error goes to standard output as an object in `errors`, not to
 standard error. That includes a command line the parser refuses, with the usage line as its `help`.
 `watch` always works this way. With `--out`, only a successful report goes to the file. Their other
@@ -116,6 +117,7 @@ keys, present on error exits too, empty or `null`:
 | Command | Keys besides `schema_version` and `errors` |
 | --- | --- |
 | `export --json` | `mapping` (the export, `null` when findings block it) and `findings` |
+| `export diff --json` | `added` and `removed` (whole rows), `changed` (each `format`, `term` and `changes`, a field name -> `[old, new]`), `context_terms` (`added`, `removed`) and `term_ranges` (a term -> `[old, new]`); [Compare two exports](mapping-export.md#compare-two-exports) |
 | `watch` | `issues` (the drafts) and `findings` |
 | `hub pair --json` | `rows`, each `term`, `source`, `target` |
 | `hub sssom --json`, `hub crosswalk --json` | `text`, the file's content |

@@ -28,6 +28,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   given or family name.
 - An `r-description` `codeRepository` row, `URL + BugReports`. Take the first link on a code host, as cffr does.
 - `maven` reads `name | artifactId`, since `name` is optional.
+- `codemeta-drift export diff OLD NEW` lists the rows, context terms and term ranges that differ between two
+  mapping exports, one line per change or as a JSON report with `--json`. A pull request that changes
+  `examples/mapping-*.json` shows this diff in its `pages` job summary. See
+  [Compare two exports](docs/mapping-export.md#compare-two-exports).
 
 ### Changed
 

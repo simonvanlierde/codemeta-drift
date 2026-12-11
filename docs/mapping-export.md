@@ -57,7 +57,8 @@ codemeta-drift export codemeta --tag 4.0 --out mapping-4.0.json
 ```
 
 The exporter reads the tag's commit, not the working tree. Only `3.1` and `4.0` have curated files.
-Write a directory named `export` as `./export`, so the CLI does not read it as the subcommand.
+Write a directory named `export` as `./export`, and one named `diff` as `./diff`, so the CLI does not read it as a
+subcommand.
 
 A path-shaped crosswalk cell, such as `package.version`, supplies the mapping directly. Other rows
 come from `curated-<tag>.json`
@@ -117,6 +118,24 @@ grep ' mapping-4.0.json$' SHA256SUMS | sha256sum -c -
 ```
 
 On macOS, use `shasum -a 256 -c -` in place of `sha256sum -c -`.
+
+### Compare two exports
+
+Before you move a pin, list what the new file changes:
+
+```sh
+codemeta-drift export diff old/mapping-4.0.json mapping-4.0.json
+```
+
+Each line is one change. `+` is a row the new file adds, `-` a row it drops, and `~` one field of a
+row that both files have, as `old -> new`. A row is identified by its format and term. Values print as JSON, so
+a path that became `null` means the mapping no longer reads that term from the format. `context_terms` and
+`term_ranges` lines list the CodeMeta terms and expected types that changed. Identical files print nothing.
+
+The command exits 0 whatever it finds, since the changes are its output. A file that is not a mapping
+export exits 3. `-` reads one of the files from standard input. `--json` prints the same changes as
+a [JSON report](checks.md#read-json-output). A pull request that changes `examples/mapping-*.json`
+lists this diff in the `pages` workflow's job summary.
 
 ## The file
 
