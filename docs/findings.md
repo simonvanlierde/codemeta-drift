@@ -59,5 +59,5 @@ in [`tests/fixtures/`](https://github.com/simonvanlierde/codemeta-drift/tree/mai
 
 The [checks reference](checks.md) explains each code. The counts do not say which value is
 right. Fix the cell in CodeMeta, or add a corrected row to
-[`curated-4.0.json`](https://github.com/simonvanlierde/codemeta-drift/blob/main/src/codemeta_drift/curated-4.0.json)
+[`curated.json`](https://github.com/simonvanlierde/codemeta-drift/blob/main/src/codemeta_drift/curated.json)
 for the [mapping export](mapping-export.md).

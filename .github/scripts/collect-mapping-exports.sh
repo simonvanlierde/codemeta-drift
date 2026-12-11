@@ -2,10 +2,10 @@
 set -euo pipefail
 
 out=${1:?pass the export directory}
+tags=$(jq -r '.codemeta_tags[]' src/codemeta_drift/curated.json)
 mkdir -- "$out"
-for curated in src/codemeta_drift/curated-*.json; do
-  tag=${curated##*/curated-}
-  cp -- "examples/mapping-$tag" "$out/"
+for tag in $tags; do
+  cp -- "examples/mapping-$tag.json" "$out/"
 done
 cd -- "$out"
 sha256sum mapping-*.json >SHA256SUMS

@@ -320,8 +320,8 @@ def test_unknown_and_duplicate_curated_rows_are_reported():
     typo = {"format": "cff-1.2.0", "term": "author.@ID", "path": "authors[].orcid", "reason": "x"}
     _, findings = build_rows(read_dir(FIXTURE), "3.1", [*curated, typo, curated[0]])
     assert [str(f) for f in findings] == [
-        "CURATED_DUPLICATE curated-3.1.json: author.@id: second row for cff-1.2.0",
-        "CURATED_UNUSED curated-3.1.json: author.@ID: no cff-1.2.0 row has this term",
+        "CURATED_DUPLICATE curated.json: author.@id: second row for cff-1.2.0",
+        "CURATED_UNUSED curated.json: author.@ID: no cff-1.2.0 row has this term",
     ]
 
 
@@ -347,7 +347,7 @@ def test_curated_row_without_a_reason_names_the_file():
         {k: v for k, v in c.items() if k not in {"path", "reason"}} if i == 2 else c
         for i, c in enumerate(read_curated("3.1"))
     ]
-    with pytest.raises(ValueError, match=r"curated-3\.1\.json: row 3 has no path, reason$"):
+    with pytest.raises(ValueError, match=r"curated\.json: row 3 has no path, reason$"):
         build_rows(read_dir(FIXTURE), "3.1", curated)
 
 
@@ -563,7 +563,7 @@ def test_cli_export_bad_curated_row_exits_3_and_names_the_file(
     rows = [{k: v for k, v in c.items() if k != "reason"} for c in read_curated("3.1")]
     monkeypatch.setattr(export_module, "read_curated", lambda _: rows)
     assert main(["export", str(repo), "--tag", "3.1"]) == 3
-    assert "ValueError: curated-3.1.json: row 1 has no reason" in capsys.readouterr().err
+    assert "ValueError: curated.json: row 1 has no reason" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("args", [["--tag", "9.9"], ["--tag", "../3.1"]])
@@ -598,31 +598,23 @@ def test_placeholder_keys_are_not_property_names(tag: str):
     assert not {key for term in NO_PROPERTY for _, key in [TERMS[term]]} & properties
 
 
-def test_latest_tag_compares_version_numbers(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
-    for tag in ("10.0", "3.1", "4.0"):
-        (tmp_path / f"curated-{tag}.json").write_text("{}")
+@pytest.mark.parametrize(
+    ("tags", "ordered"),
+    [(["10.0", "3.1", "4.0"], ["3.1", "4.0", "10.0"]), (["3.10", "3.9", "4.0"], ["3.9", "3.10", "4.0"])],
+)
+def test_curated_tags_are_in_version_order(
+    tags: list[str], ordered: list[str], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+):
+    (tmp_path / "curated.json").write_text(json.dumps({"codemeta_tags": tags, "rows": []}))
     monkeypatch.setattr(export_module, "PACKAGE", tmp_path)
-    assert export_module.latest_tag() == "10.0"
-
-
-def test_curated_tags_are_in_version_order(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
-    for tag in ("3.10", "3.9", "4.0"):
-        (tmp_path / f"curated-{tag}.json").write_text("{}")
-    monkeypatch.setattr(export_module, "PACKAGE", tmp_path)
-    assert export_module.curated_tags() == ["3.9", "3.10", "4.0"]
+    assert export_module.curated_tags() == ordered
+    assert export_module.latest_tag() == ordered[-1]
 
 
 def test_a_format_starts_at_its_since_tag():
     assert {"gitlab", "code-json-2.0"}.isdisjoint(export_module.formats("3.1"))
     assert {"gitlab", "code-json-2.0"} <= export_module.formats("4.0").keys()
     assert {"gitlab", "code-json-2.0"} <= export_module.formats("10.0").keys()
-
-
-def test_curated_tags_ignore_a_stray_file(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
-    for name in ("curated-4.0.json", "curated-4.0.json.bak", "curated-notes.json"):
-        (tmp_path / name).write_text("{}")
-    monkeypatch.setattr(export_module, "PACKAGE", tmp_path)
-    assert export_module.curated_tags() == ["4.0"]
 
 
 def test_the_guide_defines_every_citation_term():
@@ -653,3 +645,31 @@ def test_reordering_the_context_keeps_the_export_bytes(tag: str):
     context["@context"] = dict(reversed(context["@context"].items()))
     reordered, _ = export({**files, "codemeta.jsonld": json.dumps(context)}, tag)
     assert json.dumps(reordered) == json.dumps(mapping)
+
+
+def test_a_new_tag_keeps_every_row_its_formats_have(monkeypatch: pytest.MonkeyPatch):
+    """A row with no until carries to the next CodeMeta tag; a format that starts at 4.0 keeps its rows."""
+    monkeypatch.setattr(export_module, "curated_tags", lambda: ["3.1", "4.0", "9.9"])
+    keys = {tag: [(c["format"], c["term"]) for c in read_curated(tag)] for tag in ("3.1", "4.0", "9.9")}
+    assert keys["9.9"] == keys["4.0"]
+    assert {fmt for fmt, _ in keys["9.9"]} - {fmt for fmt, _ in keys["3.1"]} == {"gitlab", "code-json-2.0"}
+
+
+def test_since_and_until_give_each_tag_one_row():
+    reasons = {
+        tag: [c["reason"] for c in read_curated(tag) if (c["format"], c["term"]) == ("zenodo", "contributor")]
+        for tag in ("3.1", "4.0")
+    }
+    assert len(reasons["3.1"]) == len(reasons["4.0"]) == 1
+    assert "maintainer" not in reasons["3.1"][0]
+    assert "maintainer" in reasons["4.0"][0]
+
+
+def test_a_bad_curated_row_is_named_by_its_row_in_the_file():
+    """The 3.1 rows skip the 4.0-only ones, so the message counts rows of curated.json, not of the tag's rows."""
+    last = len(json.loads((export_module.PACKAGE / "curated.json").read_text("utf-8"))["rows"])
+    curated = read_curated("3.1")
+    tagged = [c for c in curated if "file" not in c]
+    broken = [{k: v for k, v in c.items() if k != "reason"} if c is tagged[-1] else c for c in curated]
+    with pytest.raises(ValueError, match=rf"^curated\.json: row {last} has no reason$"):
+        build_rows(read_dir(FIXTURE), "3.1", broken)
