@@ -1,9 +1,9 @@
 codemeta-drift
 Copyright 2026 Simon van Lierde
 
-tests/fixtures/3.1/ and tests/fixtures/4.0/ are unmodified copies of files from
-the CodeMeta repository (https://github.com/codemeta/codemeta) at tags 3.1 and
-4.0, licensed under the Apache License 2.0 by the CodeMeta contributors.
+tests/fixtures/3.0/, tests/fixtures/3.1/ and tests/fixtures/4.0/ are unmodified copies of files
+from the CodeMeta repository (https://github.com/codemeta/codemeta) at tags 3.0, 3.1 and 4.0,
+licensed under the Apache License 2.0 by the CodeMeta contributors.
 
 examples/mapping-*.json, docs/coverage-*.md and the coverage page start from the crosswalks in
 the CodeMeta repository (crosswalks/*.csv), Apache License 2.0, by the CodeMeta contributors. The
