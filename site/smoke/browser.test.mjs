@@ -1,5 +1,6 @@
-// Loads the built coverage page (SITE_DIR, default _site) in Chromium: no page errors, a filled matrix,
-// no page-wide horizontal scroll, and no axe violations. Run with `just site-smoke`, which builds _site first.
+// Loads the built coverage page (SITE_DIR, default _site, with the docs in _site/docs) in Chromium: no page
+// errors, a filled matrix, no page-wide horizontal scroll, no axe violations, 44px summaries, the Lookup
+// links and count announcement, and the theme shared with the docs. Run with `just site-smoke`, which builds _site first.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -77,6 +78,10 @@ describe("coverage page", { concurrency: true }, () => {
               const [scrollWidth, clientWidth] = await page.evaluate(() =>
                 [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
               assert.ok(scrollWidth <= clientWidth, `the page is ${scrollWidth}px wide in a ${clientWidth}px window`);
+              // About, Key or Options, whichever the view shows, is a touch target. evaluate() needs one match.
+              const [text, height] = await page.locator(".view-intro .key > summary:visible")
+                .evaluate((e) => [e.textContent, e.getBoundingClientRect().height]);
+              assert.ok(height >= 44, `${text} is ${height}px tall`);
               // #matrix shows the same view as the cell link, which adds the open cell details; axe skips the copy.
               if (hash !== "#matrix") {
                 const { violations } = await new AxeBuilder({ page }).analyze();
@@ -94,4 +99,58 @@ describe("coverage page", { concurrency: true }, () => {
       });
     }
   }
+});
+
+const newestTag = async () => JSON.parse(await readFile(join(root, "data.json"), "utf8")).coverage.codemeta_tag;
+
+const open = async (url, options = {}) => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...options });
+  const page = await context.newPage();
+  await page.goto(url);
+  return { context, page };
+};
+
+describe("lookup and theme", { concurrency: true }, () => {
+  test("lookup links and one count announcement", async () => {
+    const tag = await newestTag();
+    const { context, page } = await open(`${base}/`);
+    try {
+      await page.locator("#load-status").waitFor({ state: "hidden" });
+      assert.equal(await page.locator("#matrix-md").getAttribute("href"),
+        `https://simonvanlierde.com/codemeta-drift/docs/coverage-${tag}/`);
+      // The docs build holds the page the matrix link names.
+      await readFile(join(root, "docs", `coverage-${tag}`, "index.html"));
+      assert.equal(await page.locator("#export-file").getAttribute("href"),
+        `https://github.com/simonvanlierde/codemeta-drift/releases/latest/download/mapping-${tag}.json`);
+      await page.evaluate(() => {
+        const status = document.getElementById("reference-count-status");
+        window.said = [];
+        new MutationObserver(() => window.said.push(status.textContent))
+          .observe(status, { childList: true, characterData: true, subtree: true });
+      });
+      await page.locator("#reference-search").pressSequentially("author", { delay: 60 });
+      // The count settles 500ms after the last keystroke.
+      await page.waitForTimeout(900);
+      const said = await page.evaluate(() => window.said);
+      assert.equal(said.length, 1, `announced ${JSON.stringify(said)}`);
+      assert.ok(said[0].trim(), "the announcement has text");
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("dark on the coverage page carries to the docs", async () => {
+    // A light system scheme, so only the stored choice can make the docs dark.
+    const { context, page } = await open(`${base}/`, { colorScheme: "light" });
+    try {
+      // The button cycles system, light, dark.
+      await page.locator("#theme").click();
+      await page.locator("#theme").click();
+      assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), "dark");
+      await page.goto(`${base}/docs/`);
+      await page.waitForFunction(() => document.body.dataset.mdColorScheme === "slate", null, { timeout: 5000 });
+    } finally {
+      await context.close();
+    }
+  });
 });
