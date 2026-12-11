@@ -138,7 +138,8 @@ lists this diff in the `pages` workflow's job summary.
   `Type` column. From 4.0 on, the definitions' `schema:rangeIncludes` wins for the `codemeta:` terms
   that have one. Names are schema.org's: the table's `Datetime` reads as `DateTime`, and 4.0's
   `schema:String` for `citeAsID` reads as `Text`. A term listed under two types gets both rows' types,
-  so `identifier` is `PropertyValue` or `URL`. A context term with no range has no key; skip it.
+  so `identifier` is `PropertyValue` or `URL`. A `Role` may stand in for any value; check the value
+  inside it. A context term with no range has no key; skip it.
   `codemeta-drift` reports the gaps as `RANGE_*` and `TERM_NO_ROW` [findings](checks.md#every-check).
 - `class_parents` (optional, added in schema 1.11) gives the schema.org v30 parents of every class
   that `term_ranges` or `context_types` names, and of each class between them and `Thing`, which
@@ -252,9 +253,8 @@ date apply before using an entry.
 - `identifier` means only the DOI here, though CodeMeta allows any identifier.
 - `swhid` is not a CodeMeta term: codemeta.json holds it in `identifier` beside the DOI, so both
   rows of `codemeta` and `codemeta-2` have the path `identifier`. Tell them apart by syntax.
-- `datacite`'s `url` row and the last alternative of its `codeRepository` row are both `url`, the
-  DOI's landing page, which holds the repository only for some records. A writer puts only the
-  landing page there, never a repository read from another format.
+- `datacite`'s `url` is the DOI landing page, and a writer never puts a repository there. Its
+  `codeRepository` path is `null` ([why](reading-formats.md#tree-formats-with-extra-rules)).
 - The `codemeta` `version` path is `version | softwareVersion`, since `softwareVersion` is a
   CodeMeta term too.
 - A `publisher` path such as `publisher.name | publisher` falls through to the whole object when the
@@ -283,6 +283,8 @@ A path is a list of steps joined by `.`. A step is a key, optionally followed by
 - `|` and `+` each have exactly one space on both sides. `+` binds tighter, so `a + b | c` reads `c`
   only when `a` and `b` both have no value.
 - A filter matches only an element that has the key.
+- A filter compares a number as its text, `true` and `false` as those words, and never matches a
+  `null` value.
 - There are no list indexes (`a[0]`) and no wildcards. The schema's `path` pattern accepts exactly
   this grammar.
 - A writer updates the alternative that already has a value, else the first. So `version` goes into

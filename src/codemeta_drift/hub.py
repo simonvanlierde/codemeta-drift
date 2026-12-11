@@ -55,7 +55,8 @@ EVIDENCE = {
     ("datacite", "contributor.familyName", "contributors[].familyName"): "exact_match",
     ("datacite", "identifier", "doi"): "exact_match",
     ("datacite", "keywords", "subjects[].subject"): "exact_match",
-    ("datacite", "license", "rightsList[].rightsUri"): "close_match",
+    # The sheet relates the whole Rights element; the SPDX filter keeps only rights that are licences.
+    ("datacite", "license", "rightsList[rightsIdentifierScheme=SPDX].rightsUri"): "close_match",
     ("datacite", "publisher", "publisher.name | publisher"): "close_match",
     ("datacite", "author.name", "creators[].name"): "close_match",
     # The sheet names Zenodo REST API record keys (metadata/title); .zenodo.json holds that metadata object,

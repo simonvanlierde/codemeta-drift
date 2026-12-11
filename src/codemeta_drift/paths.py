@@ -41,12 +41,21 @@ def parse(path: str) -> list[list[list[Step]]]:
     ]
 
 
+def as_text(value: object) -> str | None:
+    """A JSON scalar as a filter value spells it: ``true`` or ``false`` for a boolean, None for null (never matches)."""
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    return str(value)
+
+
 def matches(element: object, key: str, value: str | None) -> bool:
     """Whether ``element[key]`` is ``value`` as text, or is a list that holds it."""
     if not isinstance(element, dict) or key not in element:
         return False
     found = element[key]
-    return any(str(v) == value for v in found) if isinstance(found, list) else str(found) == value
+    return value is not None and value in [as_text(v) for v in (found if isinstance(found, list) else [found])]
 
 
 def chain(document: Any, steps: list[Step]) -> list[Any]:  # noqa: ANN401 - parsed JSON

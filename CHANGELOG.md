@@ -15,6 +15,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Some paths now read more, so re-run your resolver tests before moving a pin: the `pep621` `codeRepository`
   labels are lower case and expect normalised `[project.urls]` keys, as `pkg-info` already did, and the `maven`
   `license` row gives each `license` element, not its `url`.
+- Resolvers: a `[k=v]` filter compares booleans as `true` and `false`, and a null value never matches, so
+  `[primary=true]` now selects `"primary": true` and `[k=None]` no longer selects `null`. Re-run
+  `mapping-vectors.json`.
 
 ### Added
 
@@ -47,6 +50,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The `maven` `license` row reads each `license` element: take its `name` when that is an SPDX id, as the POM
   reference recommends, else its `url`.
 - The `composer` `datePublished` row says `time` has a space where ISO 8601 has `T`.
+- The hub's SSSOM export gives the DataCite `license` row `skos:closeMatch` again, as CodeMeta's DataCite sheet
+  relates `Rights` to `license`: the row's path became `rightsList[rightsIdentifierScheme=SPDX].rightsUri` and
+  had fallen back to `skos:relatedMatch`. 29 rows now take a sheet's relation.
 - The wheel ships one `curated.json` for every CodeMeta tag instead of `curated-3.1.json` and
   `curated-4.0.json`: a row's `since` and `until` give the tags it is for. The exports are unchanged.
 - Aligned the coverage page, documentation, favicon, logo, and social card with the shared University Press / Monograph visual family (warm rag paper `#f4f1ea`, 2px ink-ruled docs header, Venetian red `#a42420` accent, and offset-bars mark).
@@ -71,6 +77,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   watcher.
 - `hub coverage --codemeta` reads the export's CodeMeta tag, not a branch with the same name.
 - `export --out` and `hub --out` write LF line endings on Windows too.
+- The mapping export docs no longer say DataCite's `codeRepository` row reads `url`: that path is `null`, and
+  `url` is the DOI landing page. They also say a `Role` may stand in for any value in `term_ranges`; check the
+  value inside it.
 - Matrix field labels wrap within their columns instead of overlapping neighboring headers.
 - A Lookup link whose format is unavailable no longer displays another format's crosswalk. The
   property search stays in place. Entries without a reviewed path no longer show `null`.

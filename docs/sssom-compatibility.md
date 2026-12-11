@@ -6,8 +6,8 @@ description: "Validate the hub's SSSOM export with the reference tool, and how i
 
 The [hub](crosswalk-hub.md) writes an SSSOM (Simple Standard for Sharing Ontological Mappings) table
 of field correspondences, from format fields to CodeMeta terms. A row takes the relation CodeMeta's own
-sheet gives it where the hub reads the same field (29 rows across DataCite, Zenodo, BibTeX and swMATH),
-and is `skos:relatedMatch` otherwise.
+sheet gives it where the hub reads the same field (the hub page counts them by format), and is
+`skos:relatedMatch` otherwise.
 
 ## Validate an export
 
@@ -81,6 +81,10 @@ make one CodeMeta term. The hub writes the same combination as a path joined wit
 The Zenodo sheet names keys of a record in Zenodo's REST API, such as `metadata/title`. The hub reads
 `.zenodo.json`, which holds that `metadata` object: `title`, `creators[].orcid` and so on. Its
 `license` is the id the API nests in `metadata/license/id`.
+
+The DataCite sheet relates the whole `Rights` element to `license` as a `close_match`. The hub reads
+only the rights URI of an entry marked with the SPDX scheme, which is a licence, so that row keeps
+`skos:closeMatch`.
 
 ## Open points
 

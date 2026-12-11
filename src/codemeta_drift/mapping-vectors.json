@@ -224,6 +224,39 @@
    ]
   },
   {
+   "name": "[k=v] on a boolean reads it as true or false",
+   "path": "ids[primary=true].value + ids[primary=false].value",
+   "document": {
+    "ids": [
+     {
+      "primary": false,
+      "value": "a"
+     },
+     {
+      "primary": true,
+      "value": "b"
+     }
+    ]
+   },
+   "expected": [
+    "b",
+    "a"
+   ]
+  },
+  {
+   "name": "[k=v] never matches a null value, as None or null",
+   "path": "ids[primary=None].value + ids[primary=null].value",
+   "document": {
+    "ids": [
+     {
+      "primary": null,
+      "value": "a"
+     }
+    ]
+   },
+   "expected": []
+  },
+  {
    "name": "[@k=v] filter key",
    "path": "author[@type=Person].name",
    "document": {
@@ -815,6 +848,23 @@
       "url": "https://example.org/carberry.git"
      }
     ]
+   },
+   "expected": [
+    "https://example.org/carberry.git"
+   ]
+  },
+  {
+   "name": "pyproject.toml: the label Source Code, normalised to sourcecode, wins over homepage",
+   "path": "project.urls.source | project.urls.repository | project.urls.sourcecode | project.urls.github | project.urls.homepage",
+   "document": {
+    "project": {
+     "name": "carberry",
+     "urls": {
+      "documentation": "https://example.org/docs",
+      "homepage": "https://example.org/carberry",
+      "sourcecode": "https://example.org/carberry.git"
+     }
+    }
    },
    "expected": [
     "https://example.org/carberry.git"
