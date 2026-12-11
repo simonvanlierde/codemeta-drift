@@ -13,7 +13,7 @@ from functools import cache
 from http.client import HTTPMessage
 from pathlib import Path
 from typing import IO, Any
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
@@ -49,13 +49,27 @@ class HTTPSOnlyRedirects(HTTPRedirectHandler):
 
 
 urlopen = build_opener(HTTPSOnlyRedirects()).open
+RETRY_SECONDS = 10
 
 
 def fetch_json(url: str) -> Any:  # noqa: ANN401
-    """Read a public HTTPS document with a timeout; never attach credentials."""
+    """Read a public HTTPS document with a timeout; never attach credentials.
+
+    A server error, network error or timeout is retried once after RETRY_SECONDS; a 4xx is not.
+    """
     if not url.startswith("https://"):
         msg = "schema and API sources must use HTTPS"
         raise ValueError(msg)
+    try:
+        with urlopen(url, timeout=30) as response:
+            return json.load(response)
+    except HTTPError as err:
+        if err.code < 500:
+            raise
+        err.close()
+    except (URLError, TimeoutError):
+        pass
+    time.sleep(RETRY_SECONDS)
     with urlopen(url, timeout=30) as response:
         return json.load(response)
 
@@ -98,8 +112,15 @@ def stale_pin_hashes(source: str, tag: str, fetch: Callable[[str], Any]) -> list
             continue
         # The contents API sends no content for a file over 1 MB; hashing "" would report a false stale pin.
         if not published.get("content"):
-            msg = f"the contents API sent no content for {path} at {tag}"
-            raise ValueError(msg)
+            plans.append(
+                {
+                    "repo": "simonvanlierde/citesync",
+                    "title": f"Pinned {local} could not be checked at {tag}",
+                    "body": f"The contents API sent no content for {code_span(path)} at {tag}, as it does for a file "
+                    f"over 1 MB, so the pin of {code_span(local)} was not checked. Compare its hash by hand.",
+                }
+            )
+            continue
         current = hashlib.sha256(base64.b64decode(published["content"])).hexdigest()
         if current != digest:
             plans.append(
@@ -209,7 +230,7 @@ def poll(
     """Build drafts from current public schemas, release tags, and citesync's pin.
 
     Each section runs on its own: one that raises becomes a "Schema watcher could not run <section>" draft
-    for codemeta-drift, and the other sections' drafts are kept.
+    for codemeta-drift, and the other sections' drafts are kept. `main` never publishes that draft.
     """
     # Both pin sections read MAPPING_SOURCE; a failed fetch is not cached, so each section reports it.
     fetch = cache(fetch)
@@ -253,6 +274,11 @@ def main() -> None:
     before = {fmt: json.loads((args.root / "schemas" / name).read_text("utf-8")) for fmt, name in SCHEMA_FILES.items()}
     plans = poll(mapping, before)
     args.out.write_text(json.dumps(plans, indent=2) + "\n", encoding="utf-8")
+    # A could-not-run draft goes to the job log, not an issue: the workflow's failure issue already reports the
+    # red run, and a filed title would suppress the next, different error for that section.
+    failed = [plan for plan in plans if plan["title"].startswith(COULD_NOT_RUN)]
+    for plan in failed:
+        sys.stderr.write(f"{plan['title']}: {plan['body']}\n")
     if args.publish:
         # Only stdout is captured: gh's reason for a refusal must reach the job log, which
         # CalledProcessError does not print.
@@ -286,8 +312,8 @@ def main() -> None:
                 timeout=30,
             )
 
-        publish(plans, titles, create)
-    if any(plan["title"].startswith(COULD_NOT_RUN) for plan in plans):
+        publish([plan for plan in plans if plan not in failed], titles, create)
+    if failed:
         sys.exit(1)
 
 

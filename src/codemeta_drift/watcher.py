@@ -36,8 +36,9 @@ def schema_paths(root: dict[str, Any]) -> set[str]:
 
 
 # Subtrees that hold no metadata, so a new field there needs no mapping row: pyproject's [tool] tables
-# configure tools, and SchemaStore adds one for each new tool.
-NOT_METADATA = {"pep621": ("tool",)}
+# configure tools, and SchemaStore adds one for each new tool. CFF's preferred-citation is a reference, reported
+# once under cff-preferred.
+NOT_METADATA = {"pep621": ("tool",), "cff-1.2.0": ("preferred-citation",)}
 
 
 def schema_changes(rows: list[dict[str, Any]], before: dict[str, Any], after: dict[str, Any]) -> list[dict[str, str]]:
@@ -84,8 +85,15 @@ def schema_changes(rows: list[dict[str, Any]], before: dict[str, Any], after: di
     return changes
 
 
+DESCRIBE_LABEL = re.compile(r"-[0-9]+-g[0-9a-f]+$")
+"""The suffix `git describe` adds to a tag: commits since it and the abbreviated hash."""
+
+
 def pin_ref(source: str) -> tuple[str, str | None]:
-    """The tag and, when present, commit of citesync's MAPPING_SOURCE (one `tag <x>` line, at most one `commit <x>`)."""
+    """The tag and, when present, commit of citesync's MAPPING_SOURCE (one `tag <x>` line, at most one `commit <x>`).
+
+    A `git describe` label tag needs the commit line: GitHub does not resolve the label as a ref.
+    """
     values = {
         key: [parts[1] for line in source.splitlines() if len(parts := line.split()) > 1 and parts[0] == key]
         for key in ("tag", "commit")
@@ -96,7 +104,11 @@ def pin_ref(source: str) -> tuple[str, str | None]:
     if len(values["commit"]) > 1:
         msg = "MAPPING_SOURCE must contain at most one commit line"
         raise ValueError(msg)
-    return values["tag"][0], next(iter(values["commit"]), None)
+    tag, commit = values["tag"][0], next(iter(values["commit"]), None)
+    if commit is None and DESCRIBE_LABEL.search(tag):
+        msg = f"MAPPING_SOURCE tag {tag} is a git describe label and needs a commit line"
+        raise ValueError(msg)
+    return tag, commit
 
 
 def release_version(tag: str) -> tuple[int, int, int]:
@@ -105,7 +117,7 @@ def release_version(tag: str) -> tuple[int, int, int]:
     A describe label names a commit after X.Y.Z, so it is behind only a later release. Other refs are rejected
     rather than guessing their order.
     """
-    m = re.fullmatch(r"v?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-[0-9]+-g[0-9a-f]+)?", tag)
+    m = re.fullmatch(r"v?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:" + DESCRIBE_LABEL.pattern + ")?", tag)
     if not m:
         msg = f"expected a stable release tag or its git describe label, got {tag!r}"
         raise ValueError(msg)

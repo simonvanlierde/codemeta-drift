@@ -10,7 +10,7 @@ from email.message import Message
 from http.client import HTTPMessage
 from pathlib import Path
 from typing import Any
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import Request
 
@@ -61,7 +61,8 @@ def test_poll_uses_current_schemas_and_only_latest_codemeta_tag(upstream: str):
         return responses[url]
 
     if upstream == "rate-limited":
-        assert [plan["title"] for plan in poll({"rows": []}, before, fetch)][1:] == [
+        assert [plan["title"] for plan in poll({"rows": []}, before, fetch)] == [
+            "Review schema changes a7f1fb0e73af",
             "Update mapping pin to v0.4.0",
             "Schema watcher could not run Zenodo importer",
             "Review CodeMeta tag 99.0",
@@ -441,10 +442,23 @@ def test_a_backtick_in_a_stale_pin_keeps_every_code_span_closed():
     assert plans[0]["body"].startswith("The sha256 of ``a`@y`` in MAPPING_SOURCE is ``d`@x``, but ``b`@z`` at v0.5.0")
 
 
-def test_a_pinned_file_the_contents_api_sends_without_content_is_an_error():
+def test_a_pinned_file_the_contents_api_sends_without_content_is_a_draft_and_the_rest_still_run():
     """For a file over 1 MB the API sends empty content; hashing it would report a false stale pin."""
-    with pytest.raises(ValueError, match=r"sent no content for b at v0\.5\.0"):
-        runner.stale_pin_hashes("sha256 d a b\n", "v0.5.0", lambda _: {"content": "", "encoding": "none"})
+
+    def fetch(target: str) -> Any:  # noqa: ANN401 - parsed JSON
+        return {"content": "", "encoding": "none"} if "/big.json?" in target else {"content": "eA=="}
+
+    plans = runner.stale_pin_hashes(f"sha256 {'0' * 64} a big.json\nsha256 {'0' * 64} c small.json\n", "v0.5.0", fetch)
+    assert [plan["title"] for plan in plans] == [
+        "Pinned a could not be checked at v0.5.0",
+        "Update mapping pin hash for c at v0.5.0",
+    ]
+    assert plans[0] == {
+        "repo": "simonvanlierde/citesync",
+        "title": "Pinned a could not be checked at v0.5.0",
+        "body": "The contents API sent no content for `big.json` at v0.5.0, as it does for a file over 1 MB, "
+        "so the pin of `a` was not checked. Compare its hash by hand.",
+    }
 
 
 def test_poll_fetches_every_tracked_schema():
@@ -576,3 +590,77 @@ def test_main_writes_the_drafts_and_exits_1_when_a_section_could_not_run(
         runner.main()
     assert caught.value.code == 1
     assert json.loads(out.read_text()) == plans
+
+
+def test_main_publishes_no_could_not_run_draft_and_prints_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+):
+    """A could-not-run draft goes to the job log and the artifact; the failure issue is the workflow's notify job."""
+    plans = [
+        {"repo": "o/r", "title": "Review CodeMeta tag 99.0", "body": "b"},
+        {"repo": "o/r", "title": "Schema watcher could not run Zenodo importer", "body": "HTTPError: 500"},
+    ]
+    monkeypatch.setattr(runner, "poll", lambda *_: plans)
+    monkeypatch.setattr(runner.time, "sleep", lambda _: None)
+    created = []
+
+    def run(command: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+        if command[:3] == ["gh", "issue", "create"]:
+            created.append(command[command.index("--title") + 1])
+        return subprocess.CompletedProcess(command, 0, stdout="[[]]")
+
+    monkeypatch.setattr(runner.subprocess, "run", run)
+    out = tmp_path / "drafts.json"
+    root = Path(__file__).resolve().parents[1]
+    monkeypatch.setattr("sys.argv", ["poll", "--root", str(root), "--out", str(out), "--publish"])
+    with pytest.raises(SystemExit) as caught:
+        runner.main()
+    assert caught.value.code == 1
+    assert created == ["Review CodeMeta tag 99.0"]
+    assert json.loads(out.read_text()) == plans
+    assert capsys.readouterr().err == "Schema watcher could not run Zenodo importer: HTTPError: 500\n"
+
+
+@pytest.mark.parametrize(
+    ("first", "retried"),
+    [
+        (HTTPError("https://example.org/x", 500, "Internal Server Error", Message(), None), True),
+        (URLError("timed out"), True),
+        (TimeoutError("read timed out"), True),
+        (HTTPError("https://example.org/x", 404, "Not Found", Message(), None), False),
+        (HTTPError("https://example.org/x", 403, "Forbidden", Message(), None), False),
+    ],
+)
+def test_fetch_json_retries_a_transient_failure_once(
+    monkeypatch: pytest.MonkeyPatch, first: Exception, *, retried: bool
+):
+    calls, sleeps = [], []
+
+    def urlopen(url: str, *, timeout: int) -> io.BytesIO:
+        calls.append((url, timeout))
+        if len(calls) == 1:
+            raise first
+        return io.BytesIO(b"{}")
+
+    monkeypatch.setattr(runner, "urlopen", urlopen)
+    monkeypatch.setattr(runner.time, "sleep", sleeps.append)
+    if retried:
+        assert fetch_json("https://example.org/x") == {}
+        assert (calls, sleeps) == ([("https://example.org/x", 30)] * 2, [runner.RETRY_SECONDS])
+    else:
+        with pytest.raises(HTTPError):
+            fetch_json("https://example.org/x")
+        assert (len(calls), sleeps) == (1, [])
+    if isinstance(first, HTTPError):
+        first.close()
+
+
+def test_fetch_json_raises_when_the_retry_fails_too(monkeypatch: pytest.MonkeyPatch):
+    def urlopen(_url: str, *, timeout: int) -> io.BytesIO:  # noqa: ARG001 - urlopen's signature
+        msg = "down"
+        raise URLError(msg)
+
+    monkeypatch.setattr(runner, "urlopen", urlopen)
+    monkeypatch.setattr(runner.time, "sleep", lambda _: None)
+    with pytest.raises(URLError, match="down"):
+        fetch_json("https://example.org/x")
