@@ -18,6 +18,7 @@ the source of truth for values.
   The footer links the main-branch change report.
   The old `#route`, `#matrix`, `#upstream` and cell links still work.
 - **Tabs.** Each view starts with a short purpose, an optional explanation and a ruled control row.
+  Disclosure summaries are 44 px targets, like the controls; negative margins keep the row at text height.
 - **Lookup.** Search matches property names, published fields and reviewed paths. Exact matches come
   first within each group. Clear search inside the field or open the full CSV beside Format. One match shows its evidence directly, without a repeated result row.
   When browsing, select a row to open the evidence beside it on wide screens or below it on phones.
@@ -28,14 +29,15 @@ the source of truth for values.
   with the newest release, even when opened from an older lookup.
 - **Docs.** The header links to `docs/`. The docs logo links back here.
 - **Theme.** The borderless toggle uses the same icons and System, Light, Dark cycle as the docs.
-  The selected theme is remembered by the landing page.
+  Both store the choice under one key, `codemeta-drift-theme`, so a choice on either page holds on the other.
 - **Coverage counts.** The count follows the filters. On wider screens it shares a row with the
   common marks. The key holds the full legend and release-wide review at every width. The last
   column counts cells across the whole format.
 - **Matrix.** Formats are grouped by reviewed crosswalks, reviewed formats with no CodeMeta crosswalk,
   and unreviewed crosswalks. The reviewed groups use a fixed order that puts citation and repository
   metadata ahead of package manifests. Unreviewed crosswalks are alphabetical by label.
-  Format names and term headers stay visible inside the scrolling sheet. Headers wrap horizontally
+  Format names and term headers stay visible inside the scrolling sheet. Edge shadows show that it scrolls
+  sideways, the left one after the format column. Headers wrap horizontally
   within their columns. The sheet uses the full width before a cell is selected. Each cell holds
   its status mark.
 - **Filters.** Format, term and status share one row and narrow the sheet together. Only rows with matching cells remain,

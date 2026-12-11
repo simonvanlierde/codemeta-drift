@@ -8,6 +8,31 @@
     markScrollingTables();
   });
 
+  // The coverage page and the docs share one theme choice, under the coverage page's key; the
+  // palette inputs run in the same System, Light, Dark order as its modes.
+  const themeKey = "codemeta-drift-theme";
+  const modes = ["system", "light", "dark"];
+  const palettes = [...document.querySelectorAll('input[name="__palette"]')];
+  const store = (mode) => {
+    try {
+      localStorage.setItem(themeKey, mode);
+    } catch {
+      // The docs keep their own choice when browser storage is blocked.
+    }
+  };
+  palettes.forEach((input, i) => input.addEventListener("change", () => store(modes[i])));
+  let shared = -1;
+  let own = 0;
+  try {
+    shared = modes.indexOf(localStorage.getItem(themeKey));
+    // The theme's own record; the inputs are not checked from it yet when this runs.
+    own = window.__md_get?.("__palette")?.index ?? 0;
+  } catch {
+    // As above.
+  }
+  if (shared < 0) store(modes[own] ?? modes[0]);
+  else if (shared !== own) palettes[shared]?.click();
+
   // A table wider than the page scrolls; keyboard users can only scroll a focusable region.
   function markScrollingTables() {
     let number = 0;

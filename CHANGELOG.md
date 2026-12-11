@@ -19,6 +19,12 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Matrix field labels wrap within their columns instead of overlapping neighboring headers.
 - A Lookup link whose format is unavailable no longer displays another format's crosswalk. The
   property search stays in place. Entries without a reviewed path no longer show `null`.
+- The theme choice is shared between the coverage page and the docs: picking Light, Dark or System on
+  one holds on the other.
+- The upstream report reads as whole sentences, links each check code to its entry in
+  [the checks docs](docs/checks.md#every-check), and names the commit its findings were read at.
+- The About, Key and Options summaries are 44 px targets, and the CSV link beside Format is larger.
+- The Matrix shows edge shadows when it scrolls sideways.
 
 ## [0.11.0] - 2026-12-01
 

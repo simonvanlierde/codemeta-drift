@@ -27,22 +27,22 @@ a file or to a folder such as `crosswalks/`, are not followed: the target counts
 
 | Code | It reports |
 | --- | --- |
-| `TABLE_DUPLICATE` | A term listed twice under the same type in the property list |
-| `TABLE_NO_TERM` | A term in the property list that the vocabulary doesn't define |
-| `TERM_NO_ROW` | A term in the vocabulary that the property list leaves out |
-| `TABLE_NAMESPACE` | A term the property list files under `schema:` but the vocabulary under `codemeta:`, or the other way round |
-| `DEFINITION_NO_TERM` | A definition for a term the vocabulary doesn't have |
-| `DEFINITION_IRI` | A term whose address differs between the definitions and the vocabulary |
-| `RANGE_UNKNOWN_TYPE` | A range type or context class the checker can't resolve using its schema.org v30 type list. An unknown range type or context class blocks the export |
-| `RANGE_NONSTANDARD_TYPE` | A range type with an explicit replacement, such as `schema:String`, which reads as `Text` |
-| `RANGE_MISSING` | A property list row with an empty type column. A term with no typed row gets no expected type |
-| `RANGE_MISMATCH` | A `codemeta:` term whose `rangeIncludes` in the definitions differs from the property list's type column |
-| `EXAMPLE_NO_TERM` | An example that uses an undefined term |
-| `CROSSWALK_ROWS` | Missing, unexpected or reordered terms in a crosswalk |
-| `CROSSWALK_FORMAT` | Two crosswalks for the same format |
-| `AGGREGATE_ROWS` | Missing, unexpected or reordered terms in the combined table |
-| `AGGREGATE_FORMAT` | A crosswalk missing from the combined table, or a column with no crosswalk |
-| `SKIPPED` | A file this version doesn't have; the checks that need it don't run, and it doesn't count as a problem |
+| `TABLE_DUPLICATE`{#TABLE_DUPLICATE} | A term listed twice under the same type in the property list |
+| `TABLE_NO_TERM`{#TABLE_NO_TERM} | A term in the property list that the vocabulary doesn't define |
+| `TERM_NO_ROW`{#TERM_NO_ROW} | A term in the vocabulary that the property list leaves out |
+| `TABLE_NAMESPACE`{#TABLE_NAMESPACE} | A term the property list files under `schema:` but the vocabulary under `codemeta:`, or the other way round |
+| `DEFINITION_NO_TERM`{#DEFINITION_NO_TERM} | A definition for a term the vocabulary doesn't have |
+| `DEFINITION_IRI`{#DEFINITION_IRI} | A term whose address differs between the definitions and the vocabulary |
+| `RANGE_UNKNOWN_TYPE`{#RANGE_UNKNOWN_TYPE} | A range type or context class the checker can't resolve using its schema.org v30 type list. An unknown range type or context class blocks the export |
+| `RANGE_NONSTANDARD_TYPE`{#RANGE_NONSTANDARD_TYPE} | A range type with an explicit replacement, such as `schema:String`, which reads as `Text` |
+| `RANGE_MISSING`{#RANGE_MISSING} | A property list row with an empty type column. A term with no typed row gets no expected type |
+| `RANGE_MISMATCH`{#RANGE_MISMATCH} | A `codemeta:` term whose `rangeIncludes` in the definitions differs from the property list's type column |
+| `EXAMPLE_NO_TERM`{#EXAMPLE_NO_TERM} | An example that uses an undefined term |
+| `CROSSWALK_ROWS`{#CROSSWALK_ROWS} | Missing, unexpected or reordered terms in a crosswalk |
+| `CROSSWALK_FORMAT`{#CROSSWALK_FORMAT} | Two crosswalks for the same format |
+| `AGGREGATE_ROWS`{#AGGREGATE_ROWS} | Missing, unexpected or reordered terms in the combined table |
+| `AGGREGATE_FORMAT`{#AGGREGATE_FORMAT} | A crosswalk missing from the combined table, or a column with no crosswalk |
+| `SKIPPED`{#SKIPPED} | A file this version doesn't have; the checks that need it don't run, and it doesn't count as a problem |
 
 The checks are in [`checks.py`](https://github.com/simonvanlierde/codemeta-drift/blob/main/src/codemeta_drift/checks.py).
 It imports only the standard library, so another repository can vendor it.

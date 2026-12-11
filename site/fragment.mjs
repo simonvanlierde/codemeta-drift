@@ -179,6 +179,21 @@ export function upstreamLines(cells) {
   return [...lines, ...groups.values()];
 }
 
+// What an upstream state says about a reviewed cell on CodeMeta's main branch, as sentences.
+// Text parts are strings; {code} parts are cell text. before is the reviewed cell, now the cell on main.
+export function upstreamParts(state, before, now) {
+  const change = () => ["Changed from ", { code: before?.trim() || "Blank" }, " to ", { code: now?.trim() || "Blank" }];
+  return {
+    missing: ["No crosswalk file or property table on main."],
+    unmatched: ["Can't be compared: on main, CodeMeta's property table and this crosswalk list the property a different number of times."],
+    fixed: [...change(), ", which matches the checked path. Review the local override."],
+    changed: [...change(), ". Check the reviewed mapping."],
+  }[state];
+}
+
+// docs/checks.md gives each finding code an anchor of its own name.
+export const checkHref = (code) => `docs/checks/#${code}`;
+
 // A key on a matrix cell. Arrows, Home and End move focus (see nextCell) and are taken from the browser;
 // Alt+Arrow is its Back and Forward and Shift extends a selection, so those pass, and with Ctrl or Meta only
 // Home and End act. cells holds one array per format row, each entry null or {open, focus()}, open false for a
