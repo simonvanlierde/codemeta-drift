@@ -103,15 +103,15 @@ The output is one JSON document:
 
 `code` is the check and `term` the affected property or format; filter on these. `file` is a
 label that can describe a group, and `detail` is text for a person.
-`errors` holds usage errors (exit 2) or execution errors (exit 3). Each error is an object with `message`
-and `help` (the next step, or `null`). In `check`'s report, `findings` is then empty.
+`errors` holds usage errors (exit 2), execution errors (exit 3) or `interrupted` (exit 130). Each error
+is an object with `message` and `help` (the next step, or `null`). In the checker's report, `findings` is then empty.
 [`report.schema.json`](https://github.com/simonvanlierde/codemeta-drift/blob/main/src/codemeta_drift/report.schema.json) is its JSON Schema.
 
 `export --json`, `watch` and `hub pair|sssom|crosswalk|coverage --json` share `schema_version` and
 `errors`. With `--json`, every error goes to standard output as an object in `errors`, not to
 standard error. That includes a command line the parser refuses, with the usage line as its `help`.
 `watch` always works this way. With `--out`, only a successful report goes to the file. Their other
-keys:
+keys, present on error exits too, empty or `null`:
 
 | Command | Keys besides `schema_version` and `errors` |
 | --- | --- |
@@ -119,8 +119,9 @@ keys:
 | `watch` | `issues` (the drafts) and `findings` |
 | `hub pair --json` | `rows`, each `term`, `source`, `target` |
 | `hub sssom --json`, `hub crosswalk --json` | `text`, the file's content |
+| `hub coverage --json` | `codemeta_tag`, `generator`, `formats`, `terms`, `statuses` and `cells`; with `--codemeta`, also `unreviewed` |
 
-Each `findings` entry has the keys of a `check` finding.
+Each `findings` entry has the keys of a checker finding.
 
 `hub` takes `-` for the mapping and `watch` takes `-` for `--existing` to read standard input.
 A release may add keys. Removing a key or changing its type bumps `schema_version`.

@@ -1,6 +1,7 @@
 import contextlib
 import io
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -629,7 +630,7 @@ def test_hub_needs_a_subcommand_and_its_errors_are_json(capsys: pytest.CaptureFi
         main(["hub", "pair", "--json"])
     assert exit_.value.code == 2
     report = json.loads(capsys.readouterr().out)
-    assert set(report) == {"schema_version", "errors"}  # no check fields outside check
+    assert set(report) == {"schema_version", "rows", "errors"}  # pair's keys, not check's
     assert "required" in report["errors"][0]["message"]
 
 
@@ -686,3 +687,110 @@ def test_watch_needs_existing_and_names_a_bad_list(
     assert main(args) == 3
     [error] = _watch_report(capsys)["errors"]
     assert error["message"] == "ValueError: existing issues must be a JSON list of titles"
+
+
+EXAMPLE = str(ROOT / "examples/mapping-4.0.json")
+
+# The keys docs/checks.md ("Read JSON output") promises in each command's report, error exits included.
+DOCUMENTED_KEYS = {
+    "check": {"tool", "findings"},
+    "export": {"mapping", "findings"},
+    "watch": {"issues", "findings"},
+    "pair": {"rows"},
+    "sssom": {"text"},
+    "crosswalk": {"text"},
+    "coverage": {"codemeta_tag", "generator", "formats", "terms", "statuses", "cells"},
+}
+
+# The call each command makes to do its work, patched to fail.
+CORE_CALLS = {
+    "check": "codemeta_drift.cli.check",
+    "export": "codemeta_drift.cli.export",
+    "watch": "codemeta_drift.cli.export",
+    "pair": "codemeta_drift.hub.pair_rows",
+    "sssom": "codemeta_drift.hub.sssom",
+    "crosswalk": "codemeta_drift.hub.crosswalk",
+    "coverage": "codemeta_drift.coverage.coverage",
+}
+
+
+def _json_argv(command: str, repo: Path, tmp_path: Path) -> list[str]:
+    """A command line that runs ``command`` with a JSON report; watch always writes one."""
+    return {
+        "check": [str(repo), "--json"],
+        "export": ["export", str(repo), "--tag", "4.0", "--json"],
+        "watch": _watch_args(tmp_path, repo, tag="4.0"),
+        "pair": ["hub", "pair", EXAMPLE, "--from", "pep621", "--to", "cargo", "--json"],
+        "sssom": ["hub", "sssom", EXAMPLE, "--json"],
+        "crosswalk": ["hub", "crosswalk", EXAMPLE, str(repo), "--format", "cargo", "--json"],
+        "coverage": ["hub", "coverage", EXAMPLE, "--json"],
+    }[command]
+
+
+def _raise(err: BaseException) -> Callable[..., None]:
+    def fail(*_: object, **__: object) -> None:
+        raise err
+
+    return fail
+
+
+@pytest.mark.parametrize("command", list(DOCUMENTED_KEYS))
+@pytest.mark.parametrize("case", ["IndexError", "re.error", "KeyboardInterrupt", "abbreviation", "bad-target"])
+def test_every_json_exit_prints_one_report_with_the_commands_keys(
+    command: str,
+    case: str,
+    repo: Path,
+    tmp_path_factory: pytest.TempPathFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+):
+    tmp_path = tmp_path_factory.mktemp("args")
+    argv = _json_argv(command, repo, tmp_path)
+    expected = {"IndexError": 3, "re.error": 3, "KeyboardInterrupt": 130, "abbreviation": 2}.get(case)
+    if case in {"IndexError", "re.error", "KeyboardInterrupt"}:
+        err = {"IndexError": IndexError("list index out of range"), "re.error": re.error("bad escape \\p")}
+        monkeypatch.setattr(CORE_CALLS[command], _raise(err.get(case, KeyboardInterrupt())))
+    elif case == "abbreviation":  # each a prefix of one of the command's options
+        argv += {"check": ["--re", "HEAD"], "watch": ["--late", "v0.4.0"]}.get(command, ["--ou", str(tmp_path / "o")])
+    elif command in {"export", "watch"}:
+        argv[argv.index("--tag") + 1] = "9.9"
+        expected = 2
+    else:
+        argv[0 if command == "check" else 2] = str(tmp_path / "missing")
+        expected = 3
+    try:
+        code = main(argv)
+    except SystemExit as exit_:  # argparse
+        code = exit_.code
+    out = capsys.readouterr().out
+    report = json.loads(out)  # exactly one object: a second one is "Extra data"
+    assert code == expected
+    assert {"schema_version", "errors", *DOCUMENTED_KEYS[command]} <= set(report)
+    assert report["errors"]
+
+
+def test_hub_coverage_reads_the_tag_not_a_branch_of_that_name(
+    repo: Path, git: Callable[..., None], capsys: pytest.CaptureFixture[str]
+):
+    git(repo, "tag", "-d", "4.0")
+    git(repo, "branch", "4.0")
+    assert main(["hub", "coverage", EXAMPLE, "--codemeta", str(repo), "--json"]) == 3
+    assert "Needed a single revision" in json.loads(capsys.readouterr().out)["errors"][0]["message"]
+
+
+@pytest.mark.parametrize("command", ["export", "hub"])
+def test_written_files_use_lf_on_every_os(command: str, repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """docs/mapping-export.md promises the same bytes from the same inputs, so no CRLF on Windows."""
+    newlines = []
+    write_text = Path.write_text
+
+    def spy(self: Path, *args: object, **kwargs: object) -> int:
+        newlines.append(kwargs.get("newline"))
+        return write_text(self, *args, **kwargs)  # ty: ignore[invalid-argument-type]
+
+    monkeypatch.setattr(Path, "write_text", spy)
+    monkeypatch.setattr("codemeta_drift.cli.export", lambda *_: ({"rows": []}, []))
+    out = str(tmp_path / "out")
+    argv = ["export", str(repo), "--tag", "4.0"] if command == "export" else ["hub", "sssom", EXAMPLE]
+    assert main([*argv, "--out", out]) == 0
+    assert newlines == ["\n"]
