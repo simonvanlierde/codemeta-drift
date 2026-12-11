@@ -36,6 +36,9 @@ htmlcov/
 .coverage
 coverage.xml
 
+# Node
+node_modules/
+
 # mutmut working copy
 mutants/
 

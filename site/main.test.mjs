@@ -1,26 +1,11 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { codeMetaSources, termKind } from "./fragment.mjs";
 
 // main.mjs touches the DOM on import, so this reads its source instead of running it.
+// site/smoke/browser.test.mjs runs it in a browser.
 const source = readFileSync(new URL("./main.mjs", import.meta.url), "utf8");
-
-test("no local variable hides a top-level function", () => {
-  const functions = [...source.matchAll(/^(?:async )?function (\w+)/gm)].map((m) => m[1]);
-  const hidden = functions.filter((name) => new RegExp(`\\b(?:const|let|var) ${name}\\b`).test(source));
-  assert.deepEqual(hidden, []);
-});
-
-test("main.mjs parses: CI runs it in no browser", () => {
-  execFileSync(process.execPath, ["--check", new URL("./main.mjs", import.meta.url).pathname]);
-});
-
-test("the matrix is a first-class tab and upstream remains a linked report", () => {
-  assert.match(source, /const TABS = \["reference", "route", "matrix"\]/);
-  assert.match(source, /const VIEWS = \[\.\.\.TABS, "upstream"\]/);
-});
 
 test("changing releases keeps a lookup or comparison fragment", () => {
   assert.match(source, /location\.assign\(`\?tag=\$\{encodeURIComponent\(select\.value\)\}/);
