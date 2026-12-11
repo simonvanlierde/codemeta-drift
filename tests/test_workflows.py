@@ -2,6 +2,7 @@ import hashlib
 import os
 import re
 import subprocess
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -256,3 +257,46 @@ def test_the_release_digest_requires_intact_mapping_exports(tmp_path: Path):
         result = subprocess.run(["bash", "-c", command], cwd=tmp_path, env=env, capture_output=True, check=False)
         assert result.returncode == 1
         assert b"export/*" in result.stderr
+
+
+# Top-level paths no test reads, so `just mutation` need not copy them into mutants/.
+NOT_COPIED = {
+    ".copier-answers.yml",
+    ".editorconfig",
+    ".gitattributes",
+    ".gitignore",
+    ".lycheeignore",
+    ".node-version",
+    ".pre-commit-config.yaml",
+    ".python-version",
+    ".rumdl.toml",
+    ".tombi.toml",
+    ".vscode",
+    ".yamlfmt",
+    ".yamllint.yml",
+    "CHANGELOG.md",
+    "CITATION.cff",
+    "LICENSE",
+    "LICENSES",
+    "NOTICE",
+    "REUSE.toml",
+    "_typos.toml",
+    "codecov.yml",
+    "codemeta.json",
+    "committed.toml",
+    "docs-site",
+    "justfile",
+}
+
+
+def test_mutmut_copies_every_top_level_path_the_tests_may_read():
+    """A test that reads a path mutmut did not copy fails only in the weekly mutation run."""
+    config = tomllib.loads((ROOT / "pyproject.toml").read_text("utf-8"))["tool"]["mutmut"]
+    # mutmut copies the source paths, tests/ and the lock and config files itself.
+    copied = {*config["also_copy"], "src", "tests", "pyproject.toml", "uv.lock"}
+    tracked = subprocess.run(
+        ["git", "ls-files", "-z"], cwd=ROOT, check=True, capture_output=True, encoding="utf-8"
+    ).stdout.split("\0")
+    top = {name.split("/", 1)[0] for name in tracked if name}
+    # Inside mutants/, which git ignores, ls-files lists nothing.
+    assert top - copied - NOT_COPIED == set()

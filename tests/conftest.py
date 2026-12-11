@@ -25,9 +25,11 @@ def git(root: Path, *args: str) -> None:
 
 @pytest.fixture(autouse=True)
 def no_git_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Drop the GIT_ variables for the code under test too, which runs git itself."""
+    """Give the code under test, which runs git itself, the same hermetic config as HERMETIC_GIT."""
     for key in [k for k in os.environ if k.startswith("GIT_")]:
         monkeypatch.delenv(key)
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
 
 
 def _no_network(*_args: object, **_kwargs: object) -> None:
