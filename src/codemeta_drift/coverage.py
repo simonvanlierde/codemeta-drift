@@ -354,10 +354,13 @@ def upstream(files: Mapping[str, str], mapping: dict[str, Any]) -> list[dict[str
         if crosswalk not in cells:
             cells[crosswalk] = crosswalk_cells(files, crosswalk)
         now = cells[crosswalk].get(ALL_TERMS[c["term"]])
-        if (now or "").strip() == (c["cell"] or "").strip():
-            continue
+        # None means no join, "" a joined empty cell: an empty cell that stops joining is a change too.
         if now is None:
+            if c["cell"] is None:
+                continue
             state = "unmatched"
+        elif now.strip() == (c["cell"] or "").strip():
+            continue
         elif c["term"] not in CITATION_TERMS and c["status"] != "as-is" and fixes(c, now.strip(), paths):
             state = "fixed"
         else:
