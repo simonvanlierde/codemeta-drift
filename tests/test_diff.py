@@ -138,3 +138,9 @@ def test_a_file_that_is_not_a_mapping_exits_3(tmp_path: Path, capsys: pytest.Cap
     assert main(["export", "diff", str(tmp_path / "bad.json"), str(EXAMPLE), "--json"]) == 3
     [error] = json.loads(capsys.readouterr().out)["errors"]
     assert "bad.json" in error["message"]
+
+
+def test_export_help_points_to_export_diff(capsys: pytest.CaptureFixture[str]):
+    with pytest.raises(SystemExit):
+        main(["export", "--help"])
+    assert "codemeta-drift export diff --help to compare two exports" in capsys.readouterr().out
