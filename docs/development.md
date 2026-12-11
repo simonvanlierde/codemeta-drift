@@ -54,18 +54,8 @@ python3 -m http.server -d _site
 The docs pages are then at `/docs/`. `just site-smoke ../codemeta` builds the page and loads it in
 Chromium through Playwright: it fails on a page error, an empty matrix, a page wider than the window at
 320 or 1280 px, or an axe violation, in light and dark. It installs the packages in `package.json` and
-Playwright's Chromium on its first run. The `pages` workflow runs the same test before it deploys. The coverage page opens on **Lookup** when
-built with a CodeMeta checkout. This view reads the full property table and per-format CSVs for the
-selected release without using the generated aggregate. The reference shows missing entries and
-lists CSV rows outside the property table separately. Search by property, published field or reviewed path.
-Changing releases keeps the search. Checked interpretations are tied to the exact original cells. A row
-link keeps the release, CSV, parent type and property. Open the full source from **CSV** beside the
-format picker. A single match opens directly. With more
-than one match, select a row to see its source and review.
-**Compare** shows reviewed paths for two formats. If a format is missing from the selected release,
-choose a replacement to see results. **Compare options** can include terms with no path in either
-format. **Matrix** opens the full citation matrix. The release selector
-applies to all three views. **Upstream changes** in the footer always compares the newest release.
+Playwright's Chromium on its first run. The `pages` workflow runs the same test before it deploys.
+[Look up a crosswalk cell](index.md#look-up-a-crosswalk-cell) says what each of the page's views does.
 
 `just docs-serve` previews the docs alone, rebuilt on each
 save, without the coverage page's fonts. The `pages` workflow builds both on every pull request
@@ -142,4 +132,9 @@ When you intentionally change that output:
 
 3. Review the diff before committing the expected file.
 
-See [CONTRIBUTING.md](https://github.com/simonvanlierde/codemeta-drift/blob/main/.github/CONTRIBUTING.md) for commit and sign-off rules.
+## Commits and releases
+
+[CONTRIBUTING.md](https://github.com/simonvanlierde/codemeta-drift/blob/main/.github/CONTRIBUTING.md) has the
+commit and sign-off rules, and
+[Make a release](https://github.com/simonvanlierde/codemeta-drift/blob/main/.github/CONTRIBUTING.md#make-a-release)
+has the release steps.

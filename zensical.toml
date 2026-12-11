@@ -12,8 +12,7 @@ copyright = "Simon van Lierde · Apache-2.0 · not part of the CodeMeta project"
 site_dir = "_docs"
 extra_css = ["assets/docs-tokens.css", "assets/docs.css"]
 extra_javascript = ["assets/docs.js"]
-# Reading order: what the project found, then how to use the mapping, then reference. The decision
-# records stay out of the menu while there are none.
+# Reading order: what the project found, then how to use the mapping, then reference.
 nav = [
   { "Documentation" = "index.md" },
   { "Coverage" = [
@@ -39,10 +38,12 @@ nav = [
     { "Development" = "development.md" },
   ] },
 ]
-# The social card's source and the ADR template are not pages.
+# The social card's source and the ADR template are not pages. The decisions index stays out until
+# it lists a record.
 exclude_docs = """
 og-card.html
 decisions/0000-template.md
+decisions/README.md
 """
 
 [project.theme]

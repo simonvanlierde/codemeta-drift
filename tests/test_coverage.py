@@ -62,9 +62,10 @@ def test_coverage_index_counts_match_the_newest_export():
     shown = formats - {"codemeta"}
     no_crosswalk = {f for f in shown if FORMATS[f].crosswalk is None}
     index = " ".join((ROOT / "docs/coverage.md").read_text("utf-8").split())
-    assert f"The page shows {len(shown)} of the export's {len(formats)} formats" in index
-    assert f"{len(no_crosswalk)} of them with no CodeMeta crosswalk" in index
-    assert f"The page's filters count all {sum(r['format'] in shown for r in rows)} cells" in index
+    cells = sum(r["format"] in shown for r in rows)
+    assert f"| Formats on the page | {len(shown)} of {len(formats)} |" in index
+    assert f"{len(no_crosswalk)} of them have no CodeMeta crosswalk" in index
+    assert f"| All cells | {cells} |" in index
 
 
 @pytest.mark.parametrize("tag", curated_tags())
