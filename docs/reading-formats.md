@@ -16,6 +16,9 @@ handles Cargo workspace inheritance, and npm's `author` and `repository` as stri
 - **CFF.** The CodeMeta family name is `name-particle`, `family-names` and `name-suffix` joined by
   spaces, each only when present. Antonie van Leeuwenhoek (`name-particle: van`) has the family name
   `van Leeuwenhoek`, and a `Jr.` suffix ends it.
+- **pyproject.toml.** Normalise each `[project.urls]` key before resolving, as for PKG-INFO's
+  `Project-URL` labels: lower case, no punctuation or whitespace. So `Source Code` becomes
+  `sourcecode`, and `project.urls.sourcecode` reads it.
 - **R DESCRIPTION.** `Authors@R` becomes a list of persons with `given`, `family`, `role` and
   `comment`, where `comment` is a mapping (`c(ORCID = "...")`). `role` is a list, so `[role=aut]`
   matches `c("aut", "cre")`. No path reads the free-text `Author` field.
