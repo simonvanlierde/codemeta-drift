@@ -16,19 +16,24 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   labels are lower case and expect normalised `[project.urls]` keys, as `pkg-info` already did, and the `maven`
   `license` row gives each `license` element, not its `url`.
 - Resolvers: a `[k=v]` filter compares booleans as `true` and `false`, and a null value never matches, so
-  `[primary=true]` now selects `"primary": true` and `[k=None]` no longer selects `null`. Re-run
-  `mapping-vectors.json`.
+  `[primary=true]` now selects `"primary": true` and `[k=None]` no longer selects `null`. A whole number
+  compares as its digits, so `[n=2]` also selects `2.0`, and a number with a fraction never matches. This
+  fixes the resolver to follow the grammar as written, so it ships in a minor. `mapping-vectors.json` now has
+  `schema_version` 1.12: update your resolver and re-run it.
+- `mapping-vectors.json` cases can carry a `format` key, the export format whose row the case tests. A
+  consumer that checks the case keys accepts it; the `format` inside `raw_input` still names the parser.
 
 ### Added
 
 - [Write profiles](docs/write-profiles.md) for DataCite 4.7 XML (`datacite-xml-write-4.7.json`) and BibTeX and RIS
   (`bibliography-write-1.json`) say where a writer puts a term when the read path is not enough. Each has a JSON
-  Schema, `datacite-xml-write.schema.json` and `bibliography-write.schema.json`, in the package.
+  Schema, `datacite-xml-write.schema.json` and `bibliography-write.schema.json`, in the package. The DataCite
+  profile writes an SPDX licence with its SPDX id and scheme, so the export's licence path reads it back.
 - Each GitHub release also carries both write profiles, their schemas, `mapping.schema.json` and
   `mapping-vectors.json`, all under the one `SHA256SUMS`, so a consumer can pin a release instead of a commit.
-- `mapping-vectors.json` has a case for every exported format: 17 new cases cover crossref, datacite, github,
-  gitlab, debian, maven, ISO 19115, Wikidata and the other formats that had none, each on a row with a filter, a
-  fallback or a list.
+- `mapping-vectors.json` has a case of its own for every exported format, tagged with its `format`, on a row with
+  a filter, a fallback or a list where the format has one. Before, a format counted as covered when another
+  format's case used the same path.
 - The mapping export has a `cff-1.2.0` `author.name` row, `authors[].name`, so a tool can read and write an
   author that is an organisation or team (`- name: Example Lab`) in CITATION.cff.
 - The Zenodo `swhid` and `codeRepository` rows say what a writer adds to a `related_identifiers` entry:
@@ -37,8 +42,6 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   (`name-suffix`), so a tool can keep `van` and `Jr.` apart from the family name.
 - A `julia` `author.name` row, `authors[]`: Pkg allows an author string, `"NAME <EMAIL>"`, which has no
   given or family name.
-- An `r-description` `codeRepository` row, `URL + BugReports`. Take the first link on a code host, as cffr does.
-- `maven` reads `name | artifactId`, since `name` is optional.
 - `codemeta-drift export diff OLD NEW` lists the rows, context terms and term ranges that differ between two
   mapping exports, one line per change or as a JSON report with `--json`. A pull request that changes
   `examples/mapping-*.json` shows this diff in its `pages` job summary. See
@@ -46,6 +49,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- The `r-description` `codeRepository` row reads `URL + BugReports`, not `URL`. Take the first link on a code
+  host, as cffr does.
+- The `maven` `name` row falls back to `artifactId`, since `name` is optional.
 - The docs open with a start-here path for each reader: check CodeMeta's files, use the mapping in a tool,
   or look up a crosswalk cell on the coverage page.
 - The DataCite XML write profile starts with `"schema_version": 1`, like the bibliography profile.

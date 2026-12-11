@@ -20,7 +20,7 @@
     "keywords": [{"element": "subjects/subject"}],
     "version": [{"element": "version"}],
     "description": [{"element": "descriptions/description", "fixed": {"descriptionType": "Abstract"}}],
-    "license": [{"element": "rightsList/rights", "attribute": "rightsURI"}],
+    "license": [{"element": "rightsList/rights", "attribute": "rightsURI", "spdx": {"attribute": "rightsIdentifier", "fixed": {"rightsIdentifierScheme": "SPDX", "schemeURI": "https://spdx.org/licenses/"}}}],
     "codeRepository": [{"element": "relatedIdentifiers/relatedIdentifier", "fixed": {"relationType": "IsSupplementTo", "relatedIdentifierType": "URL"}}]
   }
 }

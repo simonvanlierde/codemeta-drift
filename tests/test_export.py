@@ -26,6 +26,7 @@ from codemeta_drift.export import (
     read_curated,
     shared_paths,
 )
+from codemeta_drift.paths import resolve
 
 ROOT = Path(__file__).parent.parent
 FIXTURE = ROOT / "tests/fixtures/3.1"
@@ -243,7 +244,16 @@ def test_datacite_xml_write_profile_is_not_a_rest_read_mapping() -> None:
             "fixed": {"relationType": "IsSupplementTo", "relatedIdentifierType": "URL"},
         }
     ]
-    assert slots["license"] == [{"element": "rightsList/rights", "attribute": "rightsURI"}]
+    assert slots["license"] == [
+        {
+            "element": "rightsList/rights",
+            "attribute": "rightsURI",
+            "spdx": {
+                "attribute": "rightsIdentifier",
+                "fixed": {"rightsIdentifierScheme": "SPDX", "schemeURI": "https://spdx.org/licenses/"},
+            },
+        }
+    ]
     for tag in curated_tags():
         rest = {r["term"]: r["path"] for r in read_curated(tag) if r["format"] == "datacite"}
         shipped = json.loads((ROOT / f"examples/mapping-{tag}.json").read_text("utf-8"))["rows"]
@@ -251,6 +261,25 @@ def test_datacite_xml_write_profile_is_not_a_rest_read_mapping() -> None:
         assert slots.keys() <= terms, "a write slot names a term the datacite mapping lacks"
         assert rest["codeRepository"] is None
         assert rest["license"] == "rightsList[rightsIdentifierScheme=SPDX].rightsUri"
+
+
+@pytest.mark.parametrize(
+    ("spdx_id", "uri", "read"),
+    [
+        ("MIT", "https://spdx.org/licenses/MIT.html", ["https://spdx.org/licenses/MIT.html"]),
+        (None, "https://example.org/terms", []),
+    ],
+)
+def test_the_datacite_license_slot_round_trips_through_the_read_path(spdx_id: str | None, uri: str, read: list):
+    """A licence written with its SPDX id reads back; DataCite's REST JSON spells the XML's rightsURI rightsUri."""
+    (slot,) = json.loads((ROOT / "examples/datacite-xml-write-4.7.json").read_text("utf-8"))["slots"]["license"]
+    attributes = {slot["attribute"]: uri}
+    if spdx_id:
+        attributes |= {slot["spdx"]["attribute"]: spdx_id, **slot["spdx"]["fixed"]}
+    rest = {"rightsList": [{"rightsUri" if k == "rightsURI" else k: v for k, v in attributes.items()}]}
+    for tag in curated_tags():
+        path = {r["term"]: r["path"] for r in read_curated(tag) if r["format"] == "datacite"}["license"]
+        assert resolve(rest, path) == read
 
 
 @pytest.mark.parametrize(

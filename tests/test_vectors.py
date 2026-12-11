@@ -38,7 +38,12 @@ for _row in json.loads(NEWEST.read_text("utf-8"))["rows"]:
 @pytest.mark.parametrize("fmt", sorted(FORMAT_PATHS))
 def test_every_exported_format_has_a_vector(fmt: str) -> None:
     # A vector with nothing expected would also pass a wrong path, so it doesn't count.
-    assert any(c["path"] in FORMAT_PATHS[fmt] and c["expected"] for c in CASES)
+    assert any(c.get("format") == fmt and c["expected"] for c in CASES)
+
+
+@pytest.mark.parametrize("case", [c for c in CASES if "format" in c], ids=lambda c: c["name"])
+def test_a_format_vector_reads_one_of_that_formats_paths(case: dict) -> None:
+    assert case["path"] in FORMAT_PATHS.get(case["format"], set())
 
 
 def test_vectors_cover_each_form() -> None:

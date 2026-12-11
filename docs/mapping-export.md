@@ -283,8 +283,8 @@ A path is a list of steps joined by `.`. A step is a key, optionally followed by
 - `|` and `+` each have exactly one space on both sides. `+` binds tighter, so `a + b | c` reads `c`
   only when `a` and `b` both have no value.
 - A filter matches only an element that has the key.
-- A filter compares a number as its text, `true` and `false` as those words, and never matches a
-  `null` value.
+- A filter compares `true` and `false` as those words, and a whole number as its digits, so `[n=2]`
+  matches both `2` and `2.0`. It never matches `null` or a number with a fraction.
 - There are no list indexes (`a[0]`) and no wildcards. The schema's `path` pattern accepts exactly
   this grammar.
 - A writer updates the alternative that already has a value, else the first. So `version` goes into
@@ -303,8 +303,10 @@ A path is a list of steps joined by `.`. A step is a key, optionally followed by
 `mapping-vectors.json` ships in the `codemeta_drift` package beside `mapping.schema.json`. Each case
 has `path`, `document` and `expected`: the values the path resolves to, in document order, from the
 first alternative with a value. Run every case through your resolver. Its `schema_version` is the
-schema whose grammar the cases need. A case with `raw_input` also tests parsing: its `format` names
-the parser (`pkg-info`, `ro-crate`, `croissant`, `oai_dc`, `debian-control`, `mods`, `vivo`, `spase`,
+schema whose grammar the cases need. A case with a `format` key tests that format's row: its `path`
+is one of the format's paths in the newest export, and every exported format has at least one such
+case. A case without `format` tests the grammar. A case with `raw_input` also tests parsing:
+`raw_input.format` names the parser (`pkg-info`, `ro-crate`, `croissant`, `oai_dc`, `debian-control`, `mods`, `vivo`, `spase`,
 `iso-19115-3` or `arxiv`), and its `text` is the source file. Parse the text, compare the tree to
 `document`, then resolve `path`. A consumer that doesn't read that format, or doesn't know the name,
 skips the parse and still resolves `path`. This package's tests don't frame the `vivo` Turtle.
@@ -319,6 +321,13 @@ pinning an export with new IDs.
 
 A **major** version (2.0) changes the contract in other ways, such as removing a field, adding a
 required field, changing a meaning, or changing how a reader interprets the path grammar.
+
+A fix that makes the reference resolver follow the grammar as this page already states it ships in
+a minor, with an Upgrade note in the CHANGELOG and new cases in `mapping-vectors.json`. Schema 1.12
+is one. The grammar said a filter matches when `k` equals `v`, and the file is JSON, where a boolean
+is `true`. The resolver compared Python's spelling, `True`, matched `null` as `None`, and read `2.0`
+as `2.0` where a JavaScript parser reads `2`. The vectors' `schema_version` moved from 1.8 to 1.12
+with that fix.
 
 ## What a consumer does
 

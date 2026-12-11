@@ -30,6 +30,12 @@ identify a role, relation or scheme. If a term has two slots, such as a publicat
 the writer supplies the right value to each slot. DataCite's schema still governs order, required
 fields and values.
 
+The `license` slot has an `spdx` object. When the licence is an SPDX licence, the writer puts its
+SPDX id (`MIT`) in `spdx.attribute` and adds the `spdx.fixed` attributes. The mapping export reads a
+licence only from a rights entry with `rightsIdentifierScheme="SPDX"`, so this is what lets the
+licence read back. Any other licence gets `rightsURI` alone, or the element text when it has no URI,
+and the read path skips it.
+
 ## BibTeX and RIS
 
 The profile covers publication details that the mapping export does not map for BibTeX or RIS. Its
