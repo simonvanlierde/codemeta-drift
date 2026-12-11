@@ -56,14 +56,14 @@ tag, as in the [quick start](https://github.com/simonvanlierde/codemeta-drift/bl
 codemeta-drift export codemeta --tag 4.0 --out mapping-4.0.json
 ```
 
-The exporter reads the tag's commit, not the working tree. Only `3.1` and `4.0` have curated files.
+The exporter reads the tag's commit, not the working tree. Only `3.1` and `4.0` have curated rows.
 Write a directory named `export` as `./export`, and one named `diff` as `./diff`, so the CLI does not read it as a
 subcommand.
 
 A path-shaped crosswalk cell, such as `package.version`, supplies the mapping directly. Other rows
-come from `curated-<tag>.json`
-([3.1](https://github.com/simonvanlierde/codemeta-drift/blob/main/src/codemeta_drift/curated-3.1.json),
-[4.0](https://github.com/simonvanlierde/codemeta-drift/blob/main/src/codemeta_drift/curated-4.0.json)).
+come from [`curated.json`](https://github.com/simonvanlierde/codemeta-drift/blob/main/src/codemeta_drift/curated.json).
+A row is for every tag whose export has its format, unless `since` or `until` names the first or
+last tag it is for.
 Citation rows shared by both exports come from
 [`citation-crosswalks.json`](https://github.com/simonvanlierde/codemeta-drift/blob/main/src/codemeta_drift/citation-crosswalks.json).
 A row whose cell is not wrong may also set `kind`: `notation` when the cell names the right field

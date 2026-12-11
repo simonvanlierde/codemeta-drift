@@ -2,7 +2,7 @@
 
 A row reads its crosswalk cell when the cell is a path in the export's grammar. Every other row
 (a prose cell, an empty one, a wrong one, or a format with no crosswalk) comes from
-``curated-<tag>.json``, which gives the path and the reason; the citation rows every tag shares
+``curated.json``, which gives the path and the reason; the citation rows every tag shares
 come from ``citation-crosswalks.json``. A cell that is not a path and has no curated row is refused,
 never guessed.
 """
@@ -229,10 +229,13 @@ def identity(term: str) -> str:
     return f"{parent}[]{dot}{rest}" if parent in PEOPLE else term
 
 
+CURATED_FILE = "curated.json"
+"""The curated rows of every CodeMeta tag; a row's optional ``since`` and ``until`` bound the tags it is for."""
+
+
 def curated_tags() -> list[str]:
-    """CodeMeta tags with a curated-<tag>.json in this package, oldest first by version number."""
-    found = (re.fullmatch(r"curated-(\d+(?:\.\d+)*)\.json", p.name) for p in PACKAGE.iterdir())
-    return sorted((m[1] for m in found if m), key=tag_key)
+    """The CodeMeta tags with an export, from the curated file's ``codemeta_tags``, oldest first by version number."""
+    return sorted(json.loads((PACKAGE / CURATED_FILE).read_text("utf-8"))["codemeta_tags"], key=tag_key)
 
 
 def tag_key(tag: str) -> tuple[int, ...]:
@@ -246,7 +249,7 @@ def formats(tag: str) -> dict[str, Spoke]:
 
 
 def latest_tag() -> str:
-    """The newest CodeMeta tag with a curated file, by version number."""
+    """The newest CodeMeta tag with an export, by version number."""
     return curated_tags()[-1]
 
 
@@ -255,10 +258,20 @@ CITATION_FILE = "citation-crosswalks.json"
 
 
 def read_curated(tag: str) -> list[dict[str, Any]]:
-    """The curated rows for a CodeMeta tag, then the shared citation rows. Raises KeyError for a tag with no file."""
+    """The curated rows for a CodeMeta tag, then the shared citation rows. Raises KeyError for a tag with no export.
+
+    A row is for ``tag`` when ``tag`` is within its ``since`` and ``until`` and its format is in ``formats(tag)``.
+    Each keeps its 1-based position in the curated file under ``row``, so messages name the row to edit.
+    """
     if tag not in curated_tags():
         raise KeyError(tag)
-    tagged = json.loads((PACKAGE / f"curated-{tag}.json").read_text("utf-8"))["rows"]
+    rows = json.loads((PACKAGE / CURATED_FILE).read_text("utf-8"))["rows"]
+    gated, at = formats(tag), tag_key(tag)
+    tagged = [
+        row | {"row": i}
+        for i, row in enumerate(rows, 1)
+        if row["format"] in gated and tag_key(row.get("since", tag)) <= at <= tag_key(row.get("until", tag))
+    ]
     citation = json.loads((PACKAGE / CITATION_FILE).read_text("utf-8"))["rows"]
     return [*tagged, *(row | {"file": CITATION_FILE} for row in citation)]
 
@@ -298,9 +311,9 @@ def build_rows(
     return rows, findings
 
 
-def curated_file(row: Mapping[str, Any], tag: str) -> str:
+def curated_file(row: Mapping[str, Any]) -> str:
     """The file a curated row came from, for messages: ``read_curated`` marks the shared citation rows."""
-    return row.get("file", f"curated-{tag}.json")
+    return row.get("file", CURATED_FILE)
 
 
 def index_curated(
@@ -308,15 +321,16 @@ def index_curated(
 ) -> tuple[dict[tuple[str, str], dict[str, Any]], list[Finding]]:
     """The curated rows by (format, term), and a finding for each duplicate or unused one.
 
-    Raises ValueError for a row without a required key or with an unknown kind; its index counts rows of its own file.
+    Raises ValueError for a row without a required key or with an unknown kind; its index is its ``row``, else
+    it counts rows of its own file.
     """
     overrides: dict[tuple[str, str], dict[str, Any]] = {}
     findings = []
     counted: Counter[str] = Counter()
     for c in curated:
-        name = curated_file(c, tag)
+        name = curated_file(c)
         counted[name] += 1
-        i = counted[name]
+        i = c.get("row", counted[name])
         if missing := sorted({"format", "term", "path", "reason"} - c.keys()):
             msg = f"{name}: row {i} has no {', '.join(missing)}"
             raise ValueError(msg)
@@ -327,7 +341,7 @@ def index_curated(
             findings.append(Finding("CURATED_DUPLICATE", name, c["term"], f"second row for {c['format']}"))
         overrides[c["format"], c["term"]] = c
     findings += [
-        Finding("CURATED_UNUSED", curated_file(c, tag), term, f"no {fmt} row has this term")
+        Finding("CURATED_UNUSED", curated_file(c), term, f"no {fmt} row has this term")
         for (fmt, term), c in overrides.items()
         if fmt not in formats(tag) or term not in ALL_TERMS
     ]
@@ -389,7 +403,7 @@ def make_row(
             return None, finding
         # The coverage status reads a kind only off a cell the row corrects; elsewhere it would be lost.
         if "kind" in override and not (cell or "").strip():
-            msg = f"{curated_file(override, tag)}: the {fmt} {term} row has kind {override['kind']!r}"
+            msg = f"{curated_file(override)}: the {fmt} {term} row has kind {override['kind']!r}"
             msg += ", but its cell is empty"
             raise ValueError(msg)
         row = {"format": fmt, "term": term, "path": override["path"], "source": f"curated:{override['reason']}"}

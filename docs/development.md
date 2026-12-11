@@ -32,7 +32,7 @@ The tests use no GitHub token or gh login. Only tests marked `live` reach the ne
 
 `docs/coverage-3.1.md` and `docs/coverage-4.0.md` are generated from each example export and, for
 the crosswalks nobody has reviewed, from CodeMeta's files at the export's tag. A test fails while
-they are stale. After changing the reviewed rows (`curated-<tag>.json`) or the export, regenerate both tags' exports and
+they are stale. After changing the reviewed rows (`curated.json`) or the export, regenerate both tags' exports and
 pages with a CodeMeta clone that has the tags:
 
 ```sh

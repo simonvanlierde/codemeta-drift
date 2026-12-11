@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from codemeta_drift.export import PATH
+from codemeta_drift.export import PATH, read_curated
 from codemeta_drift.paths import resolve
 
 PACKAGE = resources.files("codemeta_drift")
@@ -124,8 +124,7 @@ def test_curated_identifier_keeps_a_string_doi_after_an_object(fmt: str, tag: st
 
 
 def curated_paths(tag: str, fmt: str) -> dict[str, Any]:
-    rows = json.loads(PACKAGE.joinpath(f"curated-{tag}.json").read_text("utf-8"))["rows"]
-    return {r["term"]: r["path"] for r in rows if r["format"] == fmt}
+    return {r["term"]: r["path"] for r in read_curated(tag) if r["format"] == fmt}
 
 
 @pytest.mark.parametrize("tag", ["3.1", "4.0"])

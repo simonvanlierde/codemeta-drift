@@ -41,6 +41,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The `maven` `license` row reads each `license` element: take its `name` when that is an SPDX id, as the POM
   reference recommends, else its `url`.
 - The `composer` `datePublished` row says `time` has a space where ISO 8601 has `T`.
+- The wheel ships one `curated.json` for every CodeMeta tag instead of `curated-3.1.json` and
+  `curated-4.0.json`: a row's `since` and `until` give the tags it is for. The exports are unchanged.
 - Aligned the coverage page, documentation, favicon, logo, and social card with the shared University Press / Monograph visual family (warm rag paper `#f4f1ea`, 2px ink-ruled docs header, Venetian red `#a42420` accent, and offset-bars mark).
 - Aligned the tools and help across Lookup, Compare and Matrix. Compare's selectors also head the
   path columns. Lookup shows a single match directly and ranks exact matches first.
