@@ -9,7 +9,8 @@ from typing import Any
 from urllib.parse import quote
 
 from codemeta_drift.checks import table_rows
-from codemeta_drift.export import ALL_TERMS, KINDS, NO_PROPERTY, PATH, SCHEMA_VERSION, formats, tag_key
+from codemeta_drift.export import ALL_TERMS, KINDS, NO_PROPERTY, SCHEMA_VERSION, formats, tag_key
+from codemeta_drift.paths import PATH
 
 REPO = "https://github.com/simonvanlierde/codemeta-drift/"
 # w3id.org redirects this base to the coverage page, so the identifiers outlive its hosting.
@@ -160,13 +161,17 @@ def validate_mapping(data: Any) -> None:  # noqa: ANN401
         seen.add(key)
 
 
+HUB_ONLY = "gomod"
+"""The format the hub adds to the export's: Go's module directive, which no crosswalk lists."""
+
+
 def spokes(mapping: dict[str, Any]) -> list[dict[str, Any]]:
     """Validate the export and add Go's module directive as a repository correspondence."""
     validate_mapping(mapping)
     return [
         *mapping["rows"],
         {
-            "format": "gomod",
+            "format": HUB_ONLY,
             "term": "codeRepository",
             "path": "module",
             "source": "curated:go.mod's module directive is a module path, not a repository URL",

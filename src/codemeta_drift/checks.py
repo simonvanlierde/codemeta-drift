@@ -67,7 +67,8 @@ type Row = tuple[int, list[str]]
 
 def csv_rows(text: str, key: int = 0) -> list[Row]:
     """Records of a CSV file with a value in column ``key``, each with its first line number."""
-    reader = csv.reader(io.StringIO(text))
+    # newline="" lets the reader see a lone CR as a line end, as open() would for a file; strict rejects bad quoting.
+    reader = csv.reader(io.StringIO(text, newline=""), strict=True)
     rows, line = [], 1
     for row in reader:
         if len(row) > key and row[key]:

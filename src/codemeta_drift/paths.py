@@ -3,12 +3,22 @@
 citesync keeps its own copy of the grammar, checked against ``mapping-vectors.json``.
 """
 
+import json
 import re
+from pathlib import Path
 from typing import Any, NamedTuple
 
-from codemeta_drift.export import PATH, PIECES
+__all__ = ["PATH", "PIECES", "Step", "parse", "resolve"]
 
-__all__ = ["PIECES", "Step", "parse", "resolve"]
+PATH = re.compile(
+    json.loads(Path(__file__).with_name("mapping.schema.json").read_text("utf-8"))["$defs"]["row"]["properties"][
+        "path"
+    ]["pattern"]
+)
+"""The schema's path pattern: the whole grammar, one regular expression."""
+
+# Splits a path into its single-chain pieces, at both `` | `` and `` + ``.
+PIECES = re.compile(r" [|+] ")
 
 KEY = r"@?[A-Za-z_][A-Za-z0-9_@-]*(?::[A-Za-z_][A-Za-z0-9_-]*)?"
 # One step of the schema's path pattern: a key, then optionally ``[]`` or ``[k=v]``.

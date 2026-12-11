@@ -82,7 +82,7 @@ def array_items(node: Schema) -> Iterator[Schema]:
             yield from (item for item in value if isinstance(item, dict))
 
 
-def resolve(root: Schema, path: str) -> str | None:
+def resolve_schema(root: Schema, path: str) -> str | None:
     """Why one path piece (no `` | `` or `` + ``) is not in the schema, or None when every step resolves."""
     try:
         [[steps]] = parse(path)
@@ -115,5 +115,5 @@ def conform(rows: list[dict[str, Any]], schemas: Mapping[str, Schema]) -> list[F
         for row in rows
         if (schema := schemas.get(row["format"])) is not None
         for alternative in PIECES.split(row["path"] or "")
-        if alternative and (why := resolve(schema, alternative))
+        if alternative and (why := resolve_schema(schema, alternative))
     ]

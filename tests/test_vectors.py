@@ -9,8 +9,8 @@ from typing import Any
 
 import pytest
 
-from codemeta_drift.export import PATH, read_curated
-from codemeta_drift.paths import resolve
+from codemeta_drift.export import read_curated
+from codemeta_drift.paths import PATH, resolve
 
 PACKAGE = resources.files("codemeta_drift")
 ROOT = Path(__file__).resolve().parents[1]

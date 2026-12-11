@@ -134,6 +134,12 @@ def test_csv_rows_number_lines_from_one_and_skip_short_and_blank_rows():
     assert csv_rows("a,b\nc\n\n,d\ne,f\n", key=1) == [(1, ["a", "b"]), (4, ["", "d"]), (5, ["e", "f"])]
 
 
+@pytest.mark.parametrize("newline", ["\n", "\r\n", "\r"])
+def test_csv_rows_read_every_line_ending(newline: str):
+    text = newline.join(["Property,X", 'name,"a', 'b"', "url,c", ""])
+    assert csv_rows(text) == [(1, ["Property", "X"]), (2, ["name", f"a{newline}b"]), (4, ["url", "c"])]
+
+
 def test_row_with_empty_parent_still_counts():
     table = "\n".join([TABLE[0], ",name,Text,x", TABLE[2]])
     assert "TERM_NO_ROW" not in {c for c, _ in codes(snapshot(table=table))}

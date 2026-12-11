@@ -160,6 +160,7 @@ only_mutate = [
   "src/codemeta_drift/hub.py",
   "src/codemeta_drift/paths.py",
   "src/codemeta_drift/poll.py",
+  "src/codemeta_drift/reference.py",
   "src/codemeta_drift/watcher.py",
 ]
 do_not_mutate_patterns = ['help=', 'description=', 'command_parser\(', '--help for ', '"utf-8"']

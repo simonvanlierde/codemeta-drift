@@ -1,9 +1,12 @@
 import csv
+import re
 from collections import Counter
 from pathlib import Path
 
 import pytest
 
+from codemeta_drift.checks import crosswalk_paths
+from codemeta_drift.export import crosswalk_rows
 from codemeta_drift.reference import reference_rows
 
 FIXTURE = Path(__file__).parent / "fixtures/4.0"
@@ -34,47 +37,49 @@ def test_datacite_reference_preserves_every_tagged_row_and_distinguishes_gaps():
     assert missing.cell_line is None
 
 
-def test_reordered_blocks_do_not_swap_repeated_identifiers():
+@pytest.mark.parametrize(
+    ("table", "crosswalk", "expected"),
+    [
+        pytest.param(
+            [("schema:Thing", "name"), ("schema:Thing", "version"), ("schema:Person", "name")],
+            "name,title\nname,creatorName\nversion,version\n",
+            [("populated", "title", 2), ("populated", "version", 4), ("populated", "creatorName", 3)],
+            id="repeated-name-before-its-neighbour",
+        ),
+        pytest.param(
+            [("schema:Thing", "identifier"), ("schema:Person", "identifier")],
+            "marker,not a known property\nidentifier,doi\nidentifier,\n",
+            [("populated", "doi", 3), ("blank", "", 4)],
+            id="nth-occurrence",
+        ),
+        pytest.param(
+            [("schema:Thing", "identifier"), ("schema:Person", "identifier"), ("schema:Person", "email")],
+            "identifier,doi\n",
+            [("ambiguous", None, None), ("ambiguous", None, None), ("missing", None, None)],
+            id="count-differs",
+        ),
+    ],
+)
+def test_reference_states_follow_the_export_join(
+    table: list[tuple[str, str]], crosswalk: str, expected: list[tuple[str, str | None, int | None]]
+):
     files = {
-        TABLE: (
-            "Parent Type,Property,Type,Description\n"
-            "schema:Thing,description,Text,Description\n"
-            "schema:Thing,identifier,URL,Software identifier\n"
-            "schema:Thing,url,URL,Page\n"
-            "schema:Person,familyName,Text,Family name\n"
-            "schema:Person,identifier,URL,Person identifier\n"
-            "schema:Person,email,Text,Email\n"
-        ),
-        CROSSWALK: (
-            "Property,DataCite\n"
-            "familyName,familyName\n"
-            "identifier,orcid\n"
-            "email,email\n"
-            "description,abstract\n"
-            "identifier,doi\n"
-            "url,url\n"
-        ),
+        TABLE: "Parent Type,Property,Type,Description\n" + "".join(f"{p},{n},,x\n" for p, n in table),
+        CROSSWALK: f"Property,DataCite\n{crosswalk}",
     }
     rows, _ = reference_rows(files, CROSSWALK)
-    identifiers = {row.parent: row for row in rows if row.property == "identifier"}
-    for parent, right_cell in [("schema:Thing", "doi"), ("schema:Person", "orcid")]:
-        row = identifiers[parent]
-        assert (row.state, row.cell) in {("populated", right_cell), ("ambiguous", None)}
+    assert [(r.state, r.cell, r.cell_line) for r in rows] == expected
+    assert [r.property_line for r in rows] == list(range(2, len(table) + 2))
 
 
-def test_unanchored_duplicate_cells_are_ambiguous():
-    files = {
-        TABLE: (
-            "Parent Type,Property,Type,Description\n"
-            "schema:Thing,identifier,URL,Software identifier\n"
-            "schema:Person,identifier,URL,Person identifier\n"
-        ),
-        CROSSWALK: "Property,DataCite\nmarker,not a known property\nidentifier,orcid\nidentifier,doi\n",
-    }
-    rows, unmatched = reference_rows(files, CROSSWALK)
-    assert unmatched == [(2, "marker", "not a known property")]
-    assert [r.parent for r in rows] == ["schema:Thing", "schema:Person"]
-    assert [(r.state, r.cell, r.cell_line) for r in rows] == [("ambiguous", None, None)] * 2
+@pytest.mark.parametrize("tag", ["3.1", "4.0"])
+def test_reference_cells_are_the_export_cells_for_every_crosswalk(tag: str):
+    root = FIXTURE.parent / tag
+    files = {p.relative_to(root).as_posix(): p.read_text("utf-8") for p in root.rglob("*.csv")}
+    for path in crosswalk_paths(files):
+        joined = crosswalk_rows(files, path)
+        rows, _ = reference_rows(files, path)
+        assert {(r.parent, r.property): (r.cell_line, r.cell) for r in rows if r.cell is not None} == joined, path
 
 
 def test_physical_source_lines_account_for_multiline_csv_records():
@@ -97,19 +102,91 @@ schema:Thing,url,URL,Page
 
 
 @pytest.mark.parametrize(
-    ("table_row", "crosswalk_row", "error"),
+    ("table", "crosswalk", "error", "message"),
     [
-        ("schema:Thing,name,Text,Title", 'name,"unterminated', csv.Error),
-        ("schema:Thing,,Text,Title", "name,title", ValueError),
+        (
+            "Parent Type,Property,Type,Description\nschema:Thing,name,Text,Title\n",
+            'Property,DataCite\nname,"title',
+            csv.Error,
+            "unexpected end of data",
+        ),
+        (
+            "Parent Type,Property,Type,Description\n,name,Text,Title\n",
+            "Property,DataCite\nname,title\n",
+            ValueError,
+            f"{TABLE}:2: expected a parent",
+        ),
+        (
+            "Parent Type,Property,Type,Description\nschema:Thing,name,Text\n",
+            "Property,DataCite\nname,title\n",
+            ValueError,
+            f"{TABLE}:2: expected a parent",
+        ),
+        (
+            "Parent Type,Property,Type,Description\nschema:Thing, ,Text,Title\n",
+            "Property,DataCite\nname,title\n",
+            ValueError,
+            f"{TABLE}:2: expected a parent",
+        ),
+        (
+            "Parent,Property,Type,Description\nschema:Thing,name,Text,Title\n",
+            "Property,DataCite\nname,title\n",
+            ValueError,
+            f"{TABLE}: expected a property table header",
+        ),
+        ("", "Property,DataCite\nname,title\n", ValueError, f"{TABLE}: expected a property table header"),
+        (
+            "Parent Type,Property,Type,Description\nschema:Thing,name,Text,Title\n",
+            "",
+            ValueError,
+            f"{CROSSWALK}: expected a two-column",
+        ),
+        (
+            "Parent Type,Property,Type,Description\nschema:Thing,name,Text,Title\n",
+            "Term,DataCite\nname,title\n",
+            ValueError,
+            f"{CROSSWALK}: expected a two-column",
+        ),
+        (
+            "Parent Type,Property,Type,Description\nschema:Thing,name,Text,Title\n",
+            "Property,DataCite,Notes\nname,title,x\n",
+            ValueError,
+            f"{CROSSWALK}: expected a two-column",
+        ),
+        (
+            "Parent Type,Property,Type,Description\nschema:Thing,name,Text,Title\n",
+            "Property,DataCite\nname\n",
+            ValueError,
+            f"{CROSSWALK}:2: expected a property and a crosswalk cell",
+        ),
+        (
+            "Parent Type,Property,Type,Description\nschema:Thing,name,Text,Title\n",
+            "Property,DataCite\n\nname,title,x\n",
+            ValueError,
+            f"{CROSSWALK}:3: expected a property and a crosswalk cell",
+        ),
+        (
+            "Parent Type,Property,Type,Description\nschema:Thing,name,Text,Title\n",
+            "Property,DataCite\n ,title\n",
+            ValueError,
+            f"{CROSSWALK}:2: expected a property and a crosswalk cell",
+        ),
+        (
+            "Parent Type,Property,Type,Description\nschema:Thing,name,Text,A\nschema:Thing,name,Text,B\n",
+            "Property,DataCite\nname,title\n",
+            ValueError,
+            f"{TABLE}:3: duplicate property 'name' on 'schema:Thing'",
+        ),
     ],
 )
-def test_reference_rejects_damaged_csv(table_row: str, crosswalk_row: str, error: type[Exception]):
-    files = {
-        TABLE: f"Parent Type,Property,Type,Description\n{table_row}\n",
-        CROSSWALK: f"Property,DataCite\n{crosswalk_row}\n",
-    }
-    with pytest.raises(error):
-        reference_rows(files, CROSSWALK)
+def test_reference_rejects_damaged_csv(table: str, crosswalk: str, error: type[Exception], message: str):
+    with pytest.raises(error, match=re.escape(message)):
+        reference_rows({TABLE: table, CROSSWALK: crosswalk}, CROSSWALK)
+
+
+def test_reference_needs_both_files():
+    with pytest.raises(KeyError):
+        reference_rows({TABLE: "Parent Type,Property,Type,Description\n"}, CROSSWALK)
 
 
 def test_csv_only_rows_keep_their_source_lines():

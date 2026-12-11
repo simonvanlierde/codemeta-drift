@@ -114,7 +114,7 @@ def test_an_input_that_is_a_symlink_is_skipped_in_both_readers(repo: Path, tmp_p
     git(repo, "add", "-A")
     git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "link")
     assert "examples/linked.json" not in read_dir(repo)
-    assert "examples/linked.json" not in read_ref(repo, "HEAD")
+    assert "examples/linked.json" not in read_ref(repo, "HEAD")[1]
 
 
 @pytest.mark.parametrize("folder", ["examples", "crosswalks"])
@@ -671,7 +671,12 @@ def test_closed_standard_input_says_so(monkeypatch: pytest.MonkeyPatch, capsys: 
 
 def test_read_ref_keeps_a_tab_in_a_file_name(tagged: Callable[[dict[str, str]], Path]):
     root = tagged({"crosswalks/a\tb.csv": "x\n", "crosswalks/c.csv": "y\n"})
-    assert read_ref(root, "3.1") == {"crosswalks/a\tb.csv": "x\n", "crosswalks/c.csv": "y\n"}
+    commit, files = read_ref(root, "3.1")
+    assert files == {"crosswalks/a\tb.csv": "x\n", "crosswalks/c.csv": "y\n"}
+    tagged_commit = subprocess.run(
+        ["git", "-C", str(root), "rev-parse", "3.1^{commit}"], check=True, capture_output=True, text=True
+    ).stdout.strip()
+    assert commit == tagged_commit
 
 
 def test_watch_needs_existing_and_names_a_bad_list(
