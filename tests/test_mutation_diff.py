@@ -1,5 +1,8 @@
 """just/mutation_diff.py: which mutmut patterns a diff selects."""
 
+import contextlib
+import importlib.util
+import io
 import os
 import shutil
 import subprocess
@@ -9,6 +12,12 @@ from pathlib import Path
 import pytest
 
 SCRIPT = Path(__file__).resolve().parents[1] / "just" / "mutation_diff.py"
+# Loaded once: the script imports libcst, which takes seconds in each subprocess.
+_SPEC = importlib.util.spec_from_file_location("mutation_diff", SCRIPT)
+assert _SPEC is not None
+assert _SPEC.loader is not None
+mutation_diff = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(mutation_diff)
 
 MODULE = """\
 # File comment
@@ -38,6 +47,7 @@ pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
 
 
 def _git(repo: Path, *args: str) -> None:
+    # The autouse no_git_env fixture in conftest.py keeps the global and system git config out.
     git = ["git", "-c", "user.name=Ada", "-c", "user.email=ada@example.org", *args]
     subprocess.run(git, cwd=repo, check=True)
 
@@ -59,11 +69,17 @@ def repo(tmp_path: Path) -> Path:
     return _repo(tmp_path)
 
 
-def _patterns(repo: Path, edit: str, new: str, module: str = "mod.py") -> list[str]:
+def _patterns(repo: Path, edit: str, new: str, module: str = "mod.py", *, cli: bool = False) -> list[str]:
+    """The patterns for the diff after replacing ``edit`` with ``new``, in process unless ``cli``."""
     mod = repo / "src" / "pkg" / module
     text = mod.read_text(encoding="utf-8")
     assert edit in text
     mod.write_text(text.replace(edit, new), encoding="utf-8")
+    if not cli:
+        out = io.StringIO()
+        with contextlib.chdir(repo), contextlib.redirect_stdout(out):
+            mutation_diff.main("HEAD")
+        return out.getvalue().split()
     run = subprocess.run(
         [sys.executable, str(SCRIPT), "HEAD"],
         cwd=repo,
@@ -107,7 +123,9 @@ def test_a_module_mutmut_leaves_out_selects_nothing(tmp_path: Path, config: str)
 
 def test_a_non_ascii_module_path_is_selected(tmp_path: Path) -> None:
     # Without -z, git prints this path quoted and octal-escaped, which names no file.
-    assert _patterns(_repo(tmp_path, module="möd.py"), "a + 1", "a + 2", "möd.py") == ["pkg.möd.x_plain__mutmut_*"]
+    # Through the command line, whose stdout must carry the non-ASCII name.
+    patterns = _patterns(_repo(tmp_path, module="möd.py"), "a + 1", "a + 2", "möd.py", cli=True)
+    assert patterns == ["pkg.möd.x_plain__mutmut_*"]
 
 
 @pytest.mark.skipif(sys.platform == "darwin", reason="APFS refuses file names that are not UTF-8")

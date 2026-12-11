@@ -6,7 +6,7 @@ import re
 from typing import Any
 
 from codemeta_drift.checks import code_span
-from codemeta_drift.conformance import array_items, branches, resolve
+from codemeta_drift.conformance import array_items, branches, resolve, with_derived
 from codemeta_drift.paths import PIECES, parse
 
 
@@ -45,6 +45,7 @@ def schema_changes(rows: list[dict[str, Any]], before: dict[str, Any], after: di
     if before.keys() != after.keys():
         msg = "before and after must contain the same format schemas"
         raise ValueError(msg)
+    before, after = with_derived(before), with_derived(after)
     changes = []
     for fmt, schema in sorted(after.items()):
         if not isinstance(schema, dict) or not isinstance(before[fmt], dict):
@@ -83,22 +84,62 @@ def schema_changes(rows: list[dict[str, Any]], before: dict[str, Any], after: di
     return changes
 
 
-def pin_tag(source: str) -> str:
-    """The release tag on citesync's one `tag <x>` MAPPING_SOURCE line."""
-    tags = [parts[1] for line in source.splitlines() if len(parts := line.split()) > 1 and parts[0] == "tag"]
-    if len(tags) != 1:
+def pin_ref(source: str) -> tuple[str, str | None]:
+    """The tag and, when present, commit of citesync's MAPPING_SOURCE (one `tag <x>` line, at most one `commit <x>`)."""
+    values = {
+        key: [parts[1] for line in source.splitlines() if len(parts := line.split()) > 1 and parts[0] == key]
+        for key in ("tag", "commit")
+    }
+    if len(values["tag"]) != 1:
         msg = "MAPPING_SOURCE must contain exactly one tag line"
         raise ValueError(msg)
-    return tags[0]
+    if len(values["commit"]) > 1:
+        msg = "MAPPING_SOURCE must contain at most one commit line"
+        raise ValueError(msg)
+    return values["tag"][0], next(iter(values["commit"]), None)
 
 
 def release_version(tag: str) -> tuple[int, int, int]:
-    """Numeric stable release version; reject arbitrary refs rather than guessing their order."""
-    if not re.fullmatch(r"v?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", tag):
-        msg = f"expected a stable release tag, got {tag!r}"
+    """Numeric release version of `vX.Y.Z`, or of a `git describe` label `vX.Y.Z-N-g<hex>` (its base release).
+
+    A describe label names a commit after X.Y.Z, so it is behind only a later release. Other refs are rejected
+    rather than guessing their order.
+    """
+    m = re.fullmatch(r"v?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-[0-9]+-g[0-9a-f]+)?", tag)
+    if not m:
+        msg = f"expected a stable release tag or its git describe label, got {tag!r}"
         raise ValueError(msg)
-    major, minor, patch = map(int, tag.removeprefix("v").split("."))
+    major, minor, patch = map(int, m.groups())
     return major, minor, patch
+
+
+def schema_plans(changes: list[dict[str, str]]) -> list[dict[str, str]]:
+    """One codemeta-drift issue listing the schema changes, titled by their fingerprint; none for no changes."""
+    if not changes:
+        return []
+    digest = hashlib.sha256(json.dumps(changes, sort_keys=True).encode()).hexdigest()[:12]
+    return [
+        {
+            "repo": "simonvanlierde/codemeta-drift",
+            "title": f"Review schema changes {digest}",
+            "body": "These schema fields need review:\n\n"
+            + "\n".join(f"- {c['format']}: {c['kind']} {code_span(c['path'])} ({c['detail']})" for c in changes),
+        }
+    ]
+
+
+def pin_plans(pin_tag: str, latest_tag: str) -> list[dict[str, str]]:
+    """One citesync issue when the pin is behind the latest release; none when it is equal or newer."""
+    if release_version(pin_tag) >= release_version(latest_tag):
+        return []
+    return [
+        {
+            "repo": "simonvanlierde/citesync",
+            "title": f"Update mapping pin to {latest_tag}",
+            "body": f"The mapping pin is {pin_tag}; the latest stable mapping release is {latest_tag}.\n"
+            "Review the export and update MAPPING_SOURCE with its matching files and hashes.",
+        }
+    ]
 
 
 def issue_plans(
@@ -109,24 +150,5 @@ def issue_plans(
     Existing titles must include closed issues too: closing an issue is a human decision, and
     an unchanged next run must not reopen it. This function sends nothing and mutates no state.
     """
-    plans = []
-    if changes:
-        digest = hashlib.sha256(json.dumps(changes, sort_keys=True).encode()).hexdigest()[:12]
-        plans.append(
-            {
-                "repo": "simonvanlierde/codemeta-drift",
-                "title": f"Review schema changes {digest}",
-                "body": "These schema fields need review:\n\n"
-                + "\n".join(f"- {c['format']}: {c['kind']} {code_span(c['path'])} ({c['detail']})" for c in changes),
-            }
-        )
-    if release_version(pin_tag) < release_version(latest_tag):
-        plans.append(
-            {
-                "repo": "simonvanlierde/citesync",
-                "title": f"Update mapping pin to {latest_tag}",
-                "body": f"The mapping pin is {pin_tag}; the latest stable mapping release is {latest_tag}.\n"
-                "Review the export and update MAPPING_SOURCE with its matching files and hashes.",
-            }
-        )
+    plans = schema_plans(changes) + pin_plans(pin_tag, latest_tag)
     return [plan for plan in plans if plan["title"] not in existing_titles]

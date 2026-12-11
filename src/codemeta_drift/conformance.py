@@ -27,6 +27,17 @@ SCHEMA_FILES = {
 type Schema = dict[str, Any]
 
 
+def with_derived(schemas: Mapping[str, Schema]) -> dict[str, Schema]:
+    """The schemas plus ``cff-preferred``: a CFF ``preferred-citation`` is a ``definitions/reference`` object."""
+    derived = dict(schemas)
+    if isinstance(cff := schemas.get("cff-1.2.0"), dict):
+        # Root properties go so that only reference keys resolve; definitions stay for the $refs.
+        derived["cff-preferred"] = {key: value for key, value in cff.items() if key != "properties"} | {
+            "$ref": "#/definitions/reference"
+        }
+    return derived
+
+
 def branches(root: Schema, node: object, seen: frozenset[int] = frozenset()) -> Iterator[Schema]:
     """The node and every schema it stands for through local $ref, allOf, anyOf and oneOf."""
     if not isinstance(node, dict) or id(node) in seen:
@@ -95,8 +106,10 @@ def resolve(root: Schema, path: str) -> str | None:
 def conform(rows: list[dict[str, Any]], schemas: Mapping[str, Schema]) -> list[Finding]:
     """A ``PATH_NOT_IN_SCHEMA`` finding for each path alternative its format's schema lacks.
 
-    Rows of a format with no entry in ``schemas``, and rows whose path is null, are not checked.
+    Rows of a format with no entry in ``schemas`` (after ``with_derived``), and rows whose path is null, are not
+    checked.
     """
+    schemas = with_derived(schemas)
     return [
         Finding("PATH_NOT_IN_SCHEMA", row["format"], row["term"], f"{alternative}: {why}")
         for row in rows

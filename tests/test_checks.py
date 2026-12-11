@@ -14,8 +14,10 @@ from codemeta_drift.checks import (
     Finding,
     check,
     code_span,
+    context_prefixes,
     context_types,
     csv_rows,
+    expand,
     term_ranges,
 )
 from codemeta_drift.export import class_parents
@@ -479,13 +481,38 @@ def test_range_type_iri_spellings_are_equivalent(spelling: str):
     assert [f.code for f in findings] == ["RANGE_MISMATCH"]
 
 
-def test_a_definition_with_a_full_codemeta_iri_overrides_the_table():
-    iri = "https://w3id.org/codemeta/terms/readme"
-    node = {**DEFINITIONS["@graph"][0], "@id": iri, "schema:rangeIncludes": {"@id": "schema:CreativeWork"}}
-    files = snapshot(definitions={"@graph": [node]}, context={"@context": {**CONTEXT, "readme": {"@id": iri}}})
+@pytest.mark.parametrize("defined", ["codemeta:readme", "https://w3id.org/codemeta/terms/readme"])
+@pytest.mark.parametrize("context", ["codemeta:readme", "https://w3id.org/codemeta/terms/readme"])
+def test_a_full_and_a_prefixed_codemeta_iri_are_one_address(context: str, defined: str):
+    node = {**DEFINITIONS["@graph"][0], "@id": defined, "schema:rangeIncludes": {"@id": "schema:CreativeWork"}}
+    files = snapshot(definitions={"@graph": [node]}, context={"@context": {**CONTEXT, "readme": {"@id": context}}})
     ranges, findings = term_ranges(files)
     assert ranges["readme"] == ["CreativeWork"]
     assert [f.code for f in findings] == ["RANGE_MISMATCH"]
+    assert "DEFINITION_IRI" not in [code for code, _ in codes(files)]
+
+
+@pytest.mark.parametrize(
+    ("iri", "full"),
+    [
+        ("codemeta:readme", "https://w3id.org/codemeta/terms/readme"),
+        ("ex:readme", "https://example.org/vocab#readme"),  # a namespace may end in # as well as /
+        ("codemeta:a:b", "https://w3id.org/codemeta/terms/a:b"),  # the prefix ends at the first colon
+        ("https://w3id.org/codemeta/terms/readme", "https://w3id.org/codemeta/terms/readme"),
+        ("other:readme", "other:readme"),
+    ],
+)
+def test_expand_uses_the_contexts_own_prefixes(iri: str, full: str):
+    files = snapshot(context={"@context": {**CONTEXT, "ex": "https://example.org/vocab#"}})
+    assert expand(iri, context_prefixes(files)) == full
+
+
+@pytest.mark.parametrize("context", ["codemeta:readme", "https://w3id.org/codemeta/terms/readme"])
+def test_a_definition_without_a_context_term_names_the_alias_in_any_spelling(context: str):
+    node = {"@id": "https://w3id.org/codemeta/terms/readme", "@type": "rdf:Property", "rdfs:label": "readMe"}
+    files = snapshot(definitions={"@graph": [node]}, context={"@context": {**CONTEXT, "readme": {"@id": context}}})
+    [finding] = [f for f in check(files) if f.code == "DEFINITION_NO_TERM"]
+    assert f"has {node['@id']} as readme" in finding.detail
 
 
 @pytest.mark.parametrize("unknown", [False, True])
@@ -608,7 +635,8 @@ def test_code_span_fences_past_every_backtick_run(text: str, span: str):
 
 def test_docs_list_every_finding_code_of_checks():
     section = (ROOT / "docs/checks.md").read_text("utf-8").partition("## Every check")[2].partition("\n## ")[0]
-    documented = set(re.findall(r"^\| `([A-Z_]+)` \|", section, re.MULTILINE))
+    # Each code carries an anchor of its own name, which the coverage page links to.
+    documented = set(re.findall(r"^\| `([A-Z_]+)`\{#\1\} \|", section, re.MULTILINE))
     tree = ast.parse((ROOT / "src/codemeta_drift/checks.py").read_text("utf-8"))
     # Under `just mutation` the file also holds each mutant's copy (name ends __mutmut_<n>), with altered strings.
     mutated = {

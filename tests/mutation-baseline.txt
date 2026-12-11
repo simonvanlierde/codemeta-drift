@@ -1,5 +1,6 @@
 # Mutants that `just mutation` allows to survive, one per line, then the reason.
 # Mutant numbers shift when their function changes: rerun and recheck each line then.
+# cli.entry runs only in a child process, which mutmut does not trace, so its mutants stay "no tests".
 codemeta_drift.checks.x_column_diff__mutmut_6  autojunk=None is falsy, so difflib treats it as False
 codemeta_drift.export.x_generator__mutmut_9  distribution names are case-insensitive
 codemeta_drift.export.x_derive__mutmut_3  a term has at most one dot (the schema's term pattern), so partition and rpartition agree
@@ -16,11 +17,13 @@ codemeta_drift.cli.x_read_ref__mutmut_24  rev-parse --verify refuses a ref that 
 codemeta_drift.cli.x_read_ref__mutmut_31  rev-parse --verify ignores an unknown option such as --END-OF-OPTIONS
 codemeta_drift.cli.x_read_ref__mutmut_65  starting one byte late cuts the first object id, and the header's size field stays third
 codemeta_drift.cli.x_read_ref__mutmut_82  same as read_ref_65, for each later header
-codemeta_drift.cli.x_watch_main__mutmut_2  the checkout only reaches read_ref, which passes str(root) to git
-codemeta_drift.cli.x_watch_main__mutmut_4  same as watch_main_2
+codemeta_drift.cli.x_main__mutmut_23  the padding only fills in a missing argument, and no command is named XXXX
+codemeta_drift.cli.x_main__mutmut_24  same as main_23, for the second argument
+codemeta_drift.cli.xǁJsonParserǁ__init____mutmut_2  argparse reads allow_abbrev as a truth value, so None is False
+codemeta_drift.cli.xǁJsonParserǁ__init____mutmut_4  same as _2: setdefault without a value stores None
 codemeta_drift.coverage.x_fixes__mutmut_1  a non-path cell derives to itself, which is never a valid curated path
 codemeta_drift.watcher.x_schema_paths__mutmut_46  a None prefix is falsy like "", so the first level still joins no dot
-codemeta_drift.watcher.x_schema_changes__mutmut_45  same as schema_paths_46
+codemeta_drift.watcher.x_schema_changes__mutmut_48  same as schema_paths_46
 codemeta_drift.hub.x_codemeta_id__mutmut_15  quote's default safe is "/", and no hub term holds a slash
 codemeta_drift.hub.x_codemeta_id__mutmut_16  "X" is unreserved, so quote never escapes it, and no hub term holds a slash
 codemeta_drift.hub.x__sssom_row__mutmut_20  "X" is unreserved, so quote never escapes it
@@ -29,4 +32,4 @@ codemeta_drift.hub.x_crosswalk__mutmut_46  same as crosswalk_44: get() without a
 codemeta_drift.poll.x_stale_pin_hashes__mutmut_32  quote's default safe is "/"
 codemeta_drift.poll.x_stale_pin_hashes__mutmut_33  "X" is unreserved, so quote never escapes it and still keeps "/"
 codemeta_drift.poll.x_stale_pin_hashes__mutmut_38  same as _sssom_row_20, for the tag
-codemeta_drift.poll.x_poll__mutmut_17  same as _sssom_row_20, for the release tag
+codemeta_drift.poll.x_schema_section__mutmut_17  same as _sssom_row_20, for the release tag

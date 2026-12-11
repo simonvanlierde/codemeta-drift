@@ -55,6 +55,7 @@
       <span class="select-control"><select id="release-picker" aria-label="CodeMeta release"></select></span>
     </label>
   </div>
+  <p id="release-notice" class="hint" hidden></p>
 
   <section role="tabpanel" id="panel-reference" aria-labelledby="tab-reference" hidden>
     <div class="view-intro">
@@ -89,7 +90,8 @@
     <div class="reference-layout" id="reference-layout">
       <div>
         <div class="reference-meta">
-          <p id="reference-summary" role="status"></p>
+          <p id="reference-summary"></p>
+          <p id="reference-count-status" class="vh" role="status"></p>
         </div>
         <div id="reference-columns" class="reference-columns" aria-hidden="true" hidden>
           <span>Property</span><span>Published field</span>
@@ -110,10 +112,19 @@
 
   <section role="tabpanel" id="panel-matrix" aria-labelledby="tab-matrix" hidden>
     <h2 class="vh">Citation coverage across formats</h2>
-    <div class="view-intro">
-      <p>Scan coverage across formats.</p>
+    <div id="filters" class="view-tools matrix-tools" role="group" aria-label="Filter the matrix">
+      <label>Format <span class="select-control"><select id="matrix-format"></select></span></label>
+      <label>Term <span class="select-control"><select id="matrix-term" aria-label="Mapping term"></select></span></label>
+      <label>Status <span class="select-control"><select id="matrix-status"></select></span></label>
+    </div>
+    <div class="view-intro matrix-meta">
+      <div class="matrix-summary">
+        <p id="matrix-results" role="status"></p>
+        <button type="button" id="matrix-reset" hidden>Clear filters</button>
+        <ul class="matrix-quick-key" id="matrix-quick-key" aria-label="Common matrix marks"></ul>
+      </div>
       <details class="key">
-        <summary>Key &amp; files</summary>
+        <summary>Key<span class="matrix-key-files"> &amp; files</span></summary>
         <figure class="score" id="score"></figure>
         <p>Selected properties used by citation tools appear in columns. Rows are formats. Columns marked “extra” are citation fields or JSON-LD types, not CodeMeta properties.
           <code>swhid</code> is derived from CodeMeta’s <code>identifier</code> property. Here <code>identifier</code>
@@ -127,23 +138,11 @@
           <a id="upstream-properties" href="https://github.com/codemeta/codemeta/blob/4.0/properties_description.csv">CodeMeta property table</a> ·
           <a id="upstream-crosswalks" href="https://github.com/codemeta/codemeta/tree/4.0/crosswalks">Crosswalk CSVs</a>.</p>
         <p>Downloads for this release:
-          <a id="matrix-md" href="https://github.com/simonvanlierde/codemeta-drift/blob/main/docs/coverage.md">Matrix in Markdown</a> ·
-          <a id="export-file" href="https://github.com/simonvanlierde/codemeta-drift/blob/main/examples/mapping-4.0.json">Mapping JSON</a><span id="schema"></span>.
+          <a id="matrix-md" href="https://simonvanlierde.com/codemeta-drift/docs/coverage-4.0/">Matrix in the docs</a> ·
+          <a id="export-file" href="https://github.com/simonvanlierde/codemeta-drift/releases/latest/download/mapping-4.0.json">Mapping JSON from the latest package release</a><span id="schema"></span>.
           See the <a href="https://simonvanlierde.com/codemeta-drift/docs/mapping-export/">mapping export docs</a>.</p>
       </details>
     </div>
-    <div id="filters" class="view-tools matrix-tools" role="group" aria-label="Filter the matrix">
-      <label>Format <span class="select-control"><select id="matrix-format"></select></span></label>
-      <label>Mapping term <span class="select-control"><select id="matrix-term"></select></span></label>
-      <label>Status <span class="select-control"><select id="matrix-status"></select></span></label>
-    </div>
-    <div class="matrix-meta">
-      <div class="matrix-summary">
-        <p id="matrix-results" role="status"></p>
-        <button type="button" id="matrix-reset" hidden>Clear filters</button>
-      </div>
-    </div>
-    <ul class="matrix-quick-key" id="matrix-quick-key" aria-label="Common matrix marks"></ul>
     <p id="matrix-empty" class="hint" hidden>No cells match these filters. Clear the filters or choose a different format, term or status.</p>
     <div class="board" id="matrix-board">
       <div class="scroll" role="region" tabindex="0" aria-label="Coverage matrix" aria-describedby="matrix-help">
