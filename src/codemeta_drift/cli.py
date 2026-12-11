@@ -2,7 +2,8 @@
 
 Every command exits 0 when done, 1 on findings (SKIPPED ones do not count), 2 on a usage
 error, 3 when it could not run (an unreadable or malformed checkout, one without the context
-and the property table, a file that can't be read or written) and 130 when interrupted.
+and the property table, a file that can't be read or written, an unexpected error) and 130 when
+interrupted. With ``--json``, every exit prints one JSON report with the command's keys.
 
 ``codemeta-drift export [checkout] --tag TAG [--out FILE] [--schemas DIR]`` writes the
 mapping export from the commit of tag TAG, never the working tree, since every row says
@@ -25,6 +26,7 @@ import csv
 import fnmatch
 import json
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -42,7 +44,17 @@ JSON_VERSION = 1
 
 EXIT_FINDINGS, EXIT_USAGE, EXIT_CANNOT_RUN, EXIT_INTERRUPTED = 1, 2, 3, 130
 
-READ_ERRORS = (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError, RecursionError, csv.Error)
+READ_ERRORS = (
+    OSError,
+    ValueError,
+    KeyError,
+    IndexError,
+    TypeError,
+    AttributeError,
+    RecursionError,
+    csv.Error,
+    re.error,
+)
 """What a missing, unreadable or malformed input raises: the command could not run (exit 3), never exit 1."""
 
 INPUTS = (
@@ -85,18 +97,42 @@ EXAMPLES = {
 JSON_ERRORS = False
 """Set by ``main`` when the command line asks for JSON: a parse error is then a report on standard output."""
 
+HUB_COMMANDS = ("pair", "sssom", "crosswalk", "coverage")
+
+EMPTY: dict[str, dict[str, object]] = {
+    "check": {"findings": []},  # and "tool", read only when a report is printed
+    "export": {"mapping": None, "findings": []},
+    "watch": {"issues": [], "findings": []},
+    "pair": {"rows": []},
+    "sssom": {"text": None},
+    "crosswalk": {"text": None},
+    "coverage": {"codemeta_tag": None, "generator": None, "formats": [], "terms": [], "statuses": {}, "cells": []},
+    "hub": {},  # no subcommand yet
+}
+"""Each command's JSON report keys with no results, so an error report carries them too (docs/checks.md)."""
+
+COMMAND = "check"
+"""Set by ``main``: the command running, a key of EMPTY."""
+
+
+def empty_fields() -> dict[str, object]:
+    """The running command's report fields when it has no results."""
+    return {"tool": generator(), **EMPTY[COMMAND]} if COMMAND == "check" else EMPTY[COMMAND]
+
 
 class JsonParser(argparse.ArgumentParser):
     """An ArgumentParser whose usage errors are ``json_report`` errors when the run asked for JSON."""
 
-    check_report = False
+    def __init__(self, **kwargs: Any) -> None:  # noqa: ANN401 - argparse's own
+        """Refuse abbreviated options: a prefix that works today breaks when a longer option is added."""
+        kwargs.setdefault("allow_abbrev", False)
+        super().__init__(**kwargs)
 
     def error(self, message: str) -> NoReturn:
         """Exit 2 with the message, as a JSON error carrying the usage line as its help when JSON was asked for."""
         if not JSON_ERRORS:
             super().error(message)
-        fields = {"tool": generator(), "findings": []} if self.check_report else {}
-        print(json_report(fields, [{"message": message, "help": self.format_usage().strip()}]), end="")
+        print(json_report(empty_fields(), [{"message": message, "help": self.format_usage().strip()}]), end="")
         self.exit(EXIT_USAGE)
 
 
@@ -131,7 +167,7 @@ def read_text(path: Path) -> str:
 def fail(code: int, message: str, *, as_json: bool, help_: str | None = None, **fields: object) -> int:
     """Report why a command could not run or was misused: a JSON error on stdout, or a line on standard error."""
     if as_json:
-        print(json_report(fields, [{"message": message, "help": help_}]), end="")
+        print(json_report({**empty_fields(), **fields}, [{"message": message, "help": help_}]), end="")
     else:
         print(f"codemeta-drift: {message}", file=sys.stderr)
     return code
@@ -231,7 +267,7 @@ def export_main(argv: list[str]) -> int:
         )
         if args.out:
             target = args.out
-            args.out.write_text(text, encoding="utf-8")
+            args.out.write_text(text, encoding="utf-8", newline="\n")
     except subprocess.CalledProcessError as err:
         return fail(EXIT_CANNOT_RUN, f"cannot read {target}: {err.stderr.decode().strip()}", as_json=args.json)
     except READ_ERRORS as err:
@@ -249,7 +285,7 @@ def coverage_text(mapping: dict, checkout: Path | None, *, as_json: bool) -> str
 
     validate_mapping(mapping)  # before git sees its codemeta_tag
     try:
-        files = read_ref(checkout, mapping["codemeta_tag"]) if checkout else None
+        files = read_ref(checkout, f"refs/tags/{mapping['codemeta_tag']}") if checkout else None
     except subprocess.CalledProcessError as err:
         msg = f"cannot read {checkout}: {err.stderr.decode().strip()}"
         raise ValueError(msg) from err
@@ -268,7 +304,7 @@ def hub_parser() -> argparse.ArgumentParser:
         **help_ending(f"formats for --format, --from and --to: {', '.join(ids)}"),
     )
     commands = parser.add_subparsers(dest="command", required=True, parser_class=JsonParser)
-    for name in ("pair", "sssom", "crosswalk", "coverage"):
+    for name in HUB_COMMANDS:
         command = commands.add_parser(name, **example(name))
         command.add_argument("mapping", type=Path, help="a mapping JSON export, or - for standard input")
         command.add_argument("--out", type=Path, help="write here instead of standard output")
@@ -314,12 +350,14 @@ def hub_main(argv: list[str]) -> int:
         if args.json and args.command != "coverage":
             text = json_report({"rows": rows} if rows is not None else {"text": text})
         if args.out:
-            args.out.write_text(text, encoding="utf-8")
+            args.out.write_text(text, encoding="utf-8", newline="\n")
             return 0
     except UsageError as err:
         return fail(EXIT_USAGE, str(err), as_json=args.json)
     except (OSError, ValueError, RecursionError) as err:
         return fail(EXIT_CANNOT_RUN, str(err), as_json=args.json)
+    except READ_ERRORS as err:
+        return fail(EXIT_CANNOT_RUN, f"{type(err).__name__}: {err}", as_json=args.json)
     print(text, end="")  # outside the try, as in export_main
     return 0
 
@@ -329,7 +367,7 @@ def watch_main(argv: list[str]) -> int:
     from codemeta_drift.watcher import issue_plans, pin_ref, schema_changes  # noqa: PLC0415 - only watch needs this
 
     parser = command_parser("watch", "codemeta-drift watch", "Preview schema and pin issues offline, as a JSON report.")
-    parser.add_argument("checkout", type=Path)
+    parser.add_argument("checkout", type=Path, help="root of a codemeta clone")
     parser.add_argument("--tag", required=True, help="CodeMeta tag used for the curated export")
     parser.add_argument("--before", required=True, type=Path, help="previous schema directory")
     parser.add_argument("--after", required=True, type=Path, help="new schema directory")
@@ -369,18 +407,26 @@ def watch_main(argv: list[str]) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     """Run every check on one snapshot and print the findings, or run a subcommand."""
-    global JSON_ERRORS  # noqa: PLW0603 - the parsers' error() has no other way to see the command line
+    global JSON_ERRORS, COMMAND  # noqa: PLW0603 - the parsers' error() has no other way to see the command line
     argv = sys.argv[1:] if argv is None else argv
     JSON_ERRORS = "--json" in argv or argv[:1] == ["watch"]
     commands = {"hub": hub_main, "watch": watch_main, "export": export_main}
+    first, second = [*argv, "", ""][:2]
+    COMMAND = second if first == "hub" and second in HUB_COMMANDS else first if first in commands else "check"
     try:
-        if argv and argv[0] in commands:
-            return commands[argv[0]](argv[1:])
+        if first in commands:
+            return commands[first](argv[1:])
         return check_main(argv)
     except KeyboardInterrupt:
-        with contextlib.suppress(OSError):  # an unwritable stderr must not turn Ctrl-C into exit 3
+        with contextlib.suppress(OSError):  # an unwritable stream must not turn Ctrl-C into exit 3
+            if JSON_ERRORS:
+                print(json_report(empty_fields(), [{"message": "interrupted", "help": None}]), end="")
             print("codemeta-drift: interrupted", file=sys.stderr)
         return EXIT_INTERRUPTED
+    except OSError:  # the commands catch their own read and write errors, so this is standard output: entry()'s
+        raise
+    except Exception as err:  # noqa: BLE001 - a bug still exits 3 with a report, never a traceback with 1
+        return fail(EXIT_CANNOT_RUN, f"{type(err).__name__}: {err}", as_json=JSON_ERRORS)
 
 
 class VersionAction(argparse.Action):
@@ -404,7 +450,6 @@ class VersionAction(argparse.Action):
 def check_main(argv: list[str]) -> int:
     """Run every check on one snapshot and print the findings."""
     parser = command_parser("check", "codemeta-drift", "Report where CodeMeta's files disagree.")
-    parser.check_report = True
     parser.epilog = (
         f"{parser.epilog}\n\n"
         "codemeta-drift export --help for mapping JSON\n"
@@ -419,7 +464,7 @@ def check_main(argv: list[str]) -> int:
 
     # A malformed file must not exit 1, which means drift.
     def cannot_run(message: str, help_: str | None = None) -> int:
-        return fail(EXIT_CANNOT_RUN, message, as_json=args.json, help_=help_, tool=generator(), findings=[])
+        return fail(EXIT_CANNOT_RUN, message, as_json=args.json, help_=help_)
 
     try:
         files = read_ref(args.checkout, args.ref) if args.ref else read_dir(args.checkout)

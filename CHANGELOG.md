@@ -7,12 +7,18 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Upgrade
+
+- Spell options in full: abbreviations such as `--js` are now usage errors (exit 2).
+
 ### Changed
 
 - Aligned the coverage page, documentation, favicon, logo, and social card with the shared University Press / Monograph visual family (warm rag paper `#f4f1ea`, 2px ink-ruled docs header, Venetian red `#a42420` accent, and offset-bars mark).
 - Aligned the tools and help across Lookup, Compare and Matrix. Compare's selectors also head the
   path columns. Lookup shows a single match directly and ranks exact matches first.
 - The Matrix uses more room for rows and keeps its filters and key compact.
+- With `--json`, every exit prints one report with the command's keys, error exits and Ctrl-C
+  included. An unexpected error exits 3 with a report, not 1 with a traceback.
 
 ### Fixed
 
@@ -23,6 +29,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   writing all drafts.
 - `cff-preferred` rows are checked against the CFF schema's `reference` definition, in `export --schemas` and the
   watcher.
+- `hub coverage --codemeta` reads the export's CodeMeta tag, not a branch with the same name.
+- `export --out` and `hub --out` write LF line endings on Windows too.
 - Matrix field labels wrap within their columns instead of overlapping neighboring headers.
 - A Lookup link whose format is unavailable no longer displays another format's crosswalk. The
   property search stays in place. Entries without a reviewed path no longer show `null`.
