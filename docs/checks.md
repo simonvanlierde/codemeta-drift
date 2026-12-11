@@ -49,7 +49,7 @@ It imports only the standard library, so another repository can vendor it.
 
 ## Read the output
 
-With the [command installed](https://github.com/simonvanlierde/codemeta-drift/blob/main/README.md#try-it), check the CodeMeta checkout:
+With the [command installed](index.md#check-codemetas-files), check the CodeMeta checkout:
 
 ```sh
 codemeta-drift codemeta

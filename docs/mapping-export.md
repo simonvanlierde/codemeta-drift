@@ -17,7 +17,7 @@ in the [write profiles](write-profiles.md).
 ## Export a mapping
 
 Install with `uv tool install codemeta-drift`. The command needs a CodeMeta checkout that has the
-tag, as in the [quick start](https://github.com/simonvanlierde/codemeta-drift/blob/main/README.md#try-it):
+tag, as in the [quick start](index.md#check-codemetas-files):
 
 ```sh
 codemeta-drift export codemeta --tag 4.0 --out mapping-4.0.json

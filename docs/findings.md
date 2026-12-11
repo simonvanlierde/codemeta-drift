@@ -4,7 +4,7 @@ description: "A dated report of where CodeMeta's context, definitions, property 
 
 # Findings in the checked CodeMeta snapshots
 
-This is a dated report, not a live status page. To see what remains, with the [command installed](https://github.com/simonvanlierde/codemeta-drift/blob/main/README.md#try-it), check a current CodeMeta checkout:
+This is a dated report, not a live status page. To see what remains, with the [command installed](index.md#check-codemetas-files), check a current CodeMeta checkout:
 
 ```sh
 codemeta-drift codemeta

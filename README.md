@@ -53,6 +53,8 @@ The matrix also has a `resourceType` column, which has no CodeMeta property, so 
 cell for it, and a column for each reviewed citation field. CodeMeta has no crosswalk at all for
 `pyproject.toml`, `typst.toml`, Quarto extensions, Composer, RIS, EndNote, RO-Crate, Croissant,
 the Crossref and arXiv APIs, or a CFF preferred citation.
+[Crosswalk coverage](https://github.com/simonvanlierde/codemeta-drift/blob/main/docs/coverage.md#what-the-counts-cover)
+relates these counts to the page's.
 
 The [coverage page](https://simonvanlierde.com/codemeta-drift/) gives the reason for each
 correction and checks CodeMeta's main branch each week. It also lists the 10 crosswalks I haven't
@@ -113,15 +115,7 @@ The pages below are also a searchable site at <https://simonvanlierde.com/codeme
 
 ## Development
 
-From a codemeta-drift checkout, with uv, [just](https://just.systems) and Node installed (`just site-smoke`, the coverage page's browser test, also needs [pnpm](https://pnpm.io)):
-
-```sh
-uv sync
-just check
-```
-
-The [development guide](https://github.com/simonvanlierde/codemeta-drift/blob/main/docs/development.md) covers hooks, fixture updates and mutation
-testing. [CONTRIBUTING.md](https://github.com/simonvanlierde/codemeta-drift/blob/main/.github/CONTRIBUTING.md) has the commit and sign-off rules.
+The [development guide](https://github.com/simonvanlierde/codemeta-drift/blob/main/docs/development.md) covers setup, tests and maintainer tasks, and [CONTRIBUTING.md](https://github.com/simonvanlierde/codemeta-drift/blob/main/.github/CONTRIBUTING.md) the commit, sign-off and release rules.
 
 ## License
 

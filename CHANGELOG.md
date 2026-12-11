@@ -43,6 +43,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- The docs open with a start-here path for each reader: check CodeMeta's files, use the mapping in a tool,
+  or look up a crosswalk cell on the coverage page.
 - The DataCite XML write profile starts with `"schema_version": 1`, like the bibliography profile.
 - The `pep621` `codeRepository` row knows the aliases of the well-known `source` label (`sourcecode`,
   `github`) and ranks them as the `pkg-info` row does, so pyproject.toml and its PKG-INFO give the same URL.
