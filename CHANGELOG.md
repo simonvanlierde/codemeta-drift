@@ -10,6 +10,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Upgrade
 
 - Spell options in full: abbreviations such as `--js` are now usage errors (exit 2).
+
 ### Added
 
 - The mapping export has a `cff-1.2.0` `author.name` row, `authors[].name`, so a tool can read and write an
