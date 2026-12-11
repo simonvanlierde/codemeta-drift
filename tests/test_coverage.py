@@ -203,8 +203,8 @@ def test_counts_for_the_crosswalks(mapping: dict):
         "3.1": {
             "as-is": 112,
             "scope": 42,
-            "notation": 81,
-            "corrected": 75,
+            "notation": 82,
+            "corrected": 74,
             "added": 110,
             "no field": 220,
             "no term": 11,
@@ -212,8 +212,8 @@ def test_counts_for_the_crosswalks(mapping: dict):
         "4.0": {
             "as-is": 121,
             "scope": 44,
-            "notation": 81,
-            "corrected": 80,
+            "notation": 82,
+            "corrected": 79,
             "added": 111,
             "no field": 241,
             "no term": 11,

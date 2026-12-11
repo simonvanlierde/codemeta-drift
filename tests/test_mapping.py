@@ -350,6 +350,7 @@ def test_example_null_rows():
         | {
             ("publiccode-0.8", t)
             for t in (
+                "description",
                 "author",
                 "author.givenName",
                 "author.familyName",

@@ -139,6 +139,21 @@
    "expected": []
   },
   {
+   "name": "[] on a map keyed by language selects nothing: publiccode.yml's description",
+   "path": "description[].shortDescription",
+   "document": {
+    "description": {
+     "en": {
+      "shortDescription": "Cleans tide-gauge records."
+     },
+     "it": {
+      "shortDescription": "Pulisce i dati mareografici."
+     }
+    }
+   },
+   "expected": []
+  },
+  {
    "name": "[k=v] keeps every match, in order",
    "path": "identifiers[type=doi].value",
    "document": {
@@ -2372,7 +2387,6 @@
    "name": "publiccode.yml: the licence under legal",
    "path": "legal.license",
    "document": {
-    "publiccodeYmlVersion": "0.4",
     "name": "tidewater",
     "url": "https://example.org/carberry/tidewater.git",
     "legal": {

@@ -79,6 +79,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the two agree when a property name repeats in the table (`name` under Thing and under Person).
 - `check` and `export` read a CodeMeta CSV file with CR-only line endings, and stop on an unterminated quote
   rather than read the rest of the file as one cell.
+- The `publiccode-0.8` `description` row is now null. Its path, `description[].shortDescription`, read nothing
+  from a real publiccode.yml, whose `description` is keyed by language tag with no language required. Pick a
+  language under `description` and read its `shortDescription`.
 - The schema watcher and `watch` accept citesync's `git describe` pin, such as `v0.11.0-11-g90ad62e`, as
   its base release. The poll checks pinned hashes at the `commit` line. Any other ref gives a "could not run" draft.
 - A failing poll section, such as one source's server error, no longer discards the other sections' drafts.

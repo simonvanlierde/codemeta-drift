@@ -582,3 +582,25 @@ def test_arxiv_citation_rows_read_the_vector_document() -> None:
         "relatedDoi": ["10.5555/carberry.cracks"],
     }
     assert {t: resolve(document, p) for t, p in paths.items()} == expected
+
+
+@pytest.mark.parametrize("tag", ["3.1", "4.0"])
+def test_publiccode_rows_read_a_spec_shaped_file(tag: str) -> None:
+    rows = json.loads((ROOT / f"examples/mapping-{tag}.json").read_text("utf-8"))["rows"]
+    paths = {r["term"]: r["path"] for r in rows if r["format"] == "publiccode-0.8" and r["path"]}
+    document = {
+        "name": "tidewater",
+        "url": "https://example.org/carberry/tidewater.git",
+        "softwareVersion": "2.1.0",
+        "releaseDate": "2026-03-14",
+        "legal": {"license": "AGPL-3.0-or-later"},
+        # Keyed by BCP 47 tag, so no path in the grammar reads it for an arbitrary language.
+        "description": {"en": {"shortDescription": "Cleans tide-gauge records."}},
+    }
+    assert {t: resolve(document, p) for t, p in paths.items()} == {
+        "name": ["tidewater"],
+        "version": ["2.1.0"],
+        "license": ["AGPL-3.0-or-later"],
+        "codeRepository": ["https://example.org/carberry/tidewater.git"],
+        "datePublished": ["2026-03-14"],
+    }
