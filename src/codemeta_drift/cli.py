@@ -482,7 +482,7 @@ def check_main(argv: list[str]) -> int:
     return EXIT_FINDINGS if any(f.code != "SKIPPED" for f in findings) else 0
 
 
-def entry() -> NoReturn:
+def entry() -> NoReturn:  # pragma: no mutate block - runs only in a child process, which mutmut does not trace
     """The ``codemeta-drift`` command: run ``main``, and after Ctrl-C die of SIGINT, as the shell expects.
 
     A shell loop stops on Ctrl-C only when the command was killed by the signal; exit code 130 alone

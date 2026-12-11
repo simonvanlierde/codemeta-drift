@@ -1,6 +1,5 @@
 # Mutants that `just mutation` allows to survive, one per line, then the reason.
 # Mutant numbers shift when their function changes: rerun and recheck each line then.
-# cli.entry runs only in a child process, which mutmut does not trace, so its mutants stay "no tests".
 codemeta_drift.checks.x_column_diff__mutmut_6  autojunk=None is falsy, so difflib treats it as False
 codemeta_drift.export.x_generator__mutmut_9  distribution names are case-insensitive
 codemeta_drift.export.x_derive__mutmut_3  a term has at most one dot (the schema's term pattern), so partition and rpartition agree
