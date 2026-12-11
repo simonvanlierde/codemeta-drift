@@ -12,6 +12,9 @@ with no path and no curated row, or a path not in its format's schema), printed 
 error so standard output is never a partial file. A TAG with no curated rows is a usage error.
 ``--json`` makes standard output one JSON report instead (docs/checks.md, "Read JSON output").
 
+``codemeta-drift export diff OLD NEW [--json]`` lists the rows, context terms and term ranges that differ
+between two mapping exports. It exits 0 whatever it finds: the changes are its output, not findings.
+
 ``codemeta-drift hub {pair,sssom,crosswalk,coverage} MAPPING`` joins a mapping export into a pair's
 field correspondences, a CodeMeta-layout crosswalk, SSSOM or coverage (``hub --help`` lists the options).
 
@@ -82,6 +85,7 @@ EXIT_CODES = "exit codes: 0 done, 1 findings, 2 usage error, 3 could not run, 13
 EXAMPLES = {
     "check": "codemeta-drift ../codemeta --json",
     "export": "codemeta-drift export ../codemeta --tag 4.0 --out mapping-4.0.json",
+    "diff": "codemeta-drift export diff old/mapping-4.0.json mapping-4.0.json",
     "watch": (
         "codemeta-drift watch ../codemeta --tag 4.0 --before old --after new "
         "--citesync-source MAPPING_SOURCE --latest v0.11.0 --existing issue-titles.json"
@@ -102,6 +106,13 @@ HUB_COMMANDS = ("pair", "sssom", "crosswalk", "coverage")
 EMPTY: dict[str, dict[str, object]] = {
     "check": {"findings": []},  # and "tool", read only when a report is printed
     "export": {"mapping": None, "findings": []},
+    "diff": {
+        "added": [],
+        "removed": [],
+        "changed": [],
+        "context_terms": {"added": [], "removed": []},
+        "term_ranges": {},
+    },
     "watch": {"issues": [], "findings": []},
     "pair": {"rows": []},
     "sssom": {"text": None},
@@ -236,6 +247,7 @@ def read_ref(root: Path, ref: str) -> dict[str, str]:
 def export_main(argv: list[str]) -> int:
     """Write the mapping export for one CodeMeta tag, or list the cells that block it."""
     parser = command_parser("export", "codemeta-drift export", "Write a mapping export.")
+    parser.epilog = f"{parser.epilog}\n\ncodemeta-drift export diff --help to compare two exports"
     parser.add_argument("checkout", type=Path, nargs="?", default=Path(), help="root of a codemeta clone (default: .)")
     parser.add_argument("--tag", required=True, help="the CodeMeta release tag to read; picks the curated rows")
     parser.add_argument("--out", type=Path, help="write here instead of standard output")
@@ -275,6 +287,35 @@ def export_main(argv: list[str]) -> int:
     # Outside the try, as in every subcommand: a stdout that fails is entry()'s to report, quietly for a closed pipe.
     if not args.out:
         print(text, end="")
+    return 0
+
+
+def diff_main(argv: list[str]) -> int:
+    """Print what changed between two mapping exports."""
+    from codemeta_drift.diff import diff, text, validate_terms  # noqa: PLC0415 - only export diff needs this
+    from codemeta_drift.hub import validate_mapping  # noqa: PLC0415 - only export diff needs this
+
+    parser = command_parser(
+        "diff",
+        "codemeta-drift export diff",
+        "List the rows (by format and term), context terms and term ranges that differ between two mapping exports. "
+        "Exits 0 whatever it finds.",
+    )
+    parser.add_argument("old", type=Path, help="the earlier mapping JSON export, or - for standard input")
+    parser.add_argument("new", type=Path, help="the later mapping JSON export, or - for standard input")
+    parser.add_argument("--json", action="store_true", help="write a JSON report instead of one line per change")
+    args = parser.parse_args(argv)
+    mappings = []
+    try:
+        for path in (args.old, args.new):
+            target = path
+            mappings.append(json.loads(read_text(path)))
+            validate_mapping(mappings[-1])
+            validate_terms(mappings[-1])
+        result = diff(*mappings)
+    except READ_ERRORS as err:
+        return fail(EXIT_CANNOT_RUN, f"cannot read {target}: {type(err).__name__}: {err}", as_json=args.json)
+    print(json_report(result) if args.json else text(result), end="")  # outside the try, as in export_main
     return 0
 
 
@@ -413,7 +454,12 @@ def main(argv: list[str] | None = None) -> int:
     commands = {"hub": hub_main, "watch": watch_main, "export": export_main}
     first, second = [*argv, "", ""][:2]
     COMMAND = second if first == "hub" and second in HUB_COMMANDS else first if first in commands else "check"
+    # NOTE: so a checkout directory named diff needs ./diff after export.
+    if first == "export" and second == "diff":
+        COMMAND = "diff"
     try:
+        if COMMAND == "diff":
+            return diff_main(argv[2:])
         if first in commands:
             return commands[first](argv[1:])
         return check_main(argv)

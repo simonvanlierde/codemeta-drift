@@ -42,6 +42,21 @@ jobs:
           version: "0.13.9"
           python-version: "3.14"
       - run: uv sync --locked
+      # Lists each changed mapping export's row changes in the job summary; reads the base commit only.
+      - if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: |
+          git fetch --quiet --depth=1 origin "$BASE"
+          git diff --name-only --diff-filter=M "$BASE" HEAD -- 'examples/mapping-*.json' | while read -r file; do
+            {
+              echo "### \`$file\`"
+              echo '```text'
+              uv run codemeta-drift export diff <(git show "$BASE:$file") "$file" </dev/null
+              echo '```'
+            } >>"$GITHUB_STEP_SUMMARY"
+          done
       # The runner's own Node: these tests import plain modules and need no packages.
       - run: node --test site/*.test.mjs
       # Read only through git, never run: the build reads CodeMeta's files as data, at main and at the

@@ -115,7 +115,7 @@ local poll. A local `--publish` run uses `gh` credentials and must not run besid
 
 ## Mutation tests
 
-`just mutation` tests modified copies of `checks.py`, `cli.py`, `conformance.py`, `coverage.py`, `export.py`, `hub.py`, `paths.py`, `poll.py` and `watcher.py`.
+`just mutation` tests modified copies of `checks.py`, `cli.py`, `conformance.py`, `coverage.py`, `diff.py`, `export.py`, `hub.py`, `paths.py`, `poll.py` and `watcher.py`.
 The full run fails on unlisted survivors and lists mutants with no tests as uncovered.
 List a mutation that cannot alter behaviour, with its reason, in [`tests/mutation-baseline.txt`](https://github.com/simonvanlierde/codemeta-drift/blob/main/tests/mutation-baseline.txt).
 The command also fails when tests catch a listed mutation.

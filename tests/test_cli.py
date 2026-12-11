@@ -695,6 +695,7 @@ EXAMPLE = str(ROOT / "examples/mapping-4.0.json")
 DOCUMENTED_KEYS = {
     "check": {"tool", "findings"},
     "export": {"mapping", "findings"},
+    "diff": {"added", "removed", "changed", "context_terms", "term_ranges"},
     "watch": {"issues", "findings"},
     "pair": {"rows"},
     "sssom": {"text"},
@@ -706,6 +707,7 @@ DOCUMENTED_KEYS = {
 CORE_CALLS = {
     "check": "codemeta_drift.cli.check",
     "export": "codemeta_drift.cli.export",
+    "diff": "codemeta_drift.diff.diff",
     "watch": "codemeta_drift.cli.export",
     "pair": "codemeta_drift.hub.pair_rows",
     "sssom": "codemeta_drift.hub.sssom",
@@ -719,6 +721,7 @@ def _json_argv(command: str, repo: Path, tmp_path: Path) -> list[str]:
     return {
         "check": [str(repo), "--json"],
         "export": ["export", str(repo), "--tag", "4.0", "--json"],
+        "diff": ["export", "diff", EXAMPLE, EXAMPLE, "--json"],
         "watch": _watch_args(tmp_path, repo, tag="4.0"),
         "pair": ["hub", "pair", EXAMPLE, "--from", "pep621", "--to", "cargo", "--json"],
         "sssom": ["hub", "sssom", EXAMPLE, "--json"],
