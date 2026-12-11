@@ -14,8 +14,10 @@ from codemeta_drift.checks import (
     Finding,
     check,
     code_span,
+    context_prefixes,
     context_types,
     csv_rows,
+    expand,
     term_ranges,
 )
 from codemeta_drift.export import class_parents
@@ -488,6 +490,21 @@ def test_a_full_and_a_prefixed_codemeta_iri_are_one_address(context: str, define
     assert ranges["readme"] == ["CreativeWork"]
     assert [f.code for f in findings] == ["RANGE_MISMATCH"]
     assert "DEFINITION_IRI" not in [code for code, _ in codes(files)]
+
+
+@pytest.mark.parametrize(
+    ("iri", "full"),
+    [
+        ("codemeta:readme", "https://w3id.org/codemeta/terms/readme"),
+        ("ex:readme", "https://example.org/vocab#readme"),  # a namespace may end in # as well as /
+        ("codemeta:a:b", "https://w3id.org/codemeta/terms/a:b"),  # the prefix ends at the first colon
+        ("https://w3id.org/codemeta/terms/readme", "https://w3id.org/codemeta/terms/readme"),
+        ("other:readme", "other:readme"),
+    ],
+)
+def test_expand_uses_the_contexts_own_prefixes(iri: str, full: str):
+    files = snapshot(context={"@context": {**CONTEXT, "ex": "https://example.org/vocab#"}})
+    assert expand(iri, context_prefixes(files)) == full
 
 
 @pytest.mark.parametrize("context", ["codemeta:readme", "https://w3id.org/codemeta/terms/readme"])
