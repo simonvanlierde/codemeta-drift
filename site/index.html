@@ -51,9 +51,10 @@
       <button type="button" role="tab" id="tab-route" aria-controls="panel-route" aria-selected="false" tabindex="-1">Compare</button>
       <button type="button" role="tab" id="tab-matrix" aria-controls="panel-matrix" aria-selected="false" tabindex="-1">Matrix</button>
     </div>
-    <label class="release-control" id="release-control" hidden><span class="release-label">Release</span>
-      <span class="select-control"><select id="release-picker" aria-label="CodeMeta release"></select></span>
-    </label>
+    <nav class="release-control" id="release-control" aria-label="CodeMeta release" hidden>
+      <span class="release-label" aria-hidden="true">Release</span>
+      <ul class="tags" id="releases"></ul>
+    </nav>
   </div>
   <p id="release-notice" class="hint" hidden></p>
 
@@ -79,10 +80,9 @@
           </button>
         </div>
       </div>
-      <div class="field format-field">
+      <div class="field">
         <label for="reference-format">Format</label>
         <span class="select-control"><select id="reference-format"></select></span>
-        <a id="reference-source" aria-label="CSV for the selected crosswalk" title="Open the full crosswalk CSV">CSV</a>
       </div>
     </div>
     <p id="reference-notice" class="hint" role="status" hidden></p>
@@ -92,6 +92,7 @@
         <div class="reference-meta">
           <p id="reference-summary"></p>
           <p id="reference-count-status" class="vh" role="status"></p>
+          <a id="reference-source" aria-label="CSV for the selected crosswalk" title="Open the full crosswalk CSV">CSV</a>
         </div>
         <div id="reference-columns" class="reference-columns" aria-hidden="true" hidden>
           <span>Property</span><span>Published field</span>
@@ -148,7 +149,7 @@
       <div class="scroll" role="region" tabindex="0" aria-label="Coverage matrix" aria-describedby="matrix-help">
         <table id="matrix"><caption class="vh">Formats by mapping term, with one status per cell.</caption></table>
       </div>
-      <p id="matrix-help" class="vh">Use the arrow keys, Home and End to move between cells. Press Enter to inspect a cell, and Tab to reach its details.</p>
+      <p id="matrix-help" class="vh">Use the arrow keys, Home and End to move between cells. Press Enter to inspect a cell, and Tab to reach its details. Escape closes them.</p>
       <p id="picked" class="vh" role="status"></p>
       <aside id="detail" class="detail" aria-label="Cell details">
         <p class="hint">Choose a cell to see the reviewed path and CodeMeta’s original entry.</p>

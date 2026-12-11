@@ -1,6 +1,7 @@
 // Loads the built coverage page (SITE_DIR, default _site, with the docs in _site/docs) in Chromium: no page
 // errors, a filled matrix, no page-wide horizontal scroll, no axe violations, 44px summaries, the Lookup
-// links and count announcement, and the theme shared with the docs. Run with `just site-smoke`, which builds _site first.
+// links and count announcement, the theme shared with the docs, the release links, field ids, and keyboard,
+// phone-width and forced-colour checks. Run with `just site-smoke`, which builds _site first.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -152,8 +153,9 @@ describe("lookup and theme", { concurrency: true }, () => {
         });
       });
       await page.locator("#reference-search").pressSequentially("author", { delay: 60 });
-      // The count settles 500ms after the last keystroke.
-      await page.waitForTimeout(900);
+      // The count settles 500ms after the last keystroke: wait for it, then one more settle window for a repeat.
+      await page.waitForFunction(() => window.said.length > 0);
+      await page.waitForTimeout(600);
       const said = await page.evaluate(() => window.said);
       assert.equal(said.length, 1, `announced ${JSON.stringify(said)}`);
       assert.ok(said[0].trim(), "the announcement has text");
@@ -172,6 +174,9 @@ describe("lookup and theme", { concurrency: true }, () => {
       assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), "dark");
       await page.goto(`${base}/docs/`);
       await page.waitForFunction(() => document.body.dataset.mdColorScheme === "slate", null, { timeout: 5000 });
+      // Each theme radio is named for its own mode, so the checked one says the mode in use.
+      assert.equal(await page.getByRole("radio", { name: "Dark theme" }).isChecked(), true);
+      assert.equal(await page.getByRole("radio", { name: "Light theme" }).isChecked(), false);
     } finally {
       await context.close();
     }
@@ -231,6 +236,148 @@ describe("matrix marks and details", { concurrency: true }, () => {
       assert.notEqual(await padding(), "auto");
     } finally {
       await narrow.context.close();
+    }
+  });
+});
+
+const ready = (page) => page.locator("#load-status").waitFor({ state: "hidden" });
+
+describe("links, keyboard and narrow views", { concurrency: true }, () => {
+  test("a release link keeps the view, and one release shows no links", async () => {
+    const { tags } = JSON.parse(await readFile(join(root, "data.json"), "utf8"));
+    const hash = "#reference/crosswalks%2FDataCite.csv";
+    const { context, page } = await open(`${base}/${hash}`);
+    try {
+      await ready(page);
+      const links = page.locator("#releases a");
+      assert.deepEqual(await links.allTextContents(), tags);
+      assert.equal(await page.locator('#releases [aria-current="page"]').textContent(), tags.at(-1));
+      // A link, not a select: an arrow key on it changes nothing.
+      await links.first().focus();
+      await page.keyboard.press("ArrowDown");
+      assert.equal(page.url(), `${base}/${hash}`);
+      await links.first().click();
+      await page.waitForURL(`${base}/?tag=${tags[0]}${hash}`);
+      await ready(page);
+      assert.equal(await page.locator('#releases [aria-current="page"]').textContent(), tags[0]);
+      // With one release there is nothing to switch to.
+      await page.route("**/data.json", async (route) => {
+        const response = await route.fetch();
+        route.fulfill({ response, json: { ...(await response.json()), tags: tags.slice(-1) } });
+      });
+      await page.goto(`${base}/#matrix`);
+      await ready(page);
+      assert.equal(await page.locator("#release-control").isHidden(), true);
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("a failed older release names itself and keeps the release links", async () => {
+    const { tags } = JSON.parse(await readFile(join(root, "data.json"), "utf8"));
+    const { context, page } = await open("about:blank");
+    try {
+      await page.route(`**/data-${tags[0]}.json`, (route) => route.fulfill({ status: 404 }));
+      await page.goto(`${base}/?tag=${tags[0]}`);
+      await page.getByText(`Could not load CodeMeta ${tags[0]}. Choose another release`).waitFor();
+      assert.equal(await page.locator("#release-control").isVisible(), true);
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("field ids open their cell, a retired one with a note, and lookup rows leave the URL alone", async () => {
+    const { hub } = JSON.parse(await readFile(join(root, "data.json"), "utf8"));
+    const [path, term] = Object.entries(hub)[0];
+    const { context, page } = await open("about:blank");
+    const focused = () => page.evaluate(() => ({ ...document.activeElement.dataset }));
+    try {
+      await page.goto(`${base}/#field/codemeta/${encodeURIComponent(path)}`);
+      await ready(page);
+      assert.equal((await focused()).term, term);
+      await page.goto("about:blank");
+      await page.goto(`${base}/#field/datacite/${encodeURIComponent("rightsList[].rightsUri")}`);
+      await ready(page);
+      const retired = await focused();
+      assert.deepEqual([retired.format, retired.term], ["datacite", "license"]);
+      await page.getByText("This link names a retired mapping").waitFor();
+      // Opening and closing a Lookup row changes neither the address nor the history.
+      await page.goto(`${base}/`);
+      await ready(page);
+      const before = await page.evaluate(() => [location.href, history.length]);
+      await page.locator("#reference-rows .reference-row").first().click();
+      await page.locator("#reference-answer .reference-answer-heading button").click();
+      assert.deepEqual(await page.evaluate(() => [location.href, history.length]), before);
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("at 320px the focused cell stays in view, Close stays one line and the CSV link is a full target", async () => {
+    const { context, page } = await open(`${base}/#matrix`, { viewport: { height: 640, width: 320 } });
+    try {
+      await ready(page);
+      assert.equal(await page.locator("#matrix thead th.tally").textContent(), "As written");
+      // Columns that are not CodeMeta properties say so, in the matrix and in Compare.
+      assert.ok(await page.locator("#matrix thead th.term small").count() > 0);
+      const named = await page.locator("#matrix .cell[data-path]:not([data-path=''])").first()
+        .evaluate((b) => [b.dataset.path, b.getAttribute("aria-label")]);
+      assert.ok(named[1].includes(`, path ${named[0]}`), named[1]);
+      await page.locator("#matrix .cell").first().focus();
+      const hidden = [];
+      for (let i = 0; i < 6; i++) {
+        // biome-ignore lint/performance/noAwaitInLoops: each key press moves on from the last.
+        await page.keyboard.press("ArrowRight");
+        hidden.push(await page.evaluate(() => {
+          const cell = document.activeElement.getBoundingClientRect();
+          const scroll = document.querySelector(".scroll");
+          const box = scroll.getBoundingClientRect();
+          const format = document.querySelector("#matrix tbody th[scope=row]").getBoundingClientRect();
+          const inside = cell.left >= format.right - 1 && cell.right <= box.left + scroll.clientLeft + scroll.clientWidth + 1;
+          return inside ? null : `${document.activeElement.getAttribute("aria-label")} at ${cell.left}-${cell.right}`;
+        }));
+      }
+      assert.deepEqual(hidden.filter(Boolean), []);
+      await page.locator("#tab-reference").click();
+      const csv = await page.locator("#reference-source").boundingBox();
+      assert.ok(csv.width >= 44 && csv.height >= 44, `the CSV link is ${csv.width}x${csv.height}`);
+      // Field names break at camelCase, as property names do, not at any letter.
+      assert.ok(await page.locator(".reference-preview code wbr").count() > 0);
+      await page.locator("#reference-rows .reference-row").first().click();
+      const lines = await page.locator("#reference-answer .reference-answer-heading button").evaluate((b) => {
+        const range = document.createRange();
+        range.selectNodeContents(b);
+        return range.getClientRects().length;
+      });
+      assert.equal(lines, 1);
+      // Compare's selects head the path columns, so they stay in view down the list.
+      await page.locator("#tab-route").click();
+      // Two citation formats, which share the extra citation columns.
+      await page.locator("#from").selectOption("cff-1.2.0");
+      await page.locator("#to").selectOption("datacite");
+      assert.ok(await page.locator("#route-list .hub small").count() > 0);
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      const tools = await page.locator(".compare-tools").evaluate((e) => [e.getBoundingClientRect().top, innerHeight]);
+      assert.ok(tools[0] >= 0 && tools[0] < tools[1], `the format selects are at ${tools[0]}px`);
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("in forced colours the focused cell looks unlike the open one", async () => {
+    const { context, page } = await open(`${base}/#matrix`, { forcedColors: "active" });
+    try {
+      await ready(page);
+      await page.locator("#matrix .cell").first().click();
+      await page.keyboard.press("ArrowRight");
+      const [open, focus] = await page.evaluate(() =>
+        [document.querySelector('.cell[aria-current="true"]'), document.activeElement].map((e) => {
+          const style = getComputedStyle(e);
+          return { border: style.borderTopStyle, outline: style.outlineStyle };
+        }));
+      assert.deepEqual([open.border, focus.outline], ["solid", "dashed"]);
+    } finally {
+      await context.close();
     }
   });
 });

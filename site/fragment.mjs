@@ -1,10 +1,13 @@
 // Reads the page's #fragment and ?tag, builds its outside links, and moves focus in the matrix. Kept free of the DOM so node --test can import it.
 
 // The CodeMeta tag that ?tag= names, if data.json lists it; otherwise the newest, the last in tags, with the
-// unlisted tag as missing. Only a listed tag picks a file to fetch.
+// unlisted tag named in missing. Only a listed tag picks a file to fetch. Text that is not a version number is
+// never echoed into the page, so a link cannot put its own sentence in the notice.
 export function chosenTag(search, tags) {
   const tag = new URLSearchParams(search).get("tag");
-  return tags.includes(tag) ? { tag, missing: null } : { tag: tags.at(-1), missing: tag || null };
+  if (tags.includes(tag)) return { tag, missing: null };
+  const missing = !tag ? null : /^v?[0-9]+(\.[0-9]+){0,2}$/.test(tag) ? `Release ${tag}` : "That release";
+  return { tag: tags.at(-1), missing };
 }
 
 // A release's link, relative so it stays on this origin even at a doubled-slash path: the newest is the page itself.
@@ -81,9 +84,19 @@ export function parseFragment(hash) {
 }
 
 // Previously published field IDs still point to the cell that explains the correction.
+// fragment.test.mjs fails on a published id that is missing here.
 const RETIRED_FIELDS = new Map([
+  ["cff-1.2.0/license", "license"],
+  ["datacite/relatedIdentifiers[relatedIdentifierType=SWHID].relatedIdentifier", "swhid"],
+  ["datacite/relatedIdentifiers[relationType=IsSupplementTo].relatedIdentifier | url", "codeRepository"],
+  ["datacite/rightsList[].rightsUri", "license"],
   ["github/owner.login", "author"],
   ["gitlab/owner.name", "author"],
+  ["maven/licenses.license[].url", "license"],
+  ["maven/name", "name"],
+  ["pep621/project.urls.Source | project.urls.Repository | project.urls.Homepage", "codeRepository"],
+  ["pkg-info/Project-URL[label=source].url | Project-URL[label=repository].url | Project-URL[label=sourcecode].url | Project-URL[label=github].url | Home-page", "codeRepository"],
+  ["publiccode-0.8/description[].shortDescription", "description"],
   ["r-description/URL", "codeRepository"],
   ["ruby-gem/homepage", "codeRepository"],
 ]);
@@ -274,8 +287,21 @@ export function matrixFilter(groups, terms, { format = "", term = "", status = "
   const crosswalks = plural(unreviewed.rows, "unreviewed crosswalk");
   const summary = reviewed.rows && unreviewed.rows ? `${formats} · ${plural(reviewed.cells, "cell")}, plus ${crosswalks}`
     : reviewed.rows ? `${formats} · ${plural(reviewed.cells, "cell")}`
-      : unreviewed.rows ? `${crosswalks} · ${plural(unreviewed.cells, "cell")}` : "0 cells";
+      : unreviewed.rows ? `${crosswalks} · ${plural(unreviewed.cells, "cell")}` : "No cells match these filters";
   return { column, colSpan, groups: out, matches, visibleRows, summary };
+}
+
+// Lookup's notice and count. missing names a requested crosswalk this release lacks (null when it has it), exact is
+// the pinned property or null, matches and listed count the rows and those with a published entry, and extras the
+// CSV-only rows the query found. The summary is empty while there is a warning.
+export function lookupSummary({ missing, exact, matches, listed, query, extras }) {
+  const warning = missing ? `${missing} is not in this release. Choose a format or switch releases.`
+    : exact && !matches ? "This property is not in the selected release. Clear search to see its properties." : "";
+  if (warning) return { warning, summary: "" };
+  const count = matches === 1 ? "1 match"
+    : matches ? (query ? `${matches} matches` : `${listed} of ${matches} properties have a published entry`)
+      : extras ? "No matching CodeMeta properties" : "No matches. Try another property or field.";
+  return { warning, summary: extras ? `${count} · ${extras} CSV-only ${extras === 1 ? "row" : "rows"}` : count };
 }
 
 export function routeEmpty(from, to, count, unavailable = []) {

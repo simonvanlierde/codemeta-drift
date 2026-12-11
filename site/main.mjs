@@ -4,7 +4,7 @@
 
 import {
   cellHref, cellWords, chosenTag, compareHref, crosswalkFormats, hubTerm, linkParts, lookupHref, lookupMatrixTerm, lookupRows, matrixFilter, matrixHref, matrixKey, needed, pageTitle, parseFragment,
-  releaseHref, routeEmpty, settle, scoreCaption, sourceHref, splitByCrosswalk, tabStop, upstreamLines, upstreamParts, checkHref,
+  lookupSummary, releaseHref, routeEmpty, settle, scoreCaption, sourceHref, splitByCrosswalk, tabStop, upstreamLines, upstreamParts, checkHref,
   codeMetaSources, retiredFieldTerm, termKind,
 } from "./fragment.mjs";
 
@@ -64,7 +64,7 @@ function matrix(data, unreviewed, onPick) {
   const table = document.getElementById("matrix");
   const head = el("tr", {}, el("th", { scope: "col" }, "Format"));
   for (const term of data.terms) head.append(el("th", { scope: "col", class: "term" }, termCode(term, termKind(term, data.properties?.[term]))));
-  head.append(el("th", { scope: "col", class: "tally" }, "Whole format"));
+  head.append(el("th", { scope: "col", class: "tally" }, "As written"));
   table.append(el("thead", {}, head));
   const formats = [...data.formats].sort((a, b) => rank(a) - rank(b)).map((format) => ({ format, label: label(format) }));
   const { own, added } = splitByCrosswalk(formats, data.cells);
@@ -99,7 +99,7 @@ function group(terms, formats, data, onPick, { legend, tally, note = "" }) {
           "button",
           { type: "button", class: `cell s-${cell.status.replace(" ", "-")}`, "data-status": cell.status,
             "data-format": format, "data-term": term, "data-path": cell.path ?? "",
-            "aria-label": `${name}, ${term}: ${statusLabel(cell.status)}${cell.path ? `, ${cell.path}` : ""}${note}` },
+            "aria-label": `${name}, ${term}: ${statusLabel(cell.status)}${cell.path ? `, path ${cell.path}` : ""}${note}` },
           el("span", { class: "mark", "aria-hidden": "true" }, data.statuses[cell.status].mark),
         );
         button.addEventListener("click", () => onPick(cell, button));
@@ -145,7 +145,11 @@ function roving(table, clearDetails) {
     const r = rows.findIndex((row) => row.includes(td));
     const cells = rows.map((row) => row.map((d) => d.firstElementChild && {
       open: !d.inert && !d.hidden && !d.parentElement.hidden,
-      focus: () => d.firstElementChild.focus(),
+      // focus() alone leaves a half-visible cell where it is; scrollIntoView honours the box's scroll-padding.
+      focus: () => {
+        d.firstElementChild.focus({ preventScroll: true });
+        d.firstElementChild.scrollIntoView({ block: "nearest", inline: "nearest" });
+      },
     }));
     matrixKey(event, cells, [r, rows[r].indexOf(td)]);
   });
@@ -154,7 +158,7 @@ function roving(table, clearDetails) {
 const usableTally = (cells, base) => {
   if (!cells[0]?.crosswalk) return ["–", el("span", { class: "vh" }, " no CodeMeta crosswalk")];
   const fields = needed(cells, base);
-  return [`${fields.filter((c) => c.status === "as-is").length} of ${fields.length}`, el("span", { class: "vh" }, " usable as written")];
+  return [`${fields.filter((c) => c.status === "as-is").length} of ${fields.length}`];
 };
 
 // Nothing in a crosswalk nobody reviewed is known to work: count the cells that at least read as a path.
@@ -532,7 +536,7 @@ function crosswalkReference(data, tag, tags, matrixProperties) {
   let exact = null;
   let expanded = false;
   let selected = null;
-  const value = (cell) => cell.state === "populated" ? code(cell.cell) : el("span", { class: "reference-secondary" },
+  const value = (cell) => cell.state === "populated" ? termCode(cell.cell) : el("span", { class: "reference-secondary" },
     cell.state === "ambiguous" ? "Can’t match the source row to this property" : "No mapping listed");
   const placeAnswer = () => {
     const parent = wide.matches || !selected?.row ? dock : selected.row;
@@ -626,14 +630,11 @@ function crosswalkReference(data, tag, tags, matrixProperties) {
     reset.hidden = !query && !exact;
     source.hidden = !current;
     if (current) source.href = sourceHref(data.commit, current.file);
-    const warning = !current ? `${format.selectedOptions[0]?.dataset.missing ?? "That crosswalk"} is not in this release. Choose a format or switch releases.`
-      : exact && !matches.length ? "This property is not in the selected release. Clear search to see its properties." : "";
-    notice.textContent = warning;
-    notice.hidden = !warning;
-    const count = matches.length === 1 ? "1 match"
-      : matches.length ? (query ? `${matches.length} matches` : `${listed} of ${matches.length} properties have a published entry`)
-        : extras.length ? "No matching CodeMeta properties" : "No matches. Try another property or field.";
-    summary.textContent = warning ? "" : extras.length ? `${count} · ${extras.length} CSV-only ${extras.length === 1 ? "row" : "rows"}` : count;
+    const missing = current ? null : format.selectedOptions[0]?.dataset.missing ?? "That crosswalk";
+    const said = lookupSummary({ missing, exact, matches: matches.length, listed, query, extras: extras.length });
+    notice.textContent = said.warning;
+    notice.hidden = !said.warning;
+    summary.textContent = said.summary;
   };
   const href = () => {
     const query = search.value.trim();
@@ -684,12 +685,13 @@ function crosswalkReference(data, tag, tags, matrixProperties) {
 const TABS = ["reference", "route", "matrix"];
 const VIEWS = [...TABS, "upstream"];
 let defaultView = "matrix";
+let releaseCount = 0;
 
 function showView(name, focus = false) {
   const primary = TABS.includes(name);
   document.documentElement.dataset.view = name;
   document.getElementById("tabs").hidden = !primary;
-  document.getElementById("release-control").hidden = !primary;
+  document.getElementById("release-control").hidden = !primary || releaseCount < 2;
   for (const other of VIEWS) {
     const on = other === name;
     document.getElementById(`panel-${other}`).hidden = !on;
@@ -792,19 +794,27 @@ function score(data) {
     el("p", {}, ...parts.flatMap(([mark, words]) => [el("span", { "aria-hidden": "true" }, mark), words]))));
 }
 
+// A link per release; a link is followed only when chosen, so arrow keys never reload the page. Each takes the
+// current view along: its href is set when it is used, since the fragment changes after the page loads.
 function releases(tags, tag) {
-  const select = document.getElementById("release-picker");
-  for (const version of tags) select.append(el("option", { value: version }, version));
-  select.value = tag;
-  select.closest("label").hidden = false;
-  select.addEventListener("change", () => {
-    const chosen = parseFragment(location.hash);
-    const format = document.getElementById("reference-format").value;
-    const fragment = (!chosen || (chosen.tab === "reference" && !chosen.format)) && format
-      ? lookupHref(select.value, tags, format).split("#", 2)[1]
-      : location.hash.slice(1);
-    location.assign(`${releaseHref(select.value, tags)}${fragment ? `#${fragment}` : ""}`);
-  });
+  releaseCount = tags.length;
+  const list = document.getElementById("releases");
+  for (const version of tags) {
+    const link = el("a", { href: releaseHref(version, tags), ...(version === tag && { "aria-current": "page" }) }, version);
+    const follow = () => {
+      const chosen = parseFragment(location.hash);
+      const format = document.getElementById("reference-format").value;
+      const fragment = (!chosen || (chosen.tab === "reference" && !chosen.format)) && format
+        ? lookupHref(version, tags, format).split("#", 2)[1]
+        : location.hash.slice(1);
+      link.href = `${releaseHref(version, tags)}${fragment ? `#${fragment}` : ""}`;
+    };
+    // pointerdown and focus also cover a middle click and the context menu's "open in new tab".
+    for (const type of ["click", "pointerdown", "focus"]) link.addEventListener(type, follow);
+    list.append(el("li", {}, link));
+  }
+  // Shown before any view, so a failed load of an older release still offers the others.
+  document.getElementById("release-control").hidden = releaseCount < 2;
 }
 
 async function load(file) {
@@ -813,19 +823,24 @@ async function load(file) {
   return response.json();
 }
 
+// The release the page tried to show, named in the load error when it is not the newest.
+let failedRelease = null;
+
 async function start() {
   const latest = await load("data.json");
   const newest = latest.tags.at(-1);
   const { tag, missing } = chosenTag(location.search, latest.tags);
   if (missing) {
     const notice = document.getElementById("release-notice");
-    notice.textContent = `Release ${missing} is not on this page; showing ${tag}.`;
+    notice.textContent = `${missing} is not on this page; showing ${tag}.`;
     notice.hidden = false;
   }
   // Before the older file loads, so a failed load still leaves the way back to the newest.
   releases(latest.tags, tag);
   // Only the newest release is compared with CodeMeta's main branch.
+  failedRelease = tag === newest ? null : tag;
   const { coverage, hub, unreviewed, upstream, reference } = tag === newest ? latest : { ...(await load(`data-${tag}.json`)), upstream: null };
+  failedRelease = null;
   document.getElementById("tag").textContent = `CodeMeta ${coverage.codemeta_tag}`;
   document.title = pageTitle(document.title, coverage.codemeta_tag);
   const links = codeMetaSources(coverage.codemeta_tag);
@@ -860,7 +875,8 @@ async function start() {
 setupTheme();
 start().catch((err) => {
   const status = document.getElementById("load-status");
-  status.replaceChildren("Could not load crosswalk coverage. Reload the page or ",
+  status.replaceChildren(failedRelease ? `Could not load CodeMeta ${failedRelease}. Choose another release, reload the page, or `
+    : "Could not load crosswalk coverage. Reload the page or ",
     el("a", { href: "https://simonvanlierde.com/codemeta-drift/docs/coverage/" }, "open the coverage docs"),
     ". The ", el("a", { href: "https://codemeta.github.io/crosswalk/" }, "published CodeMeta crosswalks"), " are also available.");
   status.classList.add("note");

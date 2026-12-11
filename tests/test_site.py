@@ -7,13 +7,16 @@ import re
 import subprocess
 import sys
 import tomllib
+import types
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 from urllib.parse import unquote
 
 import pytest
 
+from codemeta_drift.cli import read_ref
 from codemeta_drift.coverage import STATUSES, coverage
 from codemeta_drift.export import FORMATS, TERMS
 
@@ -190,12 +193,11 @@ def test_reference_uses_tagged_rows_and_exposes_all_tagged_formats(
         assert by_key["schema:Thing", "name"]["cell"] == "title "
         assert by_key["schema:Person", "name"]["cell"] == "creatorName "
         assert "review" not in by_key["schema:Person", "name"]
+        # Both exports keep these DataCite paths, so both releases show the review.
+        assert by_key["schema:Thing", "name"]["review"] == "titles[].title"
+        assert by_key["schema:SoftwareSourceCode", "programmingLanguage"]["review"] is None
         if tag == "4.0":
-            assert by_key["schema:Thing", "name"]["review"] == "titles[].title"
-            assert by_key["schema:SoftwareSourceCode", "programmingLanguage"]["review"] is None
             assert "encodingFormat" in ref["context_only"]
-        else:
-            assert "review" not in by_key["schema:Thing", "name"]
     assert not (out / "reference").exists()
     assert 'id="tab-reference"' in (out / "index.html").read_text("utf-8")
 
@@ -281,13 +283,38 @@ def test_out_that_is_a_file_is_a_usage_error(tmp_path: Path):
     assert (tmp_path / "afile").read_text() == "keep me"
 
 
-def test_a_failure_after_the_data_leaves_out_replaceable(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    """Whatever fails mid-build, the next build can replace what it left: data.json goes in first."""
+def load_build() -> types.ModuleType:
     spec = importlib.util.spec_from_file_location("site_build", ROOT / "site/build.py")
     assert spec
     assert spec.loader
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    return module
+
+
+def test_lookup_reviews_show_only_while_the_export_has_their_path(repo: Path):
+    module = load_build()
+    _, files = read_ref(repo, "refs/tags/4.0")
+    mapping = json.loads((ROOT / "examples/mapping-4.0.json").read_text("utf-8"))
+
+    def reviewed(rows: list[dict[str, Any]]) -> set[tuple[str, str, str, str]]:
+        ref = module.reference_data(files, "commit", {**mapping, "rows": rows})
+        return {
+            (fmt["file"], row["parent"], row["property"], cell["cell"])
+            for fmt in ref["formats"]
+            for row, cell in zip(ref["properties"], fmt["cells"], strict=True)
+            if "review" in cell
+        }
+
+    assert reviewed(mapping["rows"]) == set(module.REVIEWS)
+    for key, (fmt, term, *_) in module.REVIEWS.items():
+        moved = [r for r in mapping["rows"] if (r["format"], r["term"]) != (fmt, term)]
+        assert key not in reviewed([*moved, {"format": fmt, "term": term, "path": "elsewhere"}]), key
+
+
+def test_a_failure_after_the_data_leaves_out_replaceable(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """Whatever fails mid-build, the next build can replace what it left: data.json goes in first."""
+    module = load_build()
     out = tmp_path / "site"
 
     def full(*_: object, **__: object) -> None:

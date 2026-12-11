@@ -21,6 +21,12 @@
     }
   };
   palettes.forEach((input, i) => input.addEventListener("change", () => store(modes[i])));
+  // The theme names each radio for the next mode, so the checked one would announce the mode it is not.
+  // Each radio is named for its own mode; the visible buttons keep their "Switch to" titles.
+  const names = ["System theme", "Light theme", "Dark theme"];
+  palettes.forEach((input, i) => input.setAttribute("aria-label", names[i]));
+  palettes[0]?.form?.setAttribute("role", "radiogroup");
+  palettes[0]?.form?.setAttribute("aria-label", "Colour theme");
   let shared = -1;
   let own = 0;
   try {
