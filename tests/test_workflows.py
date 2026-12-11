@@ -286,6 +286,9 @@ NOT_COPIED = {
     "committed.toml",
     "docs-site",
     "justfile",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
 }
 
 
