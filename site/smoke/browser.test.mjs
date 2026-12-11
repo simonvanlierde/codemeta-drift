@@ -177,3 +177,60 @@ describe("lookup and theme", { concurrency: true }, () => {
     }
   });
 });
+
+describe("matrix marks and details", { concurrency: true }, () => {
+  test("red marks are bold and fill their cell with a wash", async () => {
+    const { context, page } = await open(`${base}/#matrix`);
+    try {
+      await page.locator("#load-status").waitFor({ state: "hidden" });
+      const seen = await page.evaluate(() => {
+        // A probe resolves the theme variables to the rgb() form getComputedStyle reports.
+        const probe = document.body.appendChild(document.createElement("div"));
+        const colour = (name) => {
+          probe.style.backgroundColor = `var(${name})`;
+          return getComputedStyle(probe).backgroundColor;
+        };
+        const washes = { corrected: colour("--mark-wash"), added: colour("--mark-light"), notation: colour("--paper") };
+        probe.remove();
+        return Object.entries(washes).map(([status, wash]) => {
+          const cell = document.querySelector(`#matrix .cell.s-${status}`);
+          const td = getComputedStyle(cell.parentElement).backgroundColor;
+          return [status, getComputedStyle(cell).fontWeight, td === wash || (status === "notation" && td === "rgba(0, 0, 0, 0)")];
+        });
+      });
+      assert.deepEqual(seen, [["corrected", "700", true], ["added", "700", true], ["notation", "700", true]]);
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("an open cell's details take a column, or the bottom of a narrow window", async () => {
+    const wide = await open(`${base}/#matrix`);
+    try {
+      await wide.page.locator("#load-status").waitFor({ state: "hidden" });
+      const columns = () => wide.page.locator("#matrix-board").evaluate((e) => getComputedStyle(e).gridTemplateColumns.split(" ").length);
+      assert.equal(await columns(), 1);
+      await wide.page.locator("#matrix .cell").first().click();
+      assert.equal(await columns(), 2);
+      await wide.page.locator("#detail .detail-head button").click();
+      assert.equal(await columns(), 1);
+    } finally {
+      await wide.context.close();
+    }
+    const narrow = await open(`${base}/#matrix`, { viewport: { height: 900, width: 400 } });
+    try {
+      await narrow.page.locator("#load-status").waitFor({ state: "hidden" });
+      const padding = () => narrow.page.evaluate(() => getComputedStyle(document.documentElement).scrollPaddingBottom);
+      assert.equal(await padding(), "auto");
+      await narrow.page.locator("#matrix .cell").first().click();
+      assert.notEqual(await padding(), "auto");
+      // The details stay open on another tab, but only the Matrix tab shows them.
+      await narrow.page.locator("#tab-route").click();
+      assert.equal(await padding(), "auto");
+      await narrow.page.locator("#tab-matrix").click();
+      assert.notEqual(await padding(), "auto");
+    } finally {
+      await narrow.context.close();
+    }
+  });
+});

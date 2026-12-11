@@ -92,7 +92,7 @@ function group(terms, formats, data, onPick, { legend, tally, note = "" }) {
     const own = [];
     for (const term of terms) {
       const cell = byKey.get(`${format} ${term}`);
-      const td = el("td");
+      const td = el("td", cell?.status === "corrected" || cell?.status === "added" ? { class: `wash-${cell.status}` } : {});
       if (cell) {
         own.push(cell);
         const button = el(
@@ -180,6 +180,7 @@ function detail(statuses, formats, coverage, upstream) {
     announcement.textContent = "";
     box.replaceChildren(hint);
     box.classList.remove("is-open");
+    document.documentElement.classList.remove("detail-open");
   };
   const pick = (cell, button) => {
     picked?.removeAttribute("aria-current");
@@ -227,6 +228,8 @@ function detail(statuses, formats, coverage, upstream) {
     );
     box.scrollTop = 0;
     box.classList.add("is-open");
+    // Class hooks on <html>, not :has(), so opening a cell does not restyle the whole matrix.
+    document.documentElement.classList.add("detail-open");
     button.scrollIntoView({ block: "nearest", inline: "nearest" });
   };
   return { pick, clear };
@@ -684,6 +687,7 @@ let defaultView = "matrix";
 
 function showView(name, focus = false) {
   const primary = TABS.includes(name);
+  document.documentElement.dataset.view = name;
   document.getElementById("tabs").hidden = !primary;
   document.getElementById("release-control").hidden = !primary;
   for (const other of VIEWS) {
