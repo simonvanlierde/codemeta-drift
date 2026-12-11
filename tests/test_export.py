@@ -246,6 +246,9 @@ def test_datacite_xml_write_profile_is_not_a_rest_read_mapping() -> None:
     assert slots["license"] == [{"element": "rightsList/rights", "attribute": "rightsURI"}]
     for tag in curated_tags():
         rest = {r["term"]: r["path"] for r in read_curated(tag) if r["format"] == "datacite"}
+        shipped = json.loads((ROOT / f"examples/mapping-{tag}.json").read_text("utf-8"))["rows"]
+        terms = {r["term"] for r in shipped if r["format"] == "datacite"}
+        assert slots.keys() <= terms, "a write slot names a term the datacite mapping lacks"
         assert rest["codeRepository"] is None
         assert rest["license"] == "rightsList[rightsIdentifierScheme=SPDX].rightsUri"
 

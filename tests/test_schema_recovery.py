@@ -36,6 +36,10 @@ def test_offline_schema_recovery(tmp_path: Path, *, approved: bool):
         == hashlib.sha256((ROOT / "src/codemeta_drift/mapping.schema.json").read_bytes()).hexdigest()
     )
     assert (result != original) is approved
+    rows = {(r["format"], r["term"]): r for r in json.loads(result)["rows"]}
+    assert (rows["pep621", "name"]["path"] == "project.display_name") is approved
+    assert pin["generator_version"].endswith("+recovery-example") is approved
+    assert pin["example_only"] is True
     Draft202012Validator(json.loads((ROOT / "src/codemeta_drift/mapping.schema.json").read_text())).validate(
         json.loads(result)
     )
