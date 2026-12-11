@@ -11,8 +11,8 @@ default_install_hook_types: [pre-commit, commit-msg, pre-push]
 # manifests list pre-push, so they run on a push too.
 default_stages: [pre-commit]
 
-# Fixtures are copies of upstream files and must stay byte for byte.
-exclude: ^tests/fixtures/
+# Fixtures and schemas/ are copies of upstream files and must stay byte for byte.
+exclude: ^(tests/fixtures|schemas)/
 
 # data/ holds inputs: the whitespace, end-of-file and notebook hooks must not rewrite them.
 # Excluded per hook, so the secret scan and the large-file check still cover data/.

@@ -1,2 +1,3 @@
-# Copies of upstream CodeMeta files: keep their CRLF line endings byte for byte.
+# Copies of upstream files: keep their line endings byte for byte, as their checksums cover them.
 tests/fixtures/*/** -text
+schemas/** -text

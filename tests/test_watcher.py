@@ -295,7 +295,7 @@ def test_pin_ref_reads_the_tag_and_commit_among_other_lines():
 
 
 def test_a_renamed_cff_reference_field_breaks_the_cff_preferred_row():
-    before = {"cff-1.2.0": json.loads((Path(__file__).parent / "fixtures/schemas/cff-1.2.0.json").read_text())}
+    before = {"cff-1.2.0": json.loads((Path(__file__).parents[1] / "schemas/cff-1.2.0.json").read_text())}
     after = json.loads(json.dumps(before))
     reference = after["cff-1.2.0"]["definitions"]["reference"]["properties"]
     reference["tome"] = reference.pop("volume")

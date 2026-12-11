@@ -16,7 +16,7 @@ codemeta-drift watch ../codemeta --tag 4.0 \
 
 Only seven of the export's formats have a schema check, from six schema files. Each directory needs those files, named in
 [`SCHEMA_FILES`](https://github.com/simonvanlierde/codemeta-drift/blob/main/src/codemeta_drift/conformance.py): CFF, pyproject, package.json,
-Cargo and composer, plus the [verified Zenodo structural subset](https://github.com/simonvanlierde/codemeta-drift/blob/main/tests/fixtures/schemas/zenodo.json). `cff-preferred` rows are checked against the CFF file's `reference` definition. Both snapshots must come from the same sources. The command reads the reviewed
+Cargo and composer, plus the [verified Zenodo structural subset](https://github.com/simonvanlierde/codemeta-drift/blob/main/schemas/zenodo.json). `cff-preferred` rows are checked against the CFF file's `reference` definition. Both snapshots must come from the same sources. The command reads the reviewed
 mapping from the selected CodeMeta tag, then checks its paths against the new schemas.
 It lists broken mapped paths and new declared properties that have no row. New tables under pyproject's `tool`
 need no row: they configure tools and hold no metadata. Local refs (including numeric array indices),

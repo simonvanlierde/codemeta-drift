@@ -26,7 +26,7 @@ from codemeta_drift.poll import API, RELEASED_SCHEMAS, SCHEMA_URLS, fetch_json, 
 def test_poll_uses_current_schemas_and_only_latest_codemeta_tag(upstream: str):
     schema = {"properties": {"title": {"type": "string"}}}
     before = {fmt: {"properties": {"name": {}}} for fmt in SCHEMA_FILES}
-    before["zenodo"] = json.loads((Path(__file__).parent / "fixtures/schemas/zenodo.json").read_text())
+    before["zenodo"] = json.loads((Path(__file__).parents[1] / "schemas/zenodo.json").read_text())
     responses = {
         API + "citation-file-format/citation-file-format/releases/latest": {"tag_name": "1.2.0"},
         API + "composer/composer/releases/latest": {"tag_name": "2.11.2"},
@@ -94,7 +94,7 @@ def test_poll_uses_current_schemas_and_only_latest_codemeta_tag(upstream: str):
 
 def test_poll_flags_stale_pinned_hash_at_the_right_tag():
     before = {fmt: {"properties": {}} for fmt in SCHEMA_FILES}
-    before["zenodo"] = json.loads((Path(__file__).parent / "fixtures/schemas/zenodo.json").read_text())
+    before["zenodo"] = json.loads((Path(__file__).parents[1] / "schemas/zenodo.json").read_text())
     pinned = {"examples/mapping-3.1.json": b'{"rows": []}\n', "src/codemeta_drift/mapping.schema.json": b"{}\n"}
     stale = hashlib.sha256(b"old").hexdigest()
     fresh = hashlib.sha256(pinned["src/codemeta_drift/mapping.schema.json"]).hexdigest()
@@ -229,7 +229,7 @@ def test_failed_poll_never_publishes(tmp_path: Path, monkeypatch: pytest.MonkeyP
 
 @pytest.mark.parametrize("live", [False, pytest.param(True, marks=pytest.mark.live)])
 def test_zenodo_importer_source_contract(*, live: bool):
-    source = json.loads((Path(__file__).parent / "fixtures/schemas/zenodo.json").read_text())["x-source"]
+    source = json.loads((Path(__file__).parents[1] / "schemas/zenodo.json").read_text())["x-source"]
     for path in source["files"]:
         try:
             result = fetch_json(API + source["repo"] + "/contents/" + path) if live else {"sha": "a" * 40}
@@ -247,7 +247,7 @@ def _sources(pin: str, tags: list[str], cff_tag: str = "1.2.0") -> tuple[dict[st
     A `cff_tag` with a slash is only served at its quoted raw URL, since the tag is one path segment.
     """
     before = {fmt: {"properties": {}} for fmt in SCHEMA_FILES}
-    before["zenodo"] = json.loads((Path(__file__).parent / "fixtures/schemas/zenodo.json").read_text())
+    before["zenodo"] = json.loads((Path(__file__).parents[1] / "schemas/zenodo.json").read_text())
     zenodo = before["zenodo"]["x-source"]
     cff_raw = "https://raw.githubusercontent.com/citation-file-format/citation-file-format/" + quote(cff_tag, safe="")
     responses = {
@@ -347,7 +347,7 @@ def test_main_writes_the_drafts_and_publishes_only_missing_issues(tmp_path: Path
     [(mapping, before)] = polled
     assert mapping == json.loads((root / f"examples/mapping-{latest_tag()}.json").read_text("utf-8"))
     assert before.keys() == SCHEMA_FILES.keys()
-    assert before["zenodo"] == json.loads((root / "tests/fixtures/schemas/zenodo.json").read_text("utf-8"))
+    assert before["zenodo"] == json.loads((root / "schemas/zenodo.json").read_text("utf-8"))
     # Only the issue list is read back; the rate-limit JSON stays out of the job log, and no call can hang it.
     assert list(zip(calls, options, strict=True)) == [
         (["gh", "api", "rate_limit"], {"check": True, "stdout": subprocess.DEVNULL, "timeout": 30}),

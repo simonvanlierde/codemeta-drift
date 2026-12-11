@@ -10,16 +10,17 @@ from codemeta_drift.export import build_rows
 from codemeta_drift.paths import parse
 
 FIXTURES = Path(__file__).parent / "fixtures"
-SCHEMAS = {f: json.loads((FIXTURES / "schemas" / name).read_text()) for f, name in SCHEMA_FILES.items()}
+SCHEMA_DIR = Path(__file__).parents[1] / "schemas"
+SCHEMAS = {f: json.loads((SCHEMA_DIR / name).read_text()) for f, name in SCHEMA_FILES.items()}
 EXAMPLE = json.loads((Path(__file__).parent.parent / "examples/mapping-3.1.json").read_text())
 
 
 def test_vendored_schemas_match_sources():
-    lines = (FIXTURES / "schemas/SOURCES").read_text().splitlines()
+    lines = (SCHEMA_DIR / "SOURCES").read_text().splitlines()
     sources = {name: digest for name, _, digest in (line.split() for line in lines if not line.startswith("#"))}
     assert sources.keys() == set(SCHEMA_FILES.values())
     for name, digest in sources.items():
-        assert hashlib.sha256((FIXTURES / "schemas" / name).read_bytes()).hexdigest() == digest
+        assert hashlib.sha256((SCHEMA_DIR / name).read_bytes()).hexdigest() == digest
 
 
 @pytest.mark.parametrize("tag", [p.stem for p in sorted(FIXTURES.glob("*.sha256"))])
