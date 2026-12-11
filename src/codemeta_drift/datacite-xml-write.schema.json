@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/simonvanlierde/codemeta-drift/main/src/codemeta_drift/datacite-xml-write.schema.json",
+  "title": "codemeta-drift DataCite XML write profile",
+  "description": "Where a writer puts each CodeMeta term in DataCite XML (datacite-xml-write-<kernel>.json). It supplements the mapping export and changes no read path. DataCite's own XSD still governs element order, required fields and values. Contract: https://github.com/simonvanlierde/codemeta-drift/blob/main/docs/write-profiles.md.",
+  "type": "object",
+  "required": ["schema_version", "schema", "slots"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "description": "Version of this profile's shape. A change a writer must handle bumps it.",
+      "const": 1
+    },
+    "schema": {
+      "description": "The DataCite kernel XSD the element paths are relative to.",
+      "type": "string",
+      "pattern": "^https://schema\\.datacite\\.org/meta/kernel-[0-9.]+/metadata\\.xsd$"
+    },
+    "slots": {
+      "description": "Write slots per CodeMeta term. A term with two slots, such as a publication date and year, gets the right value in each.",
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "items": { "$ref": "#/$defs/slot" }
+      }
+    }
+  },
+  "$defs": {
+    "slot": {
+      "type": "object",
+      "required": ["element"],
+      "additionalProperties": false,
+      "properties": {
+        "element": {
+          "description": "Slash-separated element path relative to the resource. A person sub-term is relative to the selected creator or contributor.",
+          "type": "string",
+          "pattern": "^[A-Za-z]+(/[A-Za-z]+)*$"
+        },
+        "attribute": {
+          "description": "The attribute that takes the value instead of the element text.",
+          "type": "string",
+          "minLength": 1
+        },
+        "fixed": {
+          "description": "Attributes with fixed values that name a role, relation or scheme.",
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/simonvanlierde/codemeta-drift/main/src/codemeta_drift/bibliography-write.schema.json",
+  "title": "codemeta-drift bibliography write profile",
+  "description": "Where a writer puts publication details in BibTeX and RIS (bibliography-write-<schema_version>.json). It supplements the mapping export and changes no read path. Writers still handle whitespace and escaping. Contract: https://github.com/simonvanlierde/codemeta-drift/blob/main/docs/write-profiles.md.",
+  "type": "object",
+  "required": ["schema_version", "bibtex", "ris"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "description": "Version of this profile's shape. A change a writer must handle bumps it.",
+      "const": 1
+    },
+    "bibtex": {
+      "type": "object",
+      "required": ["slots", "containerTitle", "arxivPreprint"],
+      "additionalProperties": false,
+      "properties": {
+        "slots": { "$ref": "#/$defs/fields" },
+        "containerTitle": { "$ref": "#/$defs/containerTitle" },
+        "arxivPreprint": {
+          "description": "Written only for a preprint with an arxivId: the fixed fields and any nonempty slots.",
+          "type": "object",
+          "required": ["slots", "fixed"],
+          "additionalProperties": false,
+          "properties": {
+            "slots": { "$ref": "#/$defs/fields" },
+            "fixed": { "$ref": "#/$defs/fields" }
+          }
+        }
+      }
+    },
+    "ris": {
+      "type": "object",
+      "required": ["slots", "containerTitle", "pagination"],
+      "additionalProperties": false,
+      "properties": {
+        "slots": { "$ref": "#/$defs/fields" },
+        "containerTitle": { "$ref": "#/$defs/containerTitle" },
+        "pagination": {
+          "description": "The trimmed value is matched in full against range_pattern; its two groups go to start and end. A value that does not match goes to start with whitespace collapsed.",
+          "type": "object",
+          "required": ["start", "end", "range_pattern"],
+          "additionalProperties": false,
+          "properties": {
+            "start": { "type": "string", "minLength": 1 },
+            "end": { "type": "string", "minLength": 1 },
+            "range_pattern": { "type": "string", "format": "regex", "minLength": 1 }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "fields": {
+      "description": "CodeMeta term (or fixed field) to output field name.",
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    },
+    "containerTitle": {
+      "description": "Output field for the container title by work type; default covers every type not named.",
+      "type": "object",
+      "required": ["default"],
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    }
+  }
+}

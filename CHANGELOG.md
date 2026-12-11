@@ -18,6 +18,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- [Write profiles](docs/write-profiles.md) for DataCite 4.7 XML (`datacite-xml-write-4.7.json`) and BibTeX and RIS
+  (`bibliography-write-1.json`) say where a writer puts a term when the read path is not enough. Each has a JSON
+  Schema, `datacite-xml-write.schema.json` and `bibliography-write.schema.json`, in the package.
+- Each GitHub release also carries both write profiles, their schemas, `mapping.schema.json` and
+  `mapping-vectors.json`, all under the one `SHA256SUMS`, so a consumer can pin a release instead of a commit.
 - The mapping export has a `cff-1.2.0` `author.name` row, `authors[].name`, so a tool can read and write an
   author that is an organisation or team (`- name: Example Lab`) in CITATION.cff.
 - The Zenodo `swhid` and `codeRepository` rows say what a writer adds to a `related_identifiers` entry:
@@ -35,6 +40,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- The DataCite XML write profile starts with `"schema_version": 1`, like the bibliography profile.
 - The `pep621` `codeRepository` row knows the aliases of the well-known `source` label (`sourcecode`,
   `github`) and ranks them as the `pkg-info` row does, so pyproject.toml and its PKG-INFO give the same URL.
   The `pkg-info` row also reads a `homepage` Project-URL before the deprecated `Home-page`.

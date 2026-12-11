@@ -253,6 +253,23 @@ def test_datacite_xml_write_profile_is_not_a_rest_read_mapping() -> None:
         assert rest["license"] == "rightsList[rightsIdentifierScheme=SPDX].rightsUri"
 
 
+@pytest.mark.parametrize(
+    ("profile", "schema"),
+    [
+        ("examples/datacite-xml-write-4.7.json", "datacite-xml-write.schema.json"),
+        ("examples/bibliography-write-1.json", "bibliography-write.schema.json"),
+    ],
+)
+def test_each_write_profile_holds_to_its_schema(profile: str, schema: str):
+    data = json.loads((ROOT / profile).read_text("utf-8"))
+    validator = Draft202012Validator(json.loads((ROOT / "src/codemeta_drift" / schema).read_text("utf-8")))
+    Draft202012Validator.check_schema(validator.schema)
+    validator.validate(data)
+    assert not validator.is_valid({**data, "schema_version": 2})
+    assert not validator.is_valid({**data, "unknown": {}})
+    assert not validator.is_valid({k: v for k, v in data.items() if k != "schema_version"})
+
+
 @pytest.mark.parametrize("tag", curated_tags())
 def test_the_codemeta_version_row_also_reads_software_version(tag: str):
     """schema:softwareVersion is a CodeMeta term too: a file holding only it still has a version."""
