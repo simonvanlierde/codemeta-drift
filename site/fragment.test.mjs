@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   cellHref, cellWords, chosenTag, hubTerm, linkParts, lookupHref, lookupMatrixTerm, lookupRows, matrixFilter, matrixHref, matrixKey, needed, nextCell, pageTitle, parseFragment, releaseHref,
-  releaseLinks, routeEmpty, scoreCaption, sourceHref, splitByCrosswalk, tabStop, upstreamLines,
-  retiredFieldTerm,
+  routeEmpty, settle, scoreCaption, sourceHref, splitByCrosswalk, tabStop, upstreamLines,
+  retiredFieldTerm, upstreamParts, checkHref,
 } from "./fragment.mjs";
 
 test("every view has a linkable tab", () => {
@@ -16,8 +16,8 @@ test("every view has a linkable tab", () => {
 test("lookup links pin the exact property and distinguish duplicate names", () => {
   const format = "crosswalks/R Package Description.csv";
   for (const parent of ["schema:Person", "schema:Thing"]) {
-    const href = lookupHref("4.0", format, parent, "identifier");
-    assert.equal(href, `?tag=4.0#reference/crosswalks%2FR%20Package%20Description.csv/${encodeURIComponent(parent)}/identifier`);
+    const href = lookupHref("4.0", ["3.1", "4.0"], format, parent, "identifier");
+    assert.equal(href, `.#reference/crosswalks%2FR%20Package%20Description.csv/${encodeURIComponent(parent)}/identifier`);
     assert.deepEqual(parseFragment(href.slice(href.indexOf("#"))), { tab: "reference", format, parent, property: "identifier" });
   }
   assert.deepEqual(parseFragment("#reference/crosswalks%2FZenodo.csv"), { tab: "reference", format: "crosswalks/Zenodo.csv" });
@@ -79,14 +79,14 @@ test("a malformed escape or an unknown prefix selects nothing", () => {
   assert.equal(parseFragment(""), null);
 });
 
-test("?tag picks a listed release, and anything else the newest", () => {
+test("?tag picks a listed release, and anything else the newest, naming the tag it could not find", () => {
   const tags = ["3.1", "4.0"];
-  assert.equal(chosenTag("?tag=3.1", tags), "3.1");
-  assert.equal(chosenTag("", tags), "4.0");
-  assert.equal(chosenTag("?tag=../secrets", tags), "4.0");
-  assert.equal(chosenTag("?tag=3.0", tags), "4.0");
-  assert.equal(chosenTag("?tag=", tags), "4.0");
-  assert.equal(chosenTag("?tag=3.1&tag=4.0", tags), "3.1");
+  assert.deepEqual(chosenTag("?tag=3.1", tags), { tag: "3.1", missing: null });
+  assert.deepEqual(chosenTag("", tags), { tag: "4.0", missing: null });
+  assert.deepEqual(chosenTag("?tag=../secrets", tags), { tag: "4.0", missing: "../secrets" });
+  assert.deepEqual(chosenTag("?tag=9.9", tags), { tag: "4.0", missing: "9.9" });
+  assert.deepEqual(chosenTag("?tag=", tags), { tag: "4.0", missing: null });
+  assert.deepEqual(chosenTag("?tag=3.1&tag=4.0", tags), { tag: "3.1", missing: null });
 });
 
 test("the newest release links to the page itself, an older one to its ?tag, and both stay on the site", () => {
@@ -98,15 +98,7 @@ test("the newest release links to the page itself, an older one to its ?tag, and
   for (const tag of tags) assert.equal(new URL(releaseHref(tag, tags), base).origin, "https://simonvanlierde.com");
 });
 
-test("release links carry the fragment and mark the shown release", () => {
-  assert.deepEqual(releaseLinks(["3.1", "4.0"], "3.1", "#route"), [
-    { tag: "3.1", href: "?tag=3.1#route", current: true },
-    { tag: "4.0", href: ".#route", current: false },
-  ]);
-  assert.deepEqual(releaseLinks(["3.1", "4.0"], "4.0", ""), [
-    { tag: "3.1", href: "?tag=3.1", current: false },
-    { tag: "4.0", href: ".", current: true },
-  ]);
+test("the page title names the shown release", () => {
   assert.equal(pageTitle("codemeta-drift", "3.1"), "codemeta-drift (CodeMeta 3.1)");
 });
 
@@ -336,13 +328,13 @@ test("matrixFilter narrows format, term and status together and recovers when cl
   assert.equal(all.colSpan, 5);
   assert.equal(all.visibleRows, 3);
   assert.equal(all.matches, 8);
-  assert.equal(all.summary, "3 formats · 8 cells");
+  assert.equal(all.summary, "3 reviewed formats · 8 cells");
   assert.deepEqual(all.groups.map((g) => g.hidden), [false, false]);
 
   const byStatus = matrixFilter(groups, terms, { status: "corrected" });
   assert.equal(byStatus.visibleRows, 1);
   assert.equal(byStatus.matches, 1);
-  assert.equal(byStatus.summary, "1 format · 1 cell");
+  assert.equal(byStatus.summary, "1 reviewed format · 1 cell");
   assert.deepEqual(byStatus.groups[0].rows[0], { hidden: false, inert: [true, false, true] });
   assert.equal(byStatus.groups[0].rows[1].hidden, true);
   assert.equal(byStatus.groups[1].hidden, true);
@@ -351,7 +343,7 @@ test("matrixFilter narrows format, term and status together and recovers when cl
   assert.equal(byTermAndFormat.column, 2);
   assert.equal(byTermAndFormat.colSpan, 3);
   assert.equal(byTermAndFormat.matches, 1);
-  assert.equal(byTermAndFormat.summary, "1 format · 1 cell");
+  assert.equal(byTermAndFormat.summary, "1 reviewed format · 1 cell");
 
   const none = matrixFilter(groups, terms, { format: "ASCL", status: "corrected" });
   assert.equal(none.matches, 0);
@@ -397,7 +389,8 @@ test("lookup leads with listed mappings and still finds unlisted properties", ()
 test("lookup links carry a text search as well as an exact property", () => {
   const format = "crosswalks/R Package Description.csv";
   const query = "author / name";
-  const href = lookupHref("3.1", format, query);
+  const href = lookupHref("3.1", ["3.1", "4.0"], format, query);
+  assert.equal(href.slice(0, href.indexOf("#")), "?tag=3.1");
   assert.deepEqual(parseFragment(href.slice(href.indexOf("#"))), { tab: "reference", format, query });
 });
 
@@ -415,7 +408,7 @@ test("lookup finds published fields and reviewed paths without changing exact li
   const author = [[properties[0], cells[0]]];
   assert.deepEqual(lookupRows(properties, cells, "creators"), author);
   assert.deepEqual(lookupRows(properties, cells, "creators[]"), author);
-  assert.deepEqual(lookupRows(properties, cells, "schema:creativework author"), author);
+  assert.deepEqual(lookupRows(properties, cells, "schema:creativework author"), []);
   assert.deepEqual(lookupRows(properties, cells, "creators", properties[2]), [[properties[2], cells[2]]]);
   assert.deepEqual(lookupRows(properties, cells, "null"), []);
 });
@@ -428,4 +421,68 @@ test("lookup ranks exact property and field matches ahead of substrings within e
     .map((cell) => ({ cell, state: cell ? "populated" : "missing" }));
   const found = lookupRows(properties, cells, "name").map(([property]) => property.property);
   assert.deepEqual(found, ["name", "title", "funder", "relatedLink", "name", "unnamed"]);
+});
+
+test("each upstream state reads as whole sentences", () => {
+  const text = (parts) => parts.map((p) => (typeof p === "string" ? p : p.code)).join("");
+  for (const [state, now] of [["missing", null], ["unmatched", null], ["fixed", "name"], ["changed", ""]]) {
+    const line = `GitHub API · name · ${text(upstreamParts(state, "full_name", now))}`;
+    assert.doesNotMatch(line, /\. [a-z]/, line);
+    assert.match(line, /· [A-Z][^·]*\.$/, line);
+  }
+  assert.deepEqual(upstreamParts("changed", " a ", "")
+    .filter((p) => typeof p !== "string"), [{ code: "a" }, { code: "Blank" }]);
+});
+
+test("a check code links to its row in the checks docs", () => {
+  assert.equal(checkHref("CROSSWALK_ROWS"), "docs/checks/#CROSSWALK_ROWS");
+});
+
+test("lookup search ignores the class, so a short query matches only names, fields and paths", () => {
+  const parent = "schema:SoftwareSourceCode";
+  const properties = ["codeRepository", "author", "version", "publisher"].map((property) => ({ parent, property }));
+  const cells = [
+    { state: "populated", cell: "relatedIdentifiers", review: "relatedIdentifiers[?relationType=='IsSupplementTo']" },
+    { state: "populated", cell: "creators", review: "creators[]" },
+    { state: "populated", cell: "version", review: null },
+    { state: "populated", cell: "publisher", review: "publisher.name" },
+  ];
+  const names = (query) => lookupRows(properties, cells, query).map(([property]) => property.property);
+  assert.deepEqual(names("schema"), []);
+  assert.deepEqual(names("code"), ["codeRepository"]);
+  assert.deepEqual(names("source"), []);
+  assert.deepEqual(names("creator"), ["author"]);
+  assert.deepEqual(names("e").length, 4);
+});
+
+test("the matrix summary counts reviewed formats and cells apart from unreviewed crosswalks", () => {
+  const terms = ["name", "license"];
+  const groups = [
+    { rows: [{ format: "cargo", statuses: ["as-is", "corrected"] }, { format: "npm", statuses: ["as-is", null] }] },
+    { rows: [{ format: "doap", statuses: ["added", "as-is"] }] },
+    { unreviewed: true, rows: [{ format: "ASCL", statuses: ["path", "empty"] }, { format: "Jekyll", statuses: ["path", null] }] },
+  ];
+  assert.equal(matrixFilter(groups, terms, {}).summary, "3 reviewed formats · 5 cells, plus 2 unreviewed crosswalks");
+  assert.equal(matrixFilter(groups, terms, { format: "npm" }).summary, "1 reviewed format · 1 cell");
+  assert.equal(matrixFilter(groups, terms, { format: "ASCL" }).summary, "1 unreviewed crosswalk · 2 cells");
+  assert.equal(matrixFilter(groups, terms, { status: "path" }).summary, "2 unreviewed crosswalks · 2 cells");
+  assert.equal(matrixFilter(groups, terms, { status: "scope" }).summary, "0 cells");
+});
+
+test("the count is said once typing pauses, and only when it changed", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const said = [];
+  const say = settle((text) => said.push(text), 500);
+  for (const text of ["83 matches", "40 matches", "2 matches", "1 match"]) {
+    say(text);
+    t.mock.timers.tick(100);
+  }
+  t.mock.timers.tick(500);
+  say("1 match");
+  t.mock.timers.tick(500);
+  say("83 matches");
+  t.mock.timers.tick(499);
+  assert.deepEqual(said, ["1 match"]);
+  t.mock.timers.tick(1);
+  assert.deepEqual(said, ["1 match", "83 matches"]);
 });

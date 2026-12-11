@@ -7,18 +7,62 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Upgrade
+
+- Spell options in full: abbreviations such as `--js` are now usage errors (exit 2).
+
+### Added
+
+- The mapping export has a `cff-1.2.0` `author.name` row, `authors[].name`, so a tool can read and write an
+  author that is an organisation or team (`- name: Example Lab`) in CITATION.cff.
+- The Zenodo `swhid` and `codeRepository` rows say what a writer adds to a `related_identifiers` entry:
+  Zenodo's importer needs `relation` on every entry and ignores `scheme`.
+
 ### Changed
 
 - Aligned the coverage page, documentation, favicon, logo, and social card with the shared University Press / Monograph visual family (warm rag paper `#f4f1ea`, 2px ink-ruled docs header, Venetian red `#a42420` accent, and offset-bars mark).
 - Aligned the tools and help across Lookup, Compare and Matrix. Compare's selectors also head the
   path columns. Lookup shows a single match directly and ranks exact matches first.
 - The Matrix uses more room for rows and keeps its filters and key compact.
+- With `--json`, every exit prints one report with the command's keys, error exits and Ctrl-C
+  included. An unexpected error exits 3 with a report, not 1 with a traceback.
+- The Matrix count names reviewed formats and their cells apart from the unreviewed crosswalks.
 
 ### Fixed
 
+- The schema watcher and `watch` accept citesync's `git describe` pin, such as `v0.11.0-11-g90ad62e`, as
+  its base release. The poll checks pinned hashes at the `commit` line. Any other ref gives a "could not run" draft.
+- A failing poll section, such as one source's server error, no longer discards the other sections' drafts.
+  It becomes a draft titled "Schema watcher could not run" plus the section name, and the poll exits 1 after
+  writing all drafts.
+- `cff-preferred` rows are checked against the CFF schema's `reference` definition, in `export --schemas` and the
+  watcher.
+- `hub coverage --codemeta` reads the export's CodeMeta tag, not a branch with the same name.
+- `export --out` and `hub --out` write LF line endings on Windows too.
 - Matrix field labels wrap within their columns instead of overlapping neighboring headers.
 - A Lookup link whose format is unavailable no longer displays another format's crosswalk. The
   property search stays in place. Entries without a reviewed path no longer show `null`.
+- The theme choice is shared between the coverage page and the docs: picking Light, Dark or System on
+  one holds on the other.
+- The upstream report reads as whole sentences, links each check code to its entry in
+  [the checks docs](docs/checks.md#every-check), and names the commit its findings were read at.
+- The About, Key and Options summaries are 44 px targets, and the CSV link beside Format is larger.
+- The Matrix shows edge shadows when it scrolls sideways.
+- The upstream report flags a crosswalk cell that stops joining even when the cell was empty. Before, an empty
+  cell that lost its join looked unchanged, so the site's upstream panel missed it.
+- The checker reads a full CodeMeta IRI (`https://w3id.org/codemeta/terms/...`) in the definitions as the same
+  address as its `codemeta:` spelling in the context. A mixed spelling no longer gives a false `DEFINITION_IRI`
+  or drops the `rangeIncludes` range.
+- The `pages` workflow loads the built coverage page in Chromium before it deploys, so a script
+  error, an empty matrix, a page wider than a phone screen or an axe violation fails the build.
+- Lookup search no longer matches the property's class, so a short query such as `e` or `code` no longer
+  matches every property.
+- Lookup's result count is announced once typing pauses, not on every keystroke.
+- A `?tag=` that names a release the page does not have says so above the views instead of silently showing
+  the newest. Choosing the newest release, a Lookup link to it, and the upstream report's cell links open the page
+  itself, not `?tag=<newest>`.
+- The Matrix key links the mapping file of the latest package release and the matrix page in the docs,
+  instead of GitHub's view of the files on `main`.
 
 ## [0.11.0] - 2026-12-01
 

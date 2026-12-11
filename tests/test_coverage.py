@@ -202,7 +202,7 @@ def test_counts_for_the_crosswalks(mapping: dict):
         "3.1": {
             "as-is": 113,
             "scope": 40,
-            "notation": 80,
+            "notation": 81,
             "corrected": 76,
             "added": 109,
             "no field": 220,
@@ -211,7 +211,7 @@ def test_counts_for_the_crosswalks(mapping: dict):
         "4.0": {
             "as-is": 122,
             "scope": 42,
-            "notation": 80,
+            "notation": 81,
             "corrected": 81,
             "added": 110,
             "no field": 241,
@@ -263,7 +263,7 @@ def test_cli_writes_json(mapping: dict, example: Path, capsys: pytest.CaptureFix
     assert main(["hub", "coverage", str(example), "--json"]) == 0
     data = json.loads(capsys.readouterr().out)
     assert data["codemeta_tag"] == mapping["codemeta_tag"]
-    assert len(data["cells"]) == {"3.1": 879, "4.0": 917}[mapping["codemeta_tag"]]
+    assert len(data["cells"]) == {"3.1": 880, "4.0": 918}[mapping["codemeta_tag"]]
     assert "unreviewed" not in data  # only with --codemeta
 
 
@@ -277,11 +277,15 @@ def test_upstream_reports_unmatched_changed_and_fixed_cells(mapping: dict, tag_f
     files[zenodo] = files[zenodo].replace("\nversion,", "\nversion,\nversion,", 1)
     cff = "crosswalks/Citation File Format 1.2.0.csv"
     files[cff] = files[cff].replace("\nname,title", "\nname,name", 1)
+    datacite = "crosswalks/DataCite.csv"
+    assert "\nurl,\n" in files[datacite]
+    files[datacite] = files[datacite].replace("\nurl,\n", "\nurl,\nurl,\n", 1)  # an empty cell stops joining
     found = {(c["format"], c["term"]): c["state"] for c in upstream(files, mapping)}
     assert found == {
         ("cargo", "keywords"): "fixed",
         ("cargo", "version"): "changed",
         ("zenodo", "version"): "unmatched",
+        ("datacite", "url"): "unmatched",
         ("cff-1.2.0", "name"): "changed",  # an as-is cell that changes is never "fixed"
     }
 

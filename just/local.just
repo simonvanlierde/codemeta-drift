@@ -18,6 +18,13 @@ watch-env:
 local-check:
     @node --test site/*.test.mjs
 
+# Build the coverage page into _site and load it in Chromium: page errors, the matrix, sideways overflow and axe.
+site-smoke codemeta='../codemeta':
+    pnpm install --frozen-lockfile
+    pnpm exec playwright install chromium
+    uv run site/build.py --out _site --codemeta {{ quote(codemeta) }}
+    node --test site/smoke/
+
 # Fails on a survivor not in tests/mutation-baseline.txt, and on a listed one that no longer
 # survives, so the list stays true. Give mutmut patterns (`just mutation 'codemeta_drift.checks.x_name__mutmut_*'`)
 # to mutate only those; that run fails on an unlisted survivor or a mutant with no tests, and skips the

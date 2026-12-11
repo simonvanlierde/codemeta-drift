@@ -1,0 +1,10 @@
+{
+  "name": "codemeta-drift-site-tests",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.25.1",
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "playwright": "1.64.1"
+  }
+}

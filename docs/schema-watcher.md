@@ -14,9 +14,9 @@ codemeta-drift watch ../codemeta --tag 4.0 \
   --latest v0.11.0 --existing issue-titles.json
 ```
 
-Only six of the export's formats have a schema check. Each directory needs their files, named in
+Only seven of the export's formats have a schema check, from six schema files. Each directory needs those files, named in
 [`SCHEMA_FILES`](https://github.com/simonvanlierde/codemeta-drift/blob/main/src/codemeta_drift/conformance.py): CFF, pyproject, package.json,
-Cargo and composer, plus the [verified Zenodo structural subset](https://github.com/simonvanlierde/codemeta-drift/blob/main/tests/fixtures/schemas/zenodo.json). Both snapshots must come from the same sources. The command reads the reviewed
+Cargo and composer, plus the [verified Zenodo structural subset](https://github.com/simonvanlierde/codemeta-drift/blob/main/tests/fixtures/schemas/zenodo.json). `cff-preferred` rows are checked against the CFF file's `reference` definition. Both snapshots must come from the same sources. The command reads the reviewed
 mapping from the selected CodeMeta tag, then checks its paths against the new schemas.
 It lists broken mapped paths and new declared properties that have no row. New tables under pyproject's `tool`
 need no row: they configure tools and hold no metadata. Local refs (including numeric array indices),
@@ -31,16 +31,23 @@ Schema findings get a stable fingerprint in the title. A second preview with the
 findings and existing titles emits no duplicate, and a closed title suppresses a draft too.
 
 The pin check reads the `tag` line in citesync's `MAPPING_SOURCE`. It drafts a citesync
-issue when that stable release tag is older than `--latest`. Equal and newer pins get
-no issue. Release tags must use `vMAJOR.MINOR.PATCH` or `MAJOR.MINOR.PATCH`. Other refs and
-prereleases are errors: their release order is unknown.
+issue when that tag is older than `--latest`. Equal and newer pins get
+no issue. Release tags must use `vMAJOR.MINOR.PATCH` or `MAJOR.MINOR.PATCH`. citesync writes the
+`git describe` label, such as `v0.11.0-11-g90ad62e`, when it vendors an unreleased commit. That label counts
+as its base release, so it is behind only a later release. Other refs and prereleases are errors: their release
+order is unknown.
 
 The poll also compares each `sha256` line of `MAPPING_SOURCE` with the hash of that file as
-published in codemeta-drift at the pinned tag. A mismatch drafts a citesync issue titled
+published in codemeta-drift at the pinned commit, read from the optional `commit` line, or else at the tag. A mismatch drafts a citesync issue titled
 "Update mapping pin hash for <file> at <tag>" that names the file. A malformed line drafts
 "Malformed MAPPING_SOURCE line in citesync: <line>", and a pinned file that the tag does not contain drafts
 "Pinned <file> is not in codemeta-drift <tag>". The poll's `--root` option names a codemeta-drift checkout
 (default `.`).
+
+The poll runs five sections on their own: schemas, pin version, pin hashes, Zenodo importer and CodeMeta tags.
+When one fails, for example on a server error or a pin that is not a release, it becomes a codemeta-drift draft
+titled "Schema watcher could not run" plus the section name, with the error as its body. The other sections' drafts are kept.
+The poll still writes every draft, then exits 1, so the weekly run shows red.
 
 The weekly [schema watcher workflow](https://github.com/simonvanlierde/codemeta-drift/blob/main/.github/workflows/schema-watch.yml) polls the
 existing public schema sources, the latest CFF and Composer releases, CodeMeta's tags, the latest stable
@@ -48,8 +55,8 @@ codemeta-drift release and citesync's pin. When publishing is set up, it opens t
 [Development](development.md#schema-watcher-workflow) covers running the poll locally and
 publishing.
 
-Only the latest numeric CodeMeta tag gets a missing-export draft. The five bundled schema files
-stay the baseline until refreshed, and draft fingerprints suppress repeat reports against it.
+Only the latest numeric CodeMeta tag gets a missing-export draft. The six bundled schema files (five upstream
+copies and the Zenodo subset) stay the baseline until refreshed, and draft fingerprints suppress repeat reports against it.
 
 Zenodo has no complete public JSON Schema, so the watcher uses [verified structural path coverage](zenodo-schema.md).
 A change to the importer source produces a review draft; it does not modify the subset or the mapping.

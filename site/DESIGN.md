@@ -18,24 +18,32 @@ the source of truth for values.
   The footer links the main-branch change report.
   The old `#route`, `#matrix`, `#upstream` and cell links still work.
 - **Tabs.** Each view starts with a short purpose, an optional explanation and a ruled control row.
-- **Lookup.** Search matches property names, published fields and reviewed paths. Exact matches come
+  Disclosure summaries are 44 px targets, like the controls; negative margins keep the row at text height.
+- **Lookup.** Search matches property names, published fields and reviewed paths, not the class: almost every
+  class is `schema:SoftwareSourceCode`. Exact matches come
   first within each group. Clear search inside the field or open the full CSV beside Format. One match shows its evidence directly, without a repeated result row.
   When browsing, select a row to open the evidence beside it on wide screens or below it on phones.
   Clipped field previews keep the list readable. The evidence shows the full field, exact source,
   review status and a matching Matrix term when available. Properties without a published entry
-  follow the listed rows, with their own disclosure while browsing.
-- **Releases.** One selector applies to Lookup, Compare and Matrix. The main-branch report always compares
-  with the newest release, even when opened from an older lookup.
+  follow the listed rows, with their own disclosure while browsing. The visible count updates as you
+  type; a hidden live region announces it once typing pauses for 500 ms, and only when it changed.
+- **Releases.** One selector applies to Lookup, Compare and Matrix. The newest release is the page itself,
+  and every link to it has no `?tag=`; a `?tag=` the page does not have shows the newest and a one-line note. The main-branch report
+  always compares with the newest release, even when opened from an older lookup.
+- **Downloads.** The Matrix key links the release's mapping file from the latest package release and its
+  matrix page in the docs, never a GitHub view of `main`.
 - **Docs.** The header links to `docs/`. The docs logo links back here.
 - **Theme.** The borderless toggle uses the same icons and System, Light, Dark cycle as the docs.
-  The selected theme is remembered by the landing page.
-- **Coverage counts.** The count follows the filters. On wider screens it shares a row with the
+  Both store the choice under one key, `codemeta-drift-theme`, so a choice on either page holds on the other.
+- **Coverage counts.** The count follows the filters and names reviewed formats and their cells apart from
+  unreviewed crosswalks. On wider screens it shares a row with the
   common marks. The key holds the full legend and release-wide review at every width. The last
   column counts cells across the whole format.
 - **Matrix.** Formats are grouped by reviewed crosswalks, reviewed formats with no CodeMeta crosswalk,
   and unreviewed crosswalks. The reviewed groups use a fixed order that puts citation and repository
   metadata ahead of package manifests. Unreviewed crosswalks are alphabetical by label.
-  Format names and term headers stay visible inside the scrolling sheet. Headers wrap horizontally
+  Format names and term headers stay visible inside the scrolling sheet. Edge shadows show that it scrolls
+  sideways, the left one after the format column. Headers wrap horizontally
   within their columns. The sheet uses the full width before a cell is selected. Each cell holds
   its status mark.
 - **Filters.** Format, term and status share one row and narrow the sheet together. Only rows with matching cells remain,

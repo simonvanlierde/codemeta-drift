@@ -90,6 +90,18 @@ def context_terms(files: Mapping[str, str]) -> dict[str, str]:
     return terms
 
 
+def context_prefixes(files: Mapping[str, str]) -> dict[str, str]:
+    """Maps each prefix of the context (``codemeta``, ``schema``...) to its namespace IRI."""
+    context = json.loads(files[CONTEXT])["@context"]
+    return {k: v for k, v in context.items() if isinstance(v, str) and v.endswith(("/", "#"))}
+
+
+def expand(iri: str, prefixes: Mapping[str, str]) -> str:
+    """The full form of a prefixed IRI (``codemeta:readme``); any other IRI unchanged."""
+    prefix, sep, local = iri.partition(":")
+    return prefixes[prefix] + local if sep and prefix in prefixes else iri
+
+
 def context_types(files: Mapping[str, str]) -> list[str]:
     """The context's capitalised keys, sorted: classes such as Person and Role, and the data types Text and URL."""
     return sorted(key for key in json.loads(files[CONTEXT])["@context"] if key[:1].isupper())
@@ -166,9 +178,10 @@ def term_ranges(files: Mapping[str, str]) -> tuple[dict[str, list[str]], list[Fi
             findings.append(Finding("RANGE_MISSING", TABLE, row[1], f"line {line} has no type"))
         table.setdefault(row[1], set()).update(read_types(names, TABLE, row[1], findings))
     defined = defined_ranges(files, findings)
+    prefixes = context_prefixes(files)
     ranges = {}
     for term, iri in sorted(context_terms(files).items()):
-        listed, given = table.get(term), defined.get(iri)
+        listed, given = table.get(term), defined.get(expand(iri, prefixes))
         if given is not None and listed and listed != given:
             detail = f"rangeIncludes gives {' or '.join(sorted(given))}, {TABLE} gives {' or '.join(sorted(listed))}"
             findings.append(Finding("RANGE_MISMATCH", DEFINITIONS, term, detail))
@@ -178,8 +191,9 @@ def term_ranges(files: Mapping[str, str]) -> tuple[dict[str, list[str]], list[Fi
 
 
 def defined_ranges(files: Mapping[str, str], findings: list[Finding]) -> dict[str, set[str]]:
-    """Maps CodeMeta property IRIs to the known types their ``schema:rangeIncludes`` names."""
+    """Maps CodeMeta property IRIs, in full, to the known types their ``schema:rangeIncludes`` names."""
     defined = {}
+    prefixes = context_prefixes(files)
     for node in json.loads(files[DEFINITIONS])["@graph"] if DEFINITIONS in files else []:
         if (given := node.get("schema:rangeIncludes")) is None:
             continue
@@ -189,7 +203,7 @@ def defined_ranges(files: Mapping[str, str], findings: list[Finding]) -> dict[st
         names = [g["@id"] for g in (given if isinstance(given, list) else [given])]
         # An empty or all-unknown rangeIncludes leaves the table range available to the checker.
         if types := read_types(names, DEFINITIONS, node.get("rdfs:label", iri), findings):
-            defined[iri] = types
+            defined[expand(iri, prefixes)] = types
     return defined
 
 
@@ -259,6 +273,7 @@ def check_table(files: Mapping[str, str]) -> Iterator[Finding]:
 def check_definitions(files: Mapping[str, str]) -> Iterator[Finding]:
     """Property definitions against the context."""
     terms = context_terms(files)
+    prefixes = context_prefixes(files)
     graph = json.loads(files[DEFINITIONS])["@graph"]
 
     def is_property(node: dict) -> bool:
@@ -267,11 +282,12 @@ def check_definitions(files: Mapping[str, str]) -> Iterator[Finding]:
 
     for node in sorted(filter(is_property, graph), key=lambda n: n["@id"]):
         label, iri = node.get("rdfs:label", ""), node["@id"]
+        full = expand(iri, prefixes)
         if label not in terms:
-            alias = [t for t, i in terms.items() if i == iri]
+            alias = [t for t, i in terms.items() if expand(i, prefixes) == full]
             hint = f"; {CONTEXT} has {iri} as {alias[0]}" if alias else ""
             yield Finding("DEFINITION_NO_TERM", DEFINITIONS, label, f"defines {iri} but {CONTEXT} has no {label}{hint}")
-        elif terms[label] != iri:
+        elif expand(terms[label], prefixes) != full:
             yield Finding(
                 "DEFINITION_IRI", DEFINITIONS, label, f"defines {iri} but {CONTEXT} maps it to {terms[label]}"
             )
