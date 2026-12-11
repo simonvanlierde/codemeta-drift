@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from codemeta_drift.cli import main
-from codemeta_drift.diff import diff, text
+from codemeta_drift.diff import diff, text, validate_terms
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE = ROOT / "examples/mapping-4.0.json"
@@ -144,3 +144,30 @@ def test_export_help_points_to_export_diff(capsys: pytest.CaptureFixture[str]):
     with pytest.raises(SystemExit):
         main(["export", "--help"])
     assert "codemeta-drift export diff --help to compare two exports" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("bad_side", [0, 1])
+@pytest.mark.parametrize(
+    "field",
+    [
+        {"context_terms": "name"},
+        {"context_terms": [1]},
+        {"term_ranges": []},
+        {"term_ranges": {"name": "Text"}},
+        {"term_ranges": {"name": [1]}},
+    ],
+)
+def test_a_malformed_term_list_is_blamed_on_its_own_file(
+    bad_side: int, field: dict, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+):
+    paths = [tmp_path / "old.json", tmp_path / "new.json"]
+    good = json.loads(EXAMPLE.read_text("utf-8"))
+    for i, path in enumerate(paths):
+        path.write_text(json.dumps({**good, **field} if i == bad_side else good), "utf-8")
+    assert main(["export", "diff", *map(str, paths), "--json"]) == 3
+    [error] = json.loads(capsys.readouterr().out)["errors"]
+    assert error["message"].startswith(f"cannot read {paths[bad_side]}: ValueError: mapping {next(iter(field))} must ")
+
+
+def test_an_export_without_context_terms_or_term_ranges_is_valid():
+    validate_terms({"rows": []})

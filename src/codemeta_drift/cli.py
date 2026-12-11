@@ -292,7 +292,7 @@ def export_main(argv: list[str]) -> int:
 
 def diff_main(argv: list[str]) -> int:
     """Print what changed between two mapping exports."""
-    from codemeta_drift.diff import diff, text  # noqa: PLC0415 - only export diff needs this
+    from codemeta_drift.diff import diff, text, validate_terms  # noqa: PLC0415 - only export diff needs this
     from codemeta_drift.hub import validate_mapping  # noqa: PLC0415 - only export diff needs this
 
     parser = command_parser(
@@ -311,6 +311,7 @@ def diff_main(argv: list[str]) -> int:
             target = path
             mappings.append(json.loads(read_text(path)))
             validate_mapping(mappings[-1])
+            validate_terms(mappings[-1])
         result = diff(*mappings)
     except READ_ERRORS as err:
         return fail(EXIT_CANNOT_RUN, f"cannot read {target}: {type(err).__name__}: {err}", as_json=args.json)

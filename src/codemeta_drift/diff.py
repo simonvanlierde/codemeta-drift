@@ -4,6 +4,23 @@ import json
 from typing import Any
 
 
+def validate_terms(mapping: dict[str, Any]) -> None:
+    """Reject ``context_terms`` that is not a list of strings, or ``term_ranges`` not a map of term -> type list.
+
+    ``hub.validate_mapping`` checks the rows only; both fields may be absent, as in exports before schema 1.11.
+    """
+    terms = mapping.get("context_terms", [])
+    if not isinstance(terms, list) or not all(isinstance(t, str) for t in terms):
+        msg = "mapping context_terms must be a list of term names"
+        raise ValueError(msg)
+    ranges = mapping.get("term_ranges", {})
+    if not isinstance(ranges, dict) or not all(
+        isinstance(types, list) and all(isinstance(t, str) for t in types) for types in ranges.values()
+    ):
+        msg = "mapping term_ranges must map each term to a list of type names"
+        raise ValueError(msg)
+
+
 def diff(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
     """What changed from ``old`` to ``new``.
 
