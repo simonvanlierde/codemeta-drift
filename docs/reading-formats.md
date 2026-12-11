@@ -22,10 +22,13 @@ handles Cargo workspace inheritance, and npm's `author` and `repository` as stri
 - **R DESCRIPTION.** `Authors@R` becomes a list of persons with `given`, `family`, `role` and
   `comment`, where `comment` is a mapping (`c(ORCID = "...")`). `role` is a list, so `[role=aut]`
   matches `c("aut", "cre")`. No path reads the free-text `Author` field.
-  `URL` can list general links. A consumer must identify a repository URL before mapping it to
-  `codeRepository`.
-- **Julia.** An `authors` element is `Name` or `Name <email>`. Both name sub-terms read that string,
-  and the consumer splits it.
+  `codeRepository` reads `URL + BugReports`. `URL` separates links with commas or whitespace, and
+  `BugReports` is the issue tracker. Take the first link on a code host, cutting `/issues` off a
+  `BugReports` link. With no such link, there is no repository.
+- **Julia.** An `authors` element is `Name`, `Name <email>`, or a table with CFF's person keys.
+  `author.name` reads a string element, which the consumer splits into the name and the email.
+  The name sub-terms read a table's `given-names` and `family-names`. For a string element, both
+  come from that string.
 - **DataCite.** Paths start inside `data.attributes` of the REST API JSON, not the XML. The DOI is
   `doi` and `url` is the DOI landing page, not necessarily a source code repository. A related SWHID
   does not necessarily identify the software itself. The generic export supplies no path for either
