@@ -123,9 +123,10 @@ def empty_fields() -> dict[str, object]:
 class JsonParser(argparse.ArgumentParser):
     """An ArgumentParser whose usage errors are ``json_report`` errors when the run asked for JSON."""
 
-    def __init__(self, *args: Any, **kwargs: Any) -> None:  # noqa: ANN401 - argparse's own
+    def __init__(self, **kwargs: Any) -> None:  # noqa: ANN401 - argparse's own
         """Refuse abbreviated options: a prefix that works today breaks when a longer option is added."""
-        super().__init__(*args, **{"allow_abbrev": False, **kwargs})
+        kwargs.setdefault("allow_abbrev", False)
+        super().__init__(**kwargs)
 
     def error(self, message: str) -> NoReturn:
         """Exit 2 with the message, as a JSON error carrying the usage line as its help when JSON was asked for."""
@@ -419,7 +420,7 @@ def main(argv: list[str] | None = None) -> int:
     except KeyboardInterrupt:
         with contextlib.suppress(OSError):  # an unwritable stream must not turn Ctrl-C into exit 3
             if JSON_ERRORS:
-                fail(EXIT_INTERRUPTED, "interrupted", as_json=True)
+                print(json_report(empty_fields(), [{"message": "interrupted", "help": None}]), end="")
             print("codemeta-drift: interrupted", file=sys.stderr)
         return EXIT_INTERRUPTED
     except OSError:  # the commands catch their own read and write errors, so this is standard output: entry()'s

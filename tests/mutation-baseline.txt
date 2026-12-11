@@ -17,8 +17,8 @@ codemeta_drift.cli.x_read_ref__mutmut_24  rev-parse --verify refuses a ref that 
 codemeta_drift.cli.x_read_ref__mutmut_31  rev-parse --verify ignores an unknown option such as --END-OF-OPTIONS
 codemeta_drift.cli.x_read_ref__mutmut_65  starting one byte late cuts the first object id, and the header's size field stays third
 codemeta_drift.cli.x_read_ref__mutmut_82  same as read_ref_65, for each later header
-codemeta_drift.cli.x_watch_main__mutmut_2  the checkout only reaches read_ref, which passes str(root) to git
-codemeta_drift.cli.x_watch_main__mutmut_4  same as watch_main_2
+codemeta_drift.cli.x_main__mutmut_23  the padding only fills in a missing argument, and no command is named XXXX
+codemeta_drift.cli.x_main__mutmut_24  same as main_23, for the second argument
 codemeta_drift.coverage.x_fixes__mutmut_1  a non-path cell derives to itself, which is never a valid curated path
 codemeta_drift.watcher.x_schema_paths__mutmut_46  a None prefix is falsy like "", so the first level still joins no dot
 codemeta_drift.watcher.x_schema_changes__mutmut_48  same as schema_paths_46

@@ -735,7 +735,9 @@ def _raise(err: BaseException) -> Callable[..., None]:
 
 
 @pytest.mark.parametrize("command", list(DOCUMENTED_KEYS))
-@pytest.mark.parametrize("case", ["IndexError", "re.error", "KeyboardInterrupt", "abbreviation", "bad-target"])
+@pytest.mark.parametrize(
+    "case", ["IndexError", "re.error", "RuntimeError", "KeyboardInterrupt", "abbreviation", "bad-target"]
+)
 def test_every_json_exit_prints_one_report_with_the_commands_keys(
     command: str,
     case: str,
@@ -746,10 +748,17 @@ def test_every_json_exit_prints_one_report_with_the_commands_keys(
 ):
     tmp_path = tmp_path_factory.mktemp("args")
     argv = _json_argv(command, repo, tmp_path)
-    expected = {"IndexError": 3, "re.error": 3, "KeyboardInterrupt": 130, "abbreviation": 2}.get(case)
-    if case in {"IndexError", "re.error", "KeyboardInterrupt"}:
-        err = {"IndexError": IndexError("list index out of range"), "re.error": re.error("bad escape \\p")}
-        monkeypatch.setattr(CORE_CALLS[command], _raise(err.get(case, KeyboardInterrupt())))
+    expected = {"IndexError": 3, "re.error": 3, "RuntimeError": 3, "KeyboardInterrupt": 130, "abbreviation": 2}.get(
+        case
+    )
+    errors = {
+        "IndexError": IndexError("list index out of range"),
+        "re.error": re.error("bad escape \\p"),
+        "RuntimeError": RuntimeError("a bug"),  # no command catches it: main's catch-all does
+        "KeyboardInterrupt": KeyboardInterrupt(),
+    }
+    if case in errors:
+        monkeypatch.setattr(CORE_CALLS[command], _raise(errors[case]))
     elif case == "abbreviation":  # each a prefix of one of the command's options
         argv += {"check": ["--re", "HEAD"], "watch": ["--late", "v0.4.0"]}.get(command, ["--ou", str(tmp_path / "o")])
     elif command in {"export", "watch"}:
@@ -764,9 +773,20 @@ def test_every_json_exit_prints_one_report_with_the_commands_keys(
         code = exit_.code
     out = capsys.readouterr().out
     report = json.loads(out)  # exactly one object: a second one is "Extra data"
+    assert out.endswith("}\n")
     assert code == expected
     assert {"schema_version", "errors", *DOCUMENTED_KEYS[command]} <= set(report)
-    assert report["errors"]
+    [error] = report["errors"]
+    message = {"IndexError": "IndexError: ", "RuntimeError": "RuntimeError: a bug", "KeyboardInterrupt": "interrupted"}
+    assert message.get(case, "") in error["message"]
+    if case == "KeyboardInterrupt":
+        assert error == {"message": "interrupted", "help": None}
+
+
+def test_a_subcommand_name_as_an_argument_does_not_change_the_report_keys(capsys: pytest.CaptureFixture[str]):
+    """Only ``hub`` takes pair, sssom, crosswalk or coverage as its command; elsewhere it is a value."""
+    assert main(["export", "sssom", "--tag", "9.9", "--json"]) == 2
+    assert {"mapping", "findings"} <= set(json.loads(capsys.readouterr().out))
 
 
 def test_hub_coverage_reads_the_tag_not_a_branch_of_that_name(
@@ -779,7 +799,9 @@ def test_hub_coverage_reads_the_tag_not_a_branch_of_that_name(
 
 
 @pytest.mark.parametrize("command", ["export", "hub"])
-def test_written_files_use_lf_on_every_os(command: str, repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+def test_written_files_are_utf8_with_lf_on_every_os(
+    command: str, repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
     """docs/mapping-export.md promises the same bytes from the same inputs, so no CRLF on Windows."""
     newlines = []
     write_text = Path.write_text
@@ -789,8 +811,10 @@ def test_written_files_use_lf_on_every_os(command: str, repo: Path, tmp_path: Pa
         return write_text(self, *args, **kwargs)  # ty: ignore[invalid-argument-type]
 
     monkeypatch.setattr(Path, "write_text", spy)
-    monkeypatch.setattr("codemeta_drift.cli.export", lambda *_: ({"rows": []}, []))
-    out = str(tmp_path / "out")
+    monkeypatch.setattr("codemeta_drift.cli.export", lambda *_: ({"rows": [], "note": "Fran\u00e7ois"}, []))
+    out = tmp_path / "out"
     argv = ["export", str(repo), "--tag", "4.0"] if command == "export" else ["hub", "sssom", EXAMPLE]
-    assert main([*argv, "--out", out]) == 0
+    assert main([*argv, "--out", str(out)]) == 0
     assert newlines == ["\n"]
+    if command == "export":
+        assert "Fran\u00e7ois" in out.read_text("utf-8")  # written as is, not as an escape
