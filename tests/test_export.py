@@ -757,3 +757,10 @@ def test_a_curated_row_no_tag_can_use_is_refused(row: dict, why: str, monkeypatc
     for tag in curated_tags():
         with pytest.raises(ValueError, match=rf"^curated\.json: row {last} {re.escape(why)}$"):
             read_curated(tag)
+
+
+def test_a_row_whose_since_is_its_until_is_for_that_tag_only(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+    curated_copy(monkeypatch, tmp_path, {**ROW, "since": "4.0", "until": "4.0"})
+    last = len(json.loads((tmp_path / "curated.json").read_text("utf-8"))["rows"])
+    assert [c["row"] for c in read_curated("4.0") if c.get("row") == last] == [last]
+    assert [c["row"] for c in read_curated("3.1") if c.get("row") == last] == []

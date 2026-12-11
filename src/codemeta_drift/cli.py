@@ -86,6 +86,8 @@ EXIT_CODES = "exit codes: 0 done, 1 findings, 2 usage error, 3 could not run, 13
 FINDS = ("check", "export", "watch")
 """The commands that exit 1 on findings; the others' changes or joins are their output."""
 
+NO_FINDINGS_EXIT_CODES = EXIT_CODES.replace(" 1 findings,", "")
+
 EXAMPLES = {
     "check": "codemeta-drift ../codemeta --json",
     "export": "codemeta-drift export ../codemeta --tag 4.0 --out mapping-4.0.json",
@@ -159,18 +161,14 @@ class JsonParser(argparse.ArgumentParser):
         self.exit(EXIT_USAGE)
 
 
-def help_ending(text: str, *, finds: bool) -> dict[str, Any]:
-    """Parser keywords for a help that ends with ``text`` and the exit codes, line breaks kept.
-
-    ``finds``: the command exits 1 on findings, so the codes list it.
-    """
-    codes = EXIT_CODES if finds else EXIT_CODES.replace(" 1 findings,", "")
+def help_ending(text: str, codes: str) -> dict[str, Any]:
+    """Parser keywords for a help that ends with ``text`` and the exit ``codes``, line breaks kept."""
     return {"epilog": f"{text}\n\n{codes}", "formatter_class": argparse.RawDescriptionHelpFormatter}
 
 
 def example(name: str) -> dict[str, Any]:
     """Parser keywords for a help that ends with the command's example and the exit codes it uses."""
-    return help_ending(f"example:\n  {EXAMPLES[name]}", finds=name in FINDS)
+    return help_ending(f"example:\n  {EXAMPLES[name]}", EXIT_CODES if name in FINDS else NO_FINDINGS_EXIT_CODES)
 
 
 def command_parser(name: str, prog: str, description: str) -> JsonParser:
@@ -361,7 +359,7 @@ def hub_parser() -> argparse.ArgumentParser:
     parser = JsonParser(
         prog="codemeta-drift hub",
         description="Join curated field correspondences.",
-        **help_ending(f"formats for --format, --from and --to: {', '.join(ids)}", finds=False),
+        **help_ending(f"formats for --format, --from and --to: {', '.join(ids)}", NO_FINDINGS_EXIT_CODES),
     )
     commands = parser.add_subparsers(dest="command", required=True, parser_class=JsonParser)
     for name in HUB_COMMANDS:

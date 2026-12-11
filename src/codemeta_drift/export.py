@@ -271,7 +271,7 @@ def read_curated(tag: str) -> list[dict[str, Any]]:
             if bound in row and row[bound] not in tags:
                 msg = f"{CURATED_FILE}: row {i} has {bound} {row[bound]!r}, not one of codemeta_tags"
                 raise ValueError(msg)
-        if {"since", "until"} <= row.keys() and tag_key(row["since"]) > tag_key(row["until"]):
+        if "since" in row and "until" in row and tag_key(row["since"]) > tag_key(row["until"]):
             msg = f"{CURATED_FILE}: row {i} has since {row['since']!r} after until {row['until']!r}"
             raise ValueError(msg)
     gated, at = formats(tag), tag_key(tag)
