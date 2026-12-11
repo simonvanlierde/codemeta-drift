@@ -4,7 +4,7 @@
 
 import {
   cellHref, cellWords, chosenTag, compareHref, crosswalkFormats, hubTerm, linkParts, lookupHref, lookupMatrixTerm, lookupRows, matrixFilter, matrixHref, matrixKey, needed, pageTitle, parseFragment,
-  routeEmpty, scoreCaption, sourceHref, splitByCrosswalk, tabStop, upstreamLines, upstreamParts, checkHref,
+  releaseHref, routeEmpty, settle, scoreCaption, sourceHref, splitByCrosswalk, tabStop, upstreamLines, upstreamParts, checkHref,
   codeMetaSources, retiredFieldTerm, termKind,
 } from "./fragment.mjs";
 
@@ -79,6 +79,7 @@ function matrix(data, unreviewed, onPick) {
   if (!unreviewed) return;
   const shapes = el("span", {}, "Unreviewed crosswalks · the last column counts cells that read as paths");
   table.append(group(data.terms, unreviewed.formats, unreviewed, onPick, { legend: shapes, tally: pathTally, note: ", not reviewed" }));
+  table.lastElementChild.dataset.unreviewed = "";
 }
 
 // One tbody: an optional group label row, then a row per format with a button per term and a tally.
@@ -263,6 +264,7 @@ function filters(data, formats, shapes, clearDetails) {
   const terms = [...table.querySelectorAll("thead .term")];
   const bodies = [...table.tBodies].map((body) => ({
     body,
+    unreviewed: "unreviewed" in body.dataset,
     heading: body.rows[0].cells[0],
     rows: [...body.querySelectorAll("tr[data-format]")].map((row) => {
       const fields = [...row.querySelectorAll("td:not(.tally)")];
@@ -393,7 +395,7 @@ function route(data) {
   return { open, href };
 }
 
-function upstreamSection(upstream, tag) {
+function upstreamSection(upstream, tag, tags) {
   if (!upstream) return;
   document.getElementById("upstream-link").hidden = false;
   const intro = document.getElementById("upstream-intro");
@@ -409,7 +411,7 @@ function upstreamSection(upstream, tag) {
     const original = upstream.cells.find((cell) => cell.term === term && cell.format === formats[0]);
     const parts = upstreamParts(state, original.cell, now).map((part) => (typeof part === "string" ? part : code(part.code)));
     list.append(el("li", {}, where, " · ", code(term), " · ", ...parts, " ",
-      el("a", { href: `?tag=${encodeURIComponent(tag)}${cellHref(formats[0], term)}` }, "Reviewed cell")));
+      el("a", { href: `${releaseHref(tag, tags)}${cellHref(formats[0], term)}` }, "Reviewed cell")));
   }
   document.getElementById("upstream-findings").textContent =
     `${upstream.drift.length} consistency findings on main at ${upstream.commit.slice(0, 7)}`;
@@ -422,11 +424,11 @@ function upstreamSection(upstream, tag) {
   table.append(body);
 }
 
-function permalink(tag, file, property, announcement) {
+function permalink(tag, tags, file, property, announcement) {
   const { parent } = property;
   const action = navigator.clipboard ? "Copy lookup link" : "Open exact lookup";
   const link = el("a", {
-    href: lookupHref(tag, file, parent, property.property),
+    href: lookupHref(tag, tags, file, parent, property.property),
     "aria-label": `${action} to ${parent} ${property.property}`,
   }, action);
   link.addEventListener("click", async (event) => {
@@ -492,7 +494,7 @@ function setupTheme() {
   });
 }
 
-function crosswalkReference(data, tag, matrixProperties) {
+function crosswalkReference(data, tag, tags, matrixProperties) {
   if (!data?.formats.length) return null;
   const format = document.getElementById("reference-format");
   const search = document.getElementById("reference-search");
@@ -502,6 +504,7 @@ function crosswalkReference(data, tag, matrixProperties) {
   const disclosure = document.getElementById("reference-disclosure");
   const unmatched = document.getElementById("reference-unmatched");
   const summary = document.getElementById("reference-summary");
+  const announce = settle((text) => { document.getElementById("reference-count-status").textContent = text; });
   const source = document.getElementById("reference-source");
   const context = document.getElementById("reference-context");
   const notice = document.getElementById("reference-notice");
@@ -567,7 +570,7 @@ function crosswalkReference(data, tag, matrixProperties) {
         interpretation(cell, current.mapping) ?? el("div", {}, el("h3", {}, "Review"), el("p", {}, "No reviewed path for this entry."))),
       el("div", { class: "reference-links" },
         el("a", { href: sourceHref(data.commit, "properties_description.csv", property.line) }, "Property definition"),
-        permalink(tag, current.file, property, announcement),
+        permalink(tag, tags, current.file, property, announcement),
         term ? el("a", { href: matrixHref(term) }, "See across formats") : null),
     );
     answer.querySelector("button")?.addEventListener("click", dismiss);
@@ -632,12 +635,13 @@ function crosswalkReference(data, tag, matrixProperties) {
   const href = () => {
     const query = search.value.trim();
     const parts = exact ? [exact.parent, exact.property] : query ? [query] : [];
-    return lookupHref(tag, format.value, ...parts);
+    return lookupHref(tag, tags, format.value, ...parts);
   };
   const filter = () => {
     exact = selected = null;
     history.replaceState(null, "", href());
     draw();
+    announce(summary.textContent);
   };
   wide.addEventListener("change", placeAnswer);
   format.addEventListener("change", () => {
@@ -793,9 +797,9 @@ function releases(tags, tag) {
     const chosen = parseFragment(location.hash);
     const format = document.getElementById("reference-format").value;
     const fragment = (!chosen || (chosen.tab === "reference" && !chosen.format)) && format
-      ? lookupHref(select.value, format).split("#", 2)[1]
+      ? lookupHref(select.value, tags, format).split("#", 2)[1]
       : location.hash.slice(1);
-    location.assign(`?tag=${encodeURIComponent(select.value)}${fragment ? `#${fragment}` : ""}`);
+    location.assign(`${releaseHref(select.value, tags)}${fragment ? `#${fragment}` : ""}`);
   });
 }
 
@@ -808,7 +812,12 @@ async function load(file) {
 async function start() {
   const latest = await load("data.json");
   const newest = latest.tags.at(-1);
-  const tag = chosenTag(location.search, latest.tags);
+  const { tag, missing } = chosenTag(location.search, latest.tags);
+  if (missing) {
+    const notice = document.getElementById("release-notice");
+    notice.textContent = `Release ${missing} is not on this page; showing ${tag}.`;
+    notice.hidden = false;
+  }
   // Before the older file loads, so a failed load still leaves the way back to the newest.
   releases(latest.tags, tag);
   // Only the newest release is compared with CodeMeta's main branch.
@@ -819,7 +828,7 @@ async function start() {
   document.getElementById("upstream-properties").href = links.properties;
   document.getElementById("upstream-crosswalks").href = links.crosswalks;
   const matrixLink = document.getElementById("matrix-md");
-  matrixLink.href = matrixLink.href.replace(/coverage\.md$/, `coverage-${coverage.codemeta_tag}.md`);
+  matrixLink.href = matrixLink.href.replace(/coverage-[^/]+\/$/, `coverage-${coverage.codemeta_tag}/`);
   const exportFile = document.getElementById("export-file");
   exportFile.href = exportFile.href.replace(/mapping-[^/]+\.json$/, `mapping-${coverage.codemeta_tag}.json`);
   if (coverage.schema_version) document.getElementById("schema").textContent = `, schema ${coverage.schema_version}`;
@@ -833,10 +842,10 @@ async function start() {
   const grid = filters(coverage, formats, unreviewed?.statuses, inspector.clear);
   markKey(coverage.statuses, unreviewed?.statuses);
   const compare = route(coverage);
-  const lookup = crosswalkReference(reference, tag, coverage.properties ?? {});
+  const lookup = crosswalkReference(reference, tag, latest.tags, coverage.properties ?? {});
   document.getElementById("tab-reference").hidden = !lookup;
   defaultView = lookup ? "reference" : "matrix";
-  upstreamSection(latest.upstream, newest);
+  upstreamSection(latest.upstream, newest, latest.tags);
   document.getElementById("load-status").hidden = true;
   tabs(lookup, compare, grid);
   showView(defaultView);
