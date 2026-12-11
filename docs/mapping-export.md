@@ -286,7 +286,7 @@ A path is a list of steps joined by `.`. A step is a key, optionally followed by
 | `key[]` | each element of the list under `key` | `authors[]` |
 | `key[k=v]` | each element under `key` whose `k` equals `v` or is a list holding `v` | `identifiers[type=doi].value` |
 | `a + b` | the values of `a`, then those of `b` | `Author[] + Author-email[]` |
-| `a \| b` | `a` if it has any value, else `b`; any number, left to right | `project.urls.Source \| project.urls.Repository \| project.urls.Homepage` |
+| `a \| b` | `a` if it has any value, else `b`; any number, left to right | `project.urls.source \| project.urls.repository \| project.urls.homepage` |
 
 - A key starts with an ASCII letter or `_`, optionally after `@` (`author[].@id`). Later characters
   are ASCII letters, digits, `_`, `-` or `@` (`Authors@R`). A key may have one prefix,
