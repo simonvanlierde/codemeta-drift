@@ -65,6 +65,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The bundled schema snapshots moved from `tests/fixtures/schemas/` to `schemas/`: in a checkout, pass
   `export --schemas schemas`. REUSE.toml now gives the CFF, SchemaStore and Composer schemas their upstream
   licences.
+- The Matrix draws its red ≈, ✎ and + marks in bold, so they stand out next to the ✓ in greyscale too.
+  Opening a cell or filtering the Matrix restyles less of the page.
 
 ### Fixed
 

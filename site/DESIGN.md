@@ -7,7 +7,7 @@ the source of truth for values.
 - **Mark.** A Venetian red offset-bars stamp (`logo.svg` / `favicon.svg`) shared across the coverage page, Zensical docs header, and social card.
 - **Contrast.** Every text pair clears AA. Light: ink 15.4:1, faint 6.6:1, red 6.5:1 on paper and 5.5:1 on its strong
   wash. Dark: ink 14.7:1, faint 8.2:1, red 7.5:1 on paper and 5.7:1 on its strong wash. Links use the red. `--control-border` clears 3:1 against paper and tint in both themes for button and select boundaries.
-- **Marks and words, not colour alone.** ✓ as written, ⊂ scope, ≈ notation, ✎ corrected, + added, – no field, ∅ no CodeMeta property. The status picker and the matrix key use the same marks.
+- **Marks and words, not colour alone.** ✓ as written, ⊂ scope, ≈ notation, ✎ corrected, + added, – no field, ∅ no CodeMeta property. The red marks are bold, so they hold their own beside the ink ✓ without colour. The status picker and the matrix key use the same marks.
 - **Type.** Newsreader for prose and JetBrains Mono for every path, term and check code, both OFL and self-hosted as
   latin woff2 in `fonts/` (Newsreader 400 and italic; JetBrains Mono 400 and 700), with the licence texts beside them. The CSP
   allows only the page's own files, so no font host. Fallbacks are the system serif and mono stacks. Body text is 18px Newsreader.

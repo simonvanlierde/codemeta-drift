@@ -528,7 +528,7 @@ select:focus-visible,
   align-items: start;
 }
 @media (min-width: 1050px) {
-  .board:has(.detail.is-open) {
+  .detail-open .board {
     grid-template-columns: minmax(0, 1fr) 18rem;
   }
   .detail {
@@ -648,17 +648,23 @@ table {
   background: var(--tint);
   box-shadow: inset 0 -2px 0 var(--ink);
 }
-/* A notation cell names the right field, so it gets the red pen but no wash. */
+/* A notation cell names the right field, so it gets the red pen but no wash.
+   Bold, so the thin + and ≈ hold their own beside the ink ✓ and stay visible in greyscale. */
 .s-notation,
 .s-corrected,
 .s-added {
   color: var(--mark);
+  font-weight: 700;
 }
-/* The tint fills the whole table cell, edge to edge, not just the button inside it. */
-#matrix td:has(.s-corrected) {
+/* Newsreader has no bold, and its + is small: the mono face ships a real 700 with a full-size +. */
+.s-added {
+  font-family: var(--mono);
+}
+/* The tint fills the whole table cell, edge to edge, not just the button inside it. group() in main.mjs sets the class. */
+#matrix td.wash-corrected {
   background: var(--mark-wash);
 }
-#matrix td:has(.s-added) {
+#matrix td.wash-added {
   background: var(--mark-light);
 }
 .s-no-field,
@@ -1029,7 +1035,7 @@ table {
   :root {
     --detail-height: min(46svh, 22rem);
   }
-  .board:has(.detail.is-open) .scroll {
+  .detail-open .board .scroll {
     max-height: min(60svh, calc(100svh - var(--detail-height) - 1rem));
   }
   .detail.is-open {
@@ -1038,7 +1044,7 @@ table {
     z-index: 4;
     max-height: var(--detail-height);
   }
-  html:has(.detail.is-open):has(#panel-matrix:not([hidden])) {
+  html.detail-open[data-view="matrix"] {
     scroll-padding-bottom: var(--detail-height);
   }
 }
