@@ -35,8 +35,8 @@ The pin check reads the `tag` line in citesync's `MAPPING_SOURCE`. It drafts a c
 issue when that tag is older than `--latest`. Equal and newer pins get
 no issue. Release tags must use `vMAJOR.MINOR.PATCH` or `MAJOR.MINOR.PATCH`. citesync writes the
 `git describe` label, such as `v0.11.0-11-g90ad62e`, when it vendors an unreleased commit. That label counts
-as its base release, so it is behind only a later release. A describe label needs a `commit` line, since GitHub
-can't read files at the label. Other refs and prereleases are errors: their release order is unknown.
+as its base release, so it is behind only a later release. The hash check below needs a `commit` line with a
+describe label, since GitHub can't read files at the label; the version check does not. Other refs and prereleases are errors: their release order is unknown.
 
 The poll also compares each `sha256` line of `MAPPING_SOURCE` with the hash of that file as
 published in codemeta-drift at the pinned commit, read from the optional `commit` line, or else at the tag. A mismatch drafts a citesync issue titled
@@ -47,7 +47,7 @@ drafts "Pinned <file> could not be checked at <tag>". The poll's `--root` option
 (default `.`).
 
 The poll runs five sections on their own: schemas, pin version, pin hashes, Zenodo importer and CodeMeta tags.
-Each request is retried once after a server error, network error or timeout.
+Each request is retried once after a server error, network error (a dropped connection included) or timeout.
 When a section still fails, for example on a server error or a pin that is not a release, it becomes a codemeta-drift
 draft titled "Schema watcher could not run" plus the section name, with the error as its body. The other sections'
 drafts are kept. The poll writes every draft to `--out` and prints each could-not-run draft to standard error. It

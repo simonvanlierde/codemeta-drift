@@ -90,10 +90,7 @@ DESCRIBE_LABEL = re.compile(r"-[0-9]+-g[0-9a-f]+$")
 
 
 def pin_ref(source: str) -> tuple[str, str | None]:
-    """The tag and, when present, commit of citesync's MAPPING_SOURCE (one `tag <x>` line, at most one `commit <x>`).
-
-    A `git describe` label tag needs the commit line: GitHub does not resolve the label as a ref.
-    """
+    """The tag and, when present, commit of citesync's MAPPING_SOURCE (one `tag <x>` line, at most one `commit <x>`)."""
     values = {
         key: [parts[1] for line in source.splitlines() if len(parts := line.split()) > 1 and parts[0] == key]
         for key in ("tag", "commit")
@@ -104,11 +101,7 @@ def pin_ref(source: str) -> tuple[str, str | None]:
     if len(values["commit"]) > 1:
         msg = "MAPPING_SOURCE must contain at most one commit line"
         raise ValueError(msg)
-    tag, commit = values["tag"][0], next(iter(values["commit"]), None)
-    if commit is None and DESCRIBE_LABEL.search(tag):
-        msg = f"MAPPING_SOURCE tag {tag} is a git describe label and needs a commit line"
-        raise ValueError(msg)
-    return tag, commit
+    return values["tag"][0], next(iter(values["commit"]), None)
 
 
 def release_version(tag: str) -> tuple[int, int, int]:

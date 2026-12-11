@@ -759,6 +759,27 @@ def test_a_curated_row_no_tag_can_use_is_refused(row: dict, why: str, monkeypatc
             read_curated(tag)
 
 
+@pytest.mark.parametrize(
+    "bounds", [{"until": "3.1"}, {"since": "3.1", "until": "3.1"}], ids=["until", "since-and-until"]
+)
+@pytest.mark.parametrize("fmt", ["gitlab", "code-json-2.0"])
+def test_a_curated_row_that_ends_before_its_format_starts_is_refused(
+    fmt: str, bounds: dict, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+):
+    """The 3.1 export has no rows for a format that starts at 4.0, and 4.0 is past the row's until."""
+    curated_copy(monkeypatch, tmp_path, {**ROW, "format": fmt, **bounds})
+    last = len(json.loads((tmp_path / "curated.json").read_text("utf-8"))["rows"])
+    for tag in curated_tags():
+        with pytest.raises(ValueError, match=rf"^curated\.json: row {last} ends before format '{fmt}' starts at 4\.0$"):
+            read_curated(tag)
+
+
+def test_a_curated_row_that_ends_where_its_format_starts_is_kept(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+    curated_copy(monkeypatch, tmp_path, {**ROW, "format": "gitlab", "until": "4.0"})
+    last = len(json.loads((tmp_path / "curated.json").read_text("utf-8"))["rows"])
+    assert [c["row"] for c in read_curated("4.0") if c.get("row") == last] == [last]
+
+
 def test_a_row_whose_since_is_its_until_is_for_that_tag_only(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     curated_copy(monkeypatch, tmp_path, {**ROW, "since": "4.0", "until": "4.0"})
     last = len(json.loads((tmp_path / "curated.json").read_text("utf-8"))["rows"])
