@@ -14,7 +14,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   them; update the hub CLI before pinning, as it checks every term.
 - Some paths now read more, so re-run your resolver tests before moving a pin: the `pep621` `codeRepository`
   labels are lower case and expect normalised `[project.urls]` keys, as `pkg-info` already did, and the `maven`
-  `license` row reads each licence's `name` before its `url`.
+  `license` row gives each `license` element, not its `url`.
 
 ### Added
 
@@ -34,7 +34,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The `pep621` `codeRepository` row knows the aliases of the well-known `source` label (`sourcecode`,
   `github`) and ranks them as the `pkg-info` row does, so pyproject.toml and its PKG-INFO give the same URL.
   The `pkg-info` row also reads a `homepage` Project-URL before the deprecated `Home-page`.
-- The `maven` `license` row also reads each licence's `name`, which the POM reference recommends as an SPDX id.
+- The `maven` `license` row reads each `license` element: take its `name` when that is an SPDX id, as the POM
+  reference recommends, else its `url`.
 - The `composer` `datePublished` row says `time` has a space where ISO 8601 has `T`.
 - Aligned the coverage page, documentation, favicon, logo, and social card with the shared University Press / Monograph visual family (warm rag paper `#f4f1ea`, 2px ink-ruled docs header, Venetian red `#a42420` accent, and offset-bars mark).
 - Aligned the tools and help across Lookup, Compare and Matrix. Compare's selectors also head the

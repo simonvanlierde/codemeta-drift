@@ -1329,11 +1329,11 @@
     {
       "format": "maven",
       "term": "license",
-      "path": "licenses.license[].name + licenses.license[].url",
+      "path": "licenses.license[]",
       "cell": "licenses / license / url",
-      "reason": "the cell lists licenses / license / url; one license element per licence, with its name and its url, and the POM reference recommends an SPDX identifier as the name (https://maven.apache.org/pom.html#Licenses)",
+      "reason": "the cell lists licenses / license / url; one license element per licence, with an optional name and url, and the POM reference recommends an SPDX identifier as the name (https://maven.apache.org/pom.html#Licenses)",
       "kind": "notation",
-      "comment": "Each licence's name, then each url. name is free text in older POMs ('The Apache Software License, Version 2.0'); take the SPDX ids among the names and match the urls of the other licences, as codemetapy does. swh-indexer reads url only."
+      "comment": "A license entry is one licence: take its name when that is an SPDX id, else its url, as codemetapy does. name is free text in older POMs ('The Apache Software License, Version 2.0'). Reading names and urls as separate lists would count a licence with both twice. swh-indexer reads url only."
     },
     {
       "format": "maven",

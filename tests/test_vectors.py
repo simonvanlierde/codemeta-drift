@@ -194,13 +194,14 @@ def test_pep621_repository_picks_the_url_pkg_info_picks(tag: str, urls: dict[str
 
 
 @pytest.mark.parametrize("tag", ["3.1", "4.0"])
-def test_maven_rows_read_artifact_id_and_licence_names(tag: str) -> None:
+def test_maven_rows_read_artifact_id_and_one_entry_per_licence(tag: str) -> None:
     paths = curated_paths(tag, "maven")
-    licences = {"license": [{"name": "Apache-2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"}]}
-    pom = {"artifactId": "lens-grader", "licenses": licences}
+    licence = {"name": "Apache-2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"}
+    pom = {"artifactId": "lens-grader", "licenses": {"license": [licence]}}
     assert resolve(pom, paths["name"]) == ["lens-grader"]
     assert resolve(pom | {"name": "Lens Grader"}, paths["name"]) == ["Lens Grader"]
-    assert resolve(pom, paths["license"]) == ["Apache-2.0", "https://www.apache.org/licenses/LICENSE-2.0.txt"]
+    # A licence with a name and a url is one licence: the reader picks per entry, so the pair stays together.
+    assert resolve(pom, paths["license"]) == [licence]
 
 
 @pytest.mark.parametrize("tag", ["3.1", "4.0"])
