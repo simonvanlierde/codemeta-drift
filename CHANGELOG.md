@@ -26,6 +26,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Schema, `datacite-xml-write.schema.json` and `bibliography-write.schema.json`, in the package.
 - Each GitHub release also carries both write profiles, their schemas, `mapping.schema.json` and
   `mapping-vectors.json`, all under the one `SHA256SUMS`, so a consumer can pin a release instead of a commit.
+- `mapping-vectors.json` has a case for every exported format: 17 new cases cover crossref, datacite, github,
+  gitlab, debian, maven, ISO 19115, Wikidata and the other formats that had none, each on a row with a filter, a
+  fallback or a list.
 - The mapping export has a `cff-1.2.0` `author.name` row, `authors[].name`, so a tool can read and write an
   author that is an organisation or team (`- name: Example Lab`) in CITATION.cff.
 - The Zenodo `swhid` and `codeRepository` rows say what a writer adds to a `related_identifiers` entry:
@@ -76,6 +79,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the two agree when a property name repeats in the table (`name` under Thing and under Person).
 - `check` and `export` read a CodeMeta CSV file with CR-only line endings, and stop on an unterminated quote
   rather than read the rest of the file as one cell.
+- The `publiccode-0.8` `description` row is now null. Its path, `description[].shortDescription`, read nothing
+  from a real publiccode.yml, whose `description` is keyed by language tag with no language required. Pick a
+  language under `description` and read its `shortDescription`.
 - The schema watcher and `watch` accept citesync's `git describe` pin, such as `v0.11.0-11-g90ad62e`, as
   its base release. The poll checks pinned hashes at the `commit` line. Any other ref gives a "could not run" draft.
 - A failing poll section, such as one source's server error, no longer discards the other sections' drafts.

@@ -4821,9 +4821,10 @@
     {
       "format": "publiccode-0.8",
       "term": "description",
-      "path": "description[].shortDescription",
-      "source": "curated:the cell lists shortDescription and longDescription; a description is kept per language, so the path runs over each language entry, and shortDescription is the plain one-sentence text (longDescription is Markdown of 150 to 10000 characters)",
-      "comment": "The language is the key under description (en, it, ...). The consumer picks the language it wants. For a longer text use description[].longDescription.",
+      "path": null,
+      "source": "curated:the cell names the right field, but description is a map keyed by BCP 47 language tag, no language is mandatory or canonical, and the path grammar has no step over a map's values ([] walks only a list)",
+      "kind": "notation",
+      "comment": "A consumer picks a key under description (localisation.availableLanguages lists the languages) and reads its shortDescription, the plain one-sentence text; longDescription is Markdown of 150 to 10000 characters.",
       "crosswalk_cell": "description.[lang].shortDescription / description.[lang].longDescription"
     },
     {
