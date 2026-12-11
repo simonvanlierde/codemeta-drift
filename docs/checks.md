@@ -119,7 +119,7 @@ keys, present on error exits too, empty or `null`:
 | `export --json` | `mapping` (the export, `null` when findings block it) and `findings` |
 | `export diff --json` | `added` and `removed` (whole rows), `changed` (each `format`, `term` and `changes`, a field name -> `[old, new]`), `context_terms` (`added`, `removed`) and `term_ranges` (a term -> `[old, new]`); [Compare two exports](mapping-export.md#compare-two-exports) |
 | `watch` | `issues` (the drafts) and `findings` |
-| `hub pair --json` | `rows`, each `term`, `source`, `target` |
+| `hub pair --json` | `rows` (each `term`, `source`, `target`) |
 | `hub sssom --json`, `hub crosswalk --json` | `text`, the file's content |
 | `hub coverage --json` | `codemeta_tag`, `generator`, `formats`, `terms`, `statuses` and `cells`; with `--codemeta`, also `unreviewed` |
 

@@ -308,9 +308,9 @@ def test_mutmut_copies_every_top_level_path_the_tests_may_read():
     config = tomllib.loads((ROOT / "pyproject.toml").read_text("utf-8"))["tool"]["mutmut"]
     # mutmut copies the source paths, tests/ and the lock and config files itself.
     copied = {*config["also_copy"], "src", "tests", "pyproject.toml", "uv.lock"}
-    tracked = subprocess.run(
-        ["git", "ls-files", "-z"], cwd=ROOT, check=True, capture_output=True, encoding="utf-8"
-    ).stdout.split("\0")
-    top = {name.split("/", 1)[0] for name in tracked if name}
+    listed = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, check=False, capture_output=True, encoding="utf-8")
+    if listed.returncode:
+        pytest.skip("not a git checkout (an sdist or git archive): no tracked paths to compare")
+    top = {name.split("/", 1)[0] for name in listed.stdout.split("\0") if name}
     # Inside mutants/, which git ignores, ls-files lists nothing.
     assert top - copied - NOT_COPIED == set()

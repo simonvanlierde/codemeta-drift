@@ -180,7 +180,7 @@ def test_crosswalk_rows_give_each_cell_its_first_line():
 
 
 @pytest.mark.parametrize("tag", curated_tags())
-def test_export_equals_the_example_in_order(tag: str):
+def test_export_equals_the_example_and_fits_the_schema(tag: str):
     mapping, findings = export(read_dir(ROOT / "tests/fixtures" / tag), tag)
     assert findings == []
     Draft202012Validator(SCHEMA).validate(mapping)
@@ -484,13 +484,17 @@ def test_a_cell_that_already_reads_as_a_list_is_refused():
     assert not [r for r in rows if r["path"] and "[][]" in r["path"]]
 
 
-def test_cli_export_reads_the_tag_and_writes_the_example(repo: Path, tmp_path: Path):
-    """HEAD is 4.0 and the working tree has an edit: the rows must come from tag 3.1."""
+@pytest.mark.parametrize("tag", curated_tags())
+def test_cli_export_reads_the_tag_and_writes_the_example(tag: str, repo: Path, tmp_path: Path):
+    """The working tree has an edit, so the rows must come from the tag; the bytes are the example's.
+
+    Consumers pin each example's sha256, so key order, indent, escaping and the last newline all count.
+    """
     cargo = repo / "crosswalks/Cargo.csv"
     cargo.write_text(cargo.read_text().replace("version,package.version", "version,see the docs"))
     out = tmp_path / "mapping.json"
-    assert main(["export", str(repo), "--tag", "3.1", "--out", str(out), "--schemas", str(SCHEMAS)]) == 0
-    assert out.read_bytes() == EXAMPLE_FILE.read_bytes()
+    assert main(["export", str(repo), "--tag", tag, "--out", str(out), "--schemas", str(SCHEMAS)]) == 0
+    assert out.read_bytes() == (ROOT / f"examples/mapping-{tag}.json").read_bytes()
 
 
 @pytest.mark.parametrize(

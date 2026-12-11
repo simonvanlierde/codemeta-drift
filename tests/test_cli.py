@@ -13,7 +13,7 @@ import jsonschema
 import pytest
 
 from codemeta_drift.checks import Finding
-from codemeta_drift.cli import HUB_COMMANDS, found, is_input, json_report, main, read_dir, read_ref
+from codemeta_drift.cli import EMPTY, HUB_COMMANDS, found, is_input, json_report, main, read_dir, read_ref
 from codemeta_drift.conformance import SCHEMA_FILES
 from codemeta_drift.export import curated_tags, formats
 
@@ -723,17 +723,31 @@ def test_watch_needs_existing_and_names_a_bad_list(
 
 EXAMPLE = str(ROOT / "examples/mapping-4.0.json")
 
-# The keys docs/checks.md ("Read JSON output") promises in each command's report, error exits included.
-DOCUMENTED_KEYS = {
-    "check": {"tool", "findings"},
-    "export": {"mapping", "findings"},
-    "diff": {"added", "removed", "changed", "context_terms", "term_ranges"},
-    "watch": {"issues", "findings"},
-    "pair": {"rows"},
-    "sssom": {"text"},
-    "crosswalk": {"text"},
-    "coverage": {"codemeta_tag", "generator", "formats", "terms", "statuses", "cells"},
-}
+
+def _documented_keys() -> dict[str, set[str]]:
+    """The keys docs/checks.md ("Read JSON output") promises per command: its example's, then its table's.
+
+    A table cell's keys are its backticked names outside parentheses, before any ``;``.
+    """
+    doc = (ROOT / "docs/checks.md").read_text("utf-8")
+    example = json.loads(doc.partition("The output is one JSON document:\n\n```json\n")[2].partition("```")[0])
+    keys = {"check": set(example) - {"schema_version", "errors"}}
+    table = doc.partition("| Command | Keys besides `schema_version` and `errors` |\n| --- | --- |\n")[2]
+    for line in table.partition("\n\n")[0].splitlines():
+        commands, promised = line.strip("| ").split(" | ")
+        top = set(re.findall(r"`(\w+)`", re.sub(r"\([^)]*\)", "", promised.partition(";")[0])))
+        keys |= dict.fromkeys(re.findall(r"`(?:hub |export )?(\w+)", commands), top)
+    return keys
+
+
+DOCUMENTED_KEYS = _documented_keys()
+
+
+def test_the_docs_promise_each_commands_empty_report_keys():
+    """Every command with a JSON report has a docs row, and the row names the keys its empty report has."""
+    empty = {command: set(keys) for command, keys in EMPTY.items() if command != "hub"}
+    assert empty | {"check": {"tool", *empty["check"]}} == DOCUMENTED_KEYS
+
 
 # The call each command makes to do its work, patched to fail.
 CORE_CALLS = {
@@ -783,6 +797,7 @@ def test_every_json_exit_prints_one_report_with_the_commands_keys(
 ):
     tmp_path = tmp_path_factory.mktemp("args")
     argv = _json_argv(command, repo, tmp_path)
+    bad = ""
     expected = {"IndexError": 3, "re.error": 3, "RuntimeError": 3, "KeyboardInterrupt": 130, "abbreviation": 2}.get(
         case
     )
@@ -795,12 +810,14 @@ def test_every_json_exit_prints_one_report_with_the_commands_keys(
     if case in errors:
         monkeypatch.setattr(CORE_CALLS[command], _raise(errors[case]))
     elif case == "abbreviation":  # each a prefix of one of the command's options
-        argv += {"check": ["--re", "HEAD"], "watch": ["--late", "v0.4.0"]}.get(command, ["--ou", str(tmp_path / "o")])
+        argv += {"check": ["--re", "HEAD"], "watch": ["--late", "v0.4.0"], "diff": ["--js"]}.get(
+            command, ["--ou", str(tmp_path / "o")]
+        )
     elif command in {"export", "watch"}:
         argv[argv.index("--tag") + 1] = "9.9"
-        expected = 2
+        expected, bad = 2, "no curated rows for 9.9"
     else:
-        argv[0 if command == "check" else 2] = str(tmp_path / "missing")
+        argv[0 if command == "check" else 2] = bad = str(tmp_path / "missing")
         expected = 3
     try:
         code = main(argv)
@@ -812,8 +829,14 @@ def test_every_json_exit_prints_one_report_with_the_commands_keys(
     assert code == expected
     assert {"schema_version", "errors", *DOCUMENTED_KEYS[command]} <= set(report)
     [error] = report["errors"]
-    message = {"IndexError": "IndexError: ", "RuntimeError": "RuntimeError: a bug", "KeyboardInterrupt": "interrupted"}
-    assert message.get(case, "") in error["message"]
+    message = {
+        "IndexError": "IndexError: list index out of range",
+        "re.error": "bad escape \\p",
+        "RuntimeError": "RuntimeError: a bug",
+        "KeyboardInterrupt": "interrupted",
+        "abbreviation": f"unrecognized arguments: {argv[-1] if command == 'diff' else argv[-2]}",
+    }.get(case) or bad
+    assert message in error["message"]
     if case == "KeyboardInterrupt":
         assert error == {"message": "interrupted", "help": None}
 
