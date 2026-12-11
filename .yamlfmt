@@ -10,3 +10,5 @@ formatter:
 exclude:
   - ".copier-answers.yml"
   - "**/.copier-answers.yml"
+  - "pnpm-lock.yaml"
+  - "**/pnpm-lock.yaml"

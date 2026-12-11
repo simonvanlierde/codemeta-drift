@@ -30,6 +30,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The checker reads a full CodeMeta IRI (`https://w3id.org/codemeta/terms/...`) in the definitions as the same
   address as its `codemeta:` spelling in the context. A mixed spelling no longer gives a false `DEFINITION_IRI`
   or drops the `rangeIncludes` range.
+- The `pages` workflow loads the built coverage page in Chromium before it deploys, so a script
+  error, an empty matrix, a page wider than a phone screen or an axe violation fails the build.
 
 ## [0.11.0] - 2026-12-01
 
