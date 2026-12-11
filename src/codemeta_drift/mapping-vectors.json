@@ -225,7 +225,7 @@
   },
   {
    "name": "[k=v] on a boolean reads it as true or false",
-   "path": "ids[primary=true].value",
+   "path": "ids[primary=true].value + ids[primary=false].value",
    "document": {
     "ids": [
      {
@@ -239,7 +239,8 @@
     ]
    },
    "expected": [
-    "b"
+    "b",
+    "a"
    ]
   },
   {
