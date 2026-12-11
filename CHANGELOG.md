@@ -113,6 +113,13 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `cff-preferred` rows are checked against the CFF schema's `reference` definition, in `export --schemas` and the
   watcher.
 - `hub coverage --codemeta` reads the export's CodeMeta tag, not a branch with the same name.
+- `export diff` refuses a context term or `term_ranges` key that is not a term name, as the mapping schema
+  does: it printed them as they were, so a newline in one added a line to the diff. `export diff - -` is a usage
+  error (exit 2), since only one side can come from standard input.
+- `export diff --help` and the `hub` commands' help list only the exit codes they use, without `1 findings`.
+  `hub --help` describes each command in a line.
+- `export` stops with the row number on a `curated.json` row with an unknown format or tag, or `since` after
+  `until`, instead of leaving it out of every export.
 - `export --out` and `hub --out` write LF line endings on Windows too.
 - The mapping export docs no longer say DataCite's `codeRepository` row reads `url`: that path is `null`, and
   `url` is the DOI landing page. They also say a `Role` may stand in for any value in `term_ranges`; check the
