@@ -207,10 +207,9 @@ def test_pin_ref_needs_exactly_one_tag_line_with_a_value(source: str):
 
 
 @pytest.mark.parametrize("tag", ["v0.11.0-22-g9db2e1a", "0.11.0-3-gabc1234"])
-def test_a_describe_label_pin_needs_a_commit_line(tag: str):
-    """GitHub does not resolve a describe label as a ref, so every pinned file would read as missing."""
-    with pytest.raises(ValueError, match=r"^MAPPING_SOURCE tag .* is a git describe label and needs a commit line$"):
-        pin_ref(f"tag {tag}\n")
+def test_pin_ref_reads_a_describe_label_with_or_without_a_commit_line(tag: str):
+    """Only the hash check needs the commit line; the version check reads the label alone."""
+    assert pin_ref(f"tag {tag}\n") == (tag, None)
     assert pin_ref(f"tag {tag}\ncommit abc\n") == (tag, "abc")
 
 

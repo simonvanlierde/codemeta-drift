@@ -10,17 +10,17 @@ import sys
 import time
 from collections.abc import Callable
 from functools import cache
-from http.client import HTTPMessage
+from http.client import HTTPException, HTTPMessage
 from pathlib import Path
 from typing import IO, Any
-from urllib.error import HTTPError, URLError
+from urllib.error import HTTPError
 from urllib.parse import quote
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from codemeta_drift.checks import code_span
 from codemeta_drift.conformance import SCHEMA_FILES
 from codemeta_drift.export import curated_tags, latest_tag, tag_key
-from codemeta_drift.watcher import pin_plans, pin_ref, schema_changes, schema_plans
+from codemeta_drift.watcher import DESCRIBE_LABEL, pin_plans, pin_ref, schema_changes, schema_plans
 
 API = "https://api.github.com/repos/"
 SCHEMA_URLS = {
@@ -67,7 +67,9 @@ def fetch_json(url: str) -> Any:  # noqa: ANN401
         if err.code < 500:
             raise
         err.close()
-    except (URLError, TimeoutError):
+    # URLError and TimeoutError are OSErrors; a dropped connection after the request raises an HTTPException or
+    # ConnectionResetError unwrapped.
+    except (OSError, HTTPException):
         pass
     time.sleep(RETRY_SECONDS)
     with urlopen(url, timeout=30) as response:
@@ -110,8 +112,8 @@ def stale_pin_hashes(source: str, tag: str, fetch: Callable[[str], Any]) -> list
                 }
             )
             continue
-        # The contents API sends no content for a file over 1 MB; hashing "" would report a false stale pin.
-        if not published.get("content"):
+        # For a file over 1 MB the contents API sends encoding "none" and no content; an empty file is base64 "".
+        if published.get("encoding") == "none":
             plans.append(
                 {
                     "repo": "simonvanlierde/citesync",
@@ -168,6 +170,9 @@ def pin_hash_section(_mapping: object, _before: object, fetch: Callable[[str], A
     source = pin_source(fetch)
     tag, commit = pin_ref(source)
     # A describe-label tag is no ref in codemeta-drift; the commit line names what was vendored.
+    if commit is None and DESCRIBE_LABEL.search(tag):
+        msg = f"MAPPING_SOURCE tag {tag} is a git describe label and needs a commit line"
+        raise ValueError(msg)
     return stale_pin_hashes(source, commit or tag, fetch)
 
 

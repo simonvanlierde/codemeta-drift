@@ -12,13 +12,21 @@ TERM = re.compile(
 )
 """The schema's term name pattern. ``text`` prints term names raw, so a newline in one would forge a line."""
 
+FIELD = re.compile(r"[a-z_]+")
+"""A row field name ``text`` prints raw. The schema leaves row keys open; every field it names matches this."""
+
 
 def validate_terms(mapping: dict[str, Any]) -> None:
-    """Reject ``context_terms`` that is not a list of term names, or ``term_ranges`` not a map of term -> type list.
+    """Reject term lists and row field names that ``text`` cannot print safely.
 
-    A term name matches the schema's pattern. ``hub.validate_mapping`` checks the rows only; both fields may be
-    absent, as in exports before schema 1.11.
+    ``context_terms`` must be a list of term names (the schema's pattern), ``term_ranges`` a map of term -> type
+    list, and each row field name must match ``FIELD``. ``hub.validate_mapping`` checks the rows only and accepts
+    unknown row fields; both term fields may be absent, as in exports before schema 1.11.
     """
+    for i, row in enumerate(mapping["rows"], 1):
+        if not all(FIELD.fullmatch(field) for field in row):
+            msg = f"mapping row {i} has a field name other than lowercase letters and _"
+            raise ValueError(msg)
     terms = mapping.get("context_terms", [])
     if not isinstance(terms, list) or not all(isinstance(t, str) and TERM.fullmatch(t) for t in terms):
         msg = "mapping context_terms must be a list of term names"

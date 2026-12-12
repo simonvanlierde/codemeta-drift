@@ -7,7 +7,7 @@ import socket
 import subprocess
 from collections.abc import Callable
 from email.message import Message
-from http.client import HTTPMessage
+from http.client import HTTPMessage, IncompleteRead, RemoteDisconnected
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
@@ -461,6 +461,18 @@ def test_a_pinned_file_the_contents_api_sends_without_content_is_a_draft_and_the
     }
 
 
+def test_an_empty_pinned_file_is_hashed_not_reported_as_too_large():
+    """The contents API sends `"content": ""` for a 0-byte file too, but with base64 encoding."""
+    empty = hashlib.sha256(b"").hexdigest()
+
+    def fetch(_target: str) -> Any:  # noqa: ANN401 - parsed JSON
+        return {"content": "", "encoding": "base64", "size": 0}
+
+    assert runner.stale_pin_hashes(f"sha256 {empty} a empty.json\n", "v0.5.0", fetch) == []
+    [plan] = runner.stale_pin_hashes(f"sha256 {'0' * 64} a empty.json\n", "v0.5.0", fetch)
+    assert plan["title"] == "Update mapping pin hash for a at v0.5.0"
+
+
 def test_poll_fetches_every_tracked_schema():
     """Each schema snapshot has an upstream source, so poll's before and after cover the same formats."""
     assert {*SCHEMA_URLS, *RELEASED_SCHEMAS, "zenodo"} == SCHEMA_FILES.keys()
@@ -563,6 +575,18 @@ def test_a_failing_section_becomes_a_draft_and_keeps_the_other_sections(section:
     }
 
 
+def test_a_describe_label_pin_without_a_commit_line_fails_only_the_hash_check():
+    """The version check reads the label's base release; only the hash check needs a ref GitHub resolves."""
+    before, fetch = _sources(f"tag v0.3.0-11-g90ad62e\nsha256 {'0' * 64} local.json a.json\n", ["4.0"])
+    assert [plan["title"] for plan in poll({"rows": []}, before, fetch)] == [
+        "Update mapping pin to v0.4.0",
+        "Schema watcher could not run pin hashes",
+    ]
+    assert poll({"rows": []}, before, fetch)[1]["body"] == (
+        "ValueError: MAPPING_SOURCE tag v0.3.0-11-g90ad62e is a git describe label and needs a commit line"
+    )
+
+
 @pytest.mark.parametrize("ref", ["90ad62e", "main", "v0.4.0-rc1"])
 def test_a_pin_that_is_not_a_release_or_describe_label_is_a_could_not_run_draft(ref: str):
     before, fetch = _sources(f"tag {ref}\n", ["4.0"])
@@ -627,6 +651,9 @@ def test_main_publishes_no_could_not_run_draft_and_prints_it(
         (HTTPError("https://example.org/x", 500, "Internal Server Error", Message(), None), True),
         (URLError("timed out"), True),
         (TimeoutError("read timed out"), True),
+        (RemoteDisconnected("Remote end closed connection without response"), True),
+        (ConnectionResetError("reset by peer"), True),
+        (IncompleteRead(b"{"), True),
         (HTTPError("https://example.org/x", 404, "Not Found", Message(), None), False),
         (HTTPError("https://example.org/x", 403, "Forbidden", Message(), None), False),
     ],

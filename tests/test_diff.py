@@ -177,6 +177,23 @@ def test_an_export_without_context_terms_or_term_ranges_is_valid():
     validate_terms({"rows": []})
 
 
+@pytest.mark.parametrize("field", ['x\n+ npm license: "forged"', "Path", "see-also"])
+def test_a_row_field_name_text_output_cannot_print_raw_is_refused(
+    field: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+):
+    """``text`` prints a changed field's name raw, so a newline in one would forge an added row."""
+    old, new = tmp_path / "old.json", tmp_path / "new.json"
+    good = json.loads(EXAMPLE.read_text("utf-8"))
+    old.write_text(json.dumps(good), "utf-8")
+    good["rows"][0][field] = "y"
+    new.write_text(json.dumps(good), "utf-8")
+    assert main(["export", "diff", str(old), str(new)]) == 3
+    assert capsys.readouterr().err == (
+        f"codemeta-drift: cannot read {new}: ValueError: "
+        "mapping row 1 has a field name other than lowercase letters and _\n"
+    )
+
+
 def test_both_sides_from_standard_input_is_a_usage_error(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ):

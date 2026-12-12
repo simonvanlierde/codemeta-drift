@@ -255,8 +255,9 @@ def read_curated(tag: str) -> list[dict[str, Any]]:
 
     A row is for ``tag`` when ``tag`` is within its ``since`` and ``until`` and its format is in ``formats(tag)``.
     Each keeps its 1-based position in the curated file under ``row``, so messages name the row to edit.
-    Raises ValueError for any row of the file that lacks a required key, names an unknown format or tag, or has
-    ``since`` after ``until``: such a row would drop out of every export without a finding.
+    Raises ValueError for any row of the file that lacks a required key, names an unknown format or tag, has
+    ``since`` after ``until``, or has ``until`` before its format's ``since``: such a row would drop out of every
+    export without a finding.
     """
     data = json.loads((PACKAGE / CURATED_FILE).read_text("utf-8"))
     tags = data["codemeta_tags"]
@@ -273,6 +274,10 @@ def read_curated(tag: str) -> list[dict[str, Any]]:
                 raise ValueError(msg)
         if "since" in row and "until" in row and tag_key(row["since"]) > tag_key(row["until"]):
             msg = f"{CURATED_FILE}: row {i} has since {row['since']!r} after until {row['until']!r}"
+            raise ValueError(msg)
+        start = FORMATS[row["format"]].since
+        if start and "until" in row and tag_key(row["until"]) < tag_key(start):
+            msg = f"{CURATED_FILE}: row {i} ends before format {row['format']!r} starts at {start}"
             raise ValueError(msg)
     gated, at = formats(tag), tag_key(tag)
     tagged = [

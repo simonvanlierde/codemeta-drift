@@ -102,24 +102,26 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   from a real publiccode.yml, whose `description` is keyed by language tag with no language required. Pick a
   language under `description` and read its `shortDescription`.
 - The schema watcher and `watch` accept citesync's `git describe` pin, such as `v0.11.0-11-g90ad62e`, as
-  its base release. The poll checks pinned hashes at the `commit` line, which a describe label needs. Any other ref
-  gives a "could not run" draft.
+  its base release. The poll checks pinned hashes at the `commit` line, which only that hash check needs for a
+  describe label. Any other ref gives a "could not run" draft.
 - A failing poll section, such as one source's server error, no longer discards the other sections' drafts.
   It becomes a draft titled "Schema watcher could not run" plus the section name, and the poll exits 1 after
   writing all drafts. That draft goes to the job log, not an issue, and each request is retried once after a
-  server or network error. A pinned file too large for the contents API gets its own citesync draft.
+  server or network error, a dropped connection included. A pinned file too large for the contents API gets its
+  own citesync draft; an empty one is hashed.
 - The watcher reports a new CFF `reference` field under `references[]` and `cff-preferred` only, not a third time
   under `preferred-citation`.
 - `cff-preferred` rows are checked against the CFF schema's `reference` definition, in `export --schemas` and the
   watcher.
 - `hub coverage --codemeta` reads the export's CodeMeta tag, not a branch with the same name.
 - `export diff` refuses a context term or `term_ranges` key that is not a term name, as the mapping schema
-  does: it printed them as they were, so a newline in one added a line to the diff. `export diff - -` is a usage
+  does, and a row field name other than lowercase letters and `_`: it printed them as they were, so a newline in
+  one added a line to the diff. `export diff - -` is a usage
   error (exit 2), since only one side can come from standard input.
 - `export diff --help` and the `hub` commands' help list only the exit codes they use, without `1 findings`.
   `hub --help` describes each command in a line.
-- `export` stops with the row number on a `curated.json` row with an unknown format or tag, or `since` after
-  `until`, instead of leaving it out of every export.
+- `export` stops with the row number on a `curated.json` row with an unknown format or tag, `since` after
+  `until`, or `until` before its format's first tag, instead of leaving it out of every export.
 - `export --out` and `hub --out` write LF line endings on Windows too.
 - The mapping export docs no longer say DataCite's `codeRepository` row reads `url`: that path is `null`, and
   `url` is the DOI landing page. They also say a `Role` may stand in for any value in `term_ranges`; check the
