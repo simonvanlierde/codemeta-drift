@@ -1,5 +1,7 @@
 import os
+import re
 import subprocess
+from importlib.metadata import version as installed_version
 from pathlib import Path
 
 import pytest
@@ -199,3 +201,21 @@ def test_tag_release_refuses_a_malformed_version(version: str):
     result = subprocess.run(["bash", SCRIPTS / "tag-release.sh", version], capture_output=True, text=True, check=False)
     assert result.returncode == 1
     assert "not a version" in result.stderr
+
+
+# A reader copies these lines as they are, so they name the release this package is.
+VERSION_PINS = {
+    "docs/mapping-export.md": r"^v=(\S+)$",
+    "docs/write-profiles.md": r"^v=(\S+)$",
+    "docs/schema-watcher.md": r"--latest v(\S+)",
+    "docs/crosswalk-hub.md": r"such as `(\d+\.\d+\.\d+)\+[0-9a-f]{12}`",
+    "src/codemeta_drift/cli.py": r"--latest v(\S+)",
+}
+
+
+@pytest.mark.parametrize("path", sorted(VERSION_PINS))
+def test_version_examples_name_this_release(path: str):
+    """A release PR fails until the pin and `--latest` examples are bumped with pyproject.toml."""
+    found = re.findall(VERSION_PINS[path], (ROOT / path).read_text(encoding="utf-8"), re.MULTILINE)
+    assert found, f"{path} has no version example"
+    assert set(found) == {installed_version("codemeta-drift")}

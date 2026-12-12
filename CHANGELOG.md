@@ -7,14 +7,23 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-12
+
 ### Upgrade
 
-- Spell options in full: abbreviations such as `--js` are now usage errors (exit 2).
+- Five rows now read nothing, so re-run your resolver tests before moving a pin. DataCite `codeRepository` and
+  `swhid`, GitHub `author`, GitLab `author` (4.0) and publiccode `description` are `null`. A DOI landing page, a
+  related SWHID or a repository's owner does not identify the software's repository, archive or author. A
+  publiccode `description` is keyed by language tag, which the path grammar can't walk: pick a language and read
+  its `shortDescription`. A tool that needs these values reads them with code of its own for that provider.
+- DataCite `license` reads only a rights entry with `rightsIdentifierScheme` SPDX
+  (`rightsList[rightsIdentifierScheme=SPDX].rightsUri`), so a record with only an untyped rights URI gives no
+  licence. See [Tree formats with extra rules](docs/reading-formats.md#tree-formats-with-extra-rules).
+- Some paths now read more: the `pep621` `codeRepository` labels are lower case and expect normalised
+  `[project.urls]` keys, as `pkg-info` already did, and the `maven` `license` row gives each `license` element,
+  not its `url`. `codemeta-drift export diff OLD NEW` lists every changed row.
 - Mapping schema 1.12 adds the citation terms `author.nameParticle` and `author.nameSuffix`. A 1.11 reader skips
   them; update the hub CLI before pinning, as it checks every term.
-- Some paths now read more, so re-run your resolver tests before moving a pin: the `pep621` `codeRepository`
-  labels are lower case and expect normalised `[project.urls]` keys, as `pkg-info` already did, and the `maven`
-  `license` row gives each `license` element, not its `url`.
 - Resolvers: a `[k=v]` filter compares booleans as `true` and `false`, and a null value never matches, so
   `[primary=true]` now selects `"primary": true` and `[k=None]` no longer selects `null`. A whole number
   compares as its digits, so `[n=2]` also selects `2.0`, and a number with a fraction never matches. This
@@ -22,85 +31,93 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `schema_version` 1.12: update your resolver and re-run it.
 - `mapping-vectors.json` cases can carry a `format` key, the export format whose row the case tests. A
   consumer that checks the case keys accepts it; the `format` inside `raw_input` still names the parser.
+- Spell options in full: abbreviations such as `--js` are now usage errors (exit 2).
 
 ### Added
 
 - [Write profiles](docs/write-profiles.md) for DataCite 4.7 XML (`datacite-xml-write-4.7.json`) and BibTeX and RIS
-  (`bibliography-write-1.json`) say where a writer puts a term when the read path is not enough. Each has a JSON
-  Schema, `datacite-xml-write.schema.json` and `bibliography-write.schema.json`, in the package. The DataCite
-  profile writes an SPDX licence with its SPDX id and scheme, so the export's licence path reads it back.
+  (`bibliography-write-1.json`) say where a writer puts a term when the read path is not enough. Each starts with
+  `"schema_version": 1` and has a JSON Schema, `datacite-xml-write.schema.json` and
+  `bibliography-write.schema.json`, in the package. The DataCite profile writes an SPDX licence with its SPDX id
+  and scheme, so the export's licence path reads it back.
 - Each GitHub release also carries both write profiles, their schemas, `mapping.schema.json` and
   `mapping-vectors.json`, all under the one `SHA256SUMS`, so a consumer can pin a release instead of a commit.
-- `mapping-vectors.json` has a case of its own for every exported format, tagged with its `format`, on a row with
-  a filter, a fallback or a list where the format has one. Before, a format counted as covered when another
-  format's case used the same path.
-- The mapping export has a `cff-1.2.0` `author.name` row, `authors[].name`, so a tool can read and write an
-  author that is an organisation or team (`- name: Example Lab`) in CITATION.cff.
-- The Zenodo `swhid` and `codeRepository` rows say what a writer adds to a `related_identifiers` entry:
-  Zenodo's importer needs `relation` on every entry and ignores `scheme`.
-- `cff-1.2.0` and `cff-preferred` rows for `author.nameParticle` (`name-particle`) and `author.nameSuffix`
-  (`name-suffix`), so a tool can keep `van` and `Jr.` apart from the family name.
-- A `julia` `author.name` row, `authors[]`: Pkg allows an author string, `"NAME <EMAIL>"`, which has no
-  given or family name.
 - `codemeta-drift export diff OLD NEW` lists the rows, context terms and term ranges that differ between two
   mapping exports, one line per change or as a JSON report with `--json`. A pull request that changes
   `examples/mapping-*.json` shows this diff in its `pages` job summary. See
   [Compare two exports](docs/mapping-export.md#compare-two-exports).
+- The mapping export has a `cff-1.2.0` `author.name` row, `authors[].name`, so a tool can read and write an
+  author that is an organisation or team (`- name: Example Lab`) in CITATION.cff.
+- `cff-1.2.0` and `cff-preferred` rows for `author.nameParticle` (`name-particle`) and `author.nameSuffix`
+  (`name-suffix`), so a tool can keep `van` and `Jr.` apart from the family name.
+- A `julia` `author.name` row, `authors[]`: Pkg allows an author string, `"NAME <EMAIL>"`, which has no
+  given or family name.
+- `mapping-vectors.json` has a case of its own for every exported format, tagged with its `format`, on a row with
+  a filter, a fallback or a list where the format has one. Before, a format counted as covered when another
+  format's case used the same path.
+- The coverage page opens on Lookup, which searches CodeMeta's property table and every crosswalk CSV at a release
+  by property, published field or reviewed path. Select a row to see its source line and the review, such as the
+  DataCite review notes; a single match opens directly, and a row's link keeps the release and the row. See
+  [Look up a crosswalk cell](docs/index.md#look-up-a-crosswalk-cell).
+- The coverage page and the docs share one System, Light or Dark theme choice.
+- Compare links each term to its Matrix column.
 
 ### Changed
 
+- The `ruby-gem` `codeRepository` row reads `metadata.source_code_uri`, not `homepage`, which can be a gem's
+  landing page.
 - The `r-description` `codeRepository` row reads `URL + BugReports`, not `URL`. Take the first link on a code
   host, as cffr does.
 - The `maven` `name` row falls back to `artifactId`, since `name` is optional.
-- The docs open with a start-here path for each reader: check CodeMeta's files, use the mapping in a tool,
-  or look up a crosswalk cell on the coverage page.
-- The DataCite XML write profile starts with `"schema_version": 1`, like the bibliography profile.
 - The `pep621` `codeRepository` row knows the aliases of the well-known `source` label (`sourcecode`,
   `github`) and ranks them as the `pkg-info` row does, so pyproject.toml and its PKG-INFO give the same URL.
   The `pkg-info` row also reads a `homepage` Project-URL before the deprecated `Home-page`.
 - The `maven` `license` row reads each `license` element: take its `name` when that is an SPDX id, as the POM
   reference recommends, else its `url`.
 - The `composer` `datePublished` row says `time` has a space where ISO 8601 has `T`.
-- The hub's SSSOM export gives the DataCite `license` row `skos:closeMatch` again, as CodeMeta's DataCite sheet
-  relates `Rights` to `license`: the row's path became `rightsList[rightsIdentifierScheme=SPDX].rightsUri` and
-  had fallen back to `skos:relatedMatch`. 29 rows now take a sheet's relation.
-- The wheel ships one `curated.json` for every CodeMeta tag instead of `curated-3.1.json` and
-  `curated-4.0.json`: a row's `since` and `until` give the tags it is for. The exports are unchanged.
-- Aligned the coverage page, documentation, favicon, logo, and social card with the shared University Press / Monograph visual family (warm rag paper `#f4f1ea`, 2px ink-ruled docs header, Venetian red `#a42420` accent, and offset-bars mark).
-- Aligned the tools and help across Lookup, Compare and Matrix. Compare's selectors also head the
-  path columns. Lookup shows a single match directly and ranks exact matches first.
-- The Matrix uses more room for rows and keeps its filters and key compact.
+- The `r-description` `author.givenName` row says an organisation is a `person()` with a `given` and no
+  `family`, whose `given` is the whole name.
+- The Zenodo `swhid` and `codeRepository` rows say what a writer adds to a `related_identifiers` entry:
+  Zenodo's importer needs `relation` on every entry and ignores `scheme`.
 - With `--json`, every exit prints one report with the command's keys, error exits and Ctrl-C
   included. An unexpected error exits 3 with a report, not 1 with a traceback.
-- The Matrix count names reviewed formats and their cells apart from the unreviewed crosswalks.
+- The wheel ships one `curated.json` for every CodeMeta tag instead of `curated-3.1.json` and
+  `curated-4.0.json`: a row's `since` and `until` give the tags it is for. The exports are unchanged.
 - The bundled schema snapshots moved from `tests/fixtures/schemas/` to `schemas/`: in a checkout, pass
   `export --schemas schemas`. REUSE.toml now gives the CFF, SchemaStore and Composer schemas their upstream
   licences.
+- The docs open with a start-here path for each reader: check CodeMeta's files, use the mapping in a tool,
+  or look up a crosswalk cell on the coverage page.
+- The coverage page, docs, favicon and social card have a new look: warm paper, ink and one red, with a new
+  logo.
+- The coverage page has three views: Lookup, Compare (was "Follow a field") and Matrix. The upstream report
+  opens from the footer, and links to `#route` and `#upstream` still work. The Matrix key holds the release
+  downloads and links the mapping file of the latest package release, not GitHub's view of `main`.
+- Compare's format selects head the path columns. When the chosen release lacks a format, Compare keeps the
+  other one and asks for a replacement.
+- The Matrix uses more room for rows, wraps its field labels inside each column, and keeps its filters and
+  key compact. Its count names reviewed formats and their cells apart from the unreviewed crosswalks.
 - The Matrix draws its red ≈, ✎ and + marks in bold, so they stand out next to the ✓ in greyscale too.
   Opening a cell or filtering the Matrix restyles less of the page.
-- The coverage page switches releases with a short list of links instead of a select, which reloaded the page
-  on the first arrow key. A link keeps the open view; a single release shows no list.
-- Lookup shows the DataCite review notes for every release whose export still has the reviewed path, not
-  only for 4.0.
-- The Matrix's last column is headed "As written". Lookup's CSV link sits beside the count as a full-size target.
 
 ### Fixed
 
 - Field ids for paths an export dropped since v0.8.0 open their term's cell on the coverage page again:
   DataCite `rightsList[].rightsUri`, `maven/name` and seven more did not open anything.
 - Arrow keys in the Matrix scroll the focused cell fully into view, and in forced colours the focused cell no
-  longer looks like the open one. Lookup's Close button no longer breaks mid-word on phones, and Compare keeps
-  its format selects in view on phones.
-- A failed older release says which release failed and offers the others. An unknown `?tag=` is named only
-  when it looks like a version number.
-- The docs' theme radios are named for their own mode, so the checked one says the mode in use.
-- The coverage page's reference view now ties crosswalk cells to property rows as the mapping export does, so
-  the two agree when a property name repeats in the table (`name` under Thing and under Person).
+  longer looks like the open one. The Matrix shows edge shadows when it scrolls sideways.
+- A `?tag=` that names a release the page does not have says so above the views instead of silently showing
+  the newest; it names the release only when it looks like a version number. A failed older release says which
+  release failed and offers the others.
+- The upstream report reads as whole sentences, links each check code to its entry in
+  [the checks docs](docs/checks.md#every-check), and names the commit its findings were read at.
+- The upstream report flags a crosswalk cell that stops joining even when the cell was empty. Before, an empty
+  cell that lost its join looked unchanged, so the site's upstream panel missed it.
+- The checker reads a full CodeMeta IRI (`https://w3id.org/codemeta/terms/...`) in the definitions as the same
+  address as its `codemeta:` spelling in the context. A mixed spelling no longer gives a false `DEFINITION_IRI`
+  or drops the `rangeIncludes` range.
 - `check` and `export` read a CodeMeta CSV file with CR-only line endings, and stop on an unterminated quote
   rather than read the rest of the file as one cell.
-- The `publiccode-0.8` `description` row is now null. Its path, `description[].shortDescription`, read nothing
-  from a real publiccode.yml, whose `description` is keyed by language tag with no language required. Pick a
-  language under `description` and read its `shortDescription`.
 - The schema watcher and `watch` accept citesync's `git describe` pin, such as `v0.11.0-11-g90ad62e`, as
   its base release. The poll checks pinned hashes at the `commit` line, which only that hash check needs for a
   describe label. Any other ref gives a "could not run" draft.
@@ -114,42 +131,15 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `cff-preferred` rows are checked against the CFF schema's `reference` definition, in `export --schemas` and the
   watcher.
 - `hub coverage --codemeta` reads the export's CodeMeta tag, not a branch with the same name.
-- `export diff` refuses a context term or `term_ranges` key that is not a term name, as the mapping schema
-  does, and a row field name other than lowercase letters and `_`: it printed them as they were, so a newline in
-  one added a line to the diff. `export diff - -` is a usage
-  error (exit 2), since only one side can come from standard input.
-- `export diff --help` and the `hub` commands' help list only the exit codes they use, without `1 findings`.
-  `hub --help` describes each command in a line.
+- The `hub` commands' help lists only the exit codes they use, without `1 findings`, and `hub --help`
+  describes each command in a line.
 - `export` stops with the row number on a `curated.json` row with an unknown format or tag, `since` after
   `until`, or `until` before its format's first tag, instead of leaving it out of every export.
 - `export --out` and `hub --out` write LF line endings on Windows too.
-- The mapping export docs no longer say DataCite's `codeRepository` row reads `url`: that path is `null`, and
-  `url` is the DOI landing page. They also say a `Role` may stand in for any value in `term_ranges`; check the
-  value inside it.
-- Matrix field labels wrap within their columns instead of overlapping neighboring headers.
-- A Lookup link whose format is unavailable no longer displays another format's crosswalk. The
-  property search stays in place. Entries without a reviewed path no longer show `null`.
-- The theme choice is shared between the coverage page and the docs: picking Light, Dark or System on
-  one holds on the other.
-- The upstream report reads as whole sentences, links each check code to its entry in
-  [the checks docs](docs/checks.md#every-check), and names the commit its findings were read at.
-- The About, Key and Options summaries are 44 px targets, and the CSV link beside Format is larger.
-- The Matrix shows edge shadows when it scrolls sideways.
-- The upstream report flags a crosswalk cell that stops joining even when the cell was empty. Before, an empty
-  cell that lost its join looked unchanged, so the site's upstream panel missed it.
-- The checker reads a full CodeMeta IRI (`https://w3id.org/codemeta/terms/...`) in the definitions as the same
-  address as its `codemeta:` spelling in the context. A mixed spelling no longer gives a false `DEFINITION_IRI`
-  or drops the `rangeIncludes` range.
+- The mapping export docs say a `Role` may stand in for any value in `term_ranges`; check the value inside it.
+- The Key, About and Options summaries on the coverage page are 44 px targets.
 - The `pages` workflow loads the built coverage page in Chromium before it deploys, so a script
   error, an empty matrix, a page wider than a phone screen or an axe violation fails the build.
-- Lookup search no longer matches the property's class, so a short query such as `e` or `code` no longer
-  matches every property.
-- Lookup's result count is announced once typing pauses, not on every keystroke.
-- A `?tag=` that names a release the page does not have says so above the views instead of silently showing
-  the newest. Choosing the newest release, a Lookup link to it, and the upstream report's cell links open the page
-  itself, not `?tag=<newest>`.
-- The Matrix key links the mapping file of the latest package release and the matrix page in the docs,
-  instead of GitHub's view of the files on `main`.
 
 ## [0.11.0] - 2026-12-01
 
@@ -627,7 +617,8 @@ The new watcher uses the same five-file layout; see [Zenodo coverage and limits]
   and the JSON Schemas of four formats. `tests/fixtures/3.1.sha256` ties the 3.1 files to the
   tag's commit.
 
-[Unreleased]: https://github.com/simonvanlierde/codemeta-drift/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/simonvanlierde/codemeta-drift/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/simonvanlierde/codemeta-drift/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/simonvanlierde/codemeta-drift/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/simonvanlierde/codemeta-drift/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/simonvanlierde/codemeta-drift/compare/v0.8.0...v0.9.0

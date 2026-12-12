@@ -11,7 +11,7 @@ description: "Compare downloaded format schemas with the mapping, draft review i
 codemeta-drift watch ../codemeta --tag 4.0 \
   --before previous-schemas --after new-schemas \
   --citesync-source ../citesync/src/citesync/MAPPING_SOURCE \
-  --latest v0.11.0 --existing issue-titles.json
+  --latest v0.12.0 --existing issue-titles.json
 ```
 
 Only seven of the export's formats have a schema check, from six schema files. Each directory needs those files, named in

@@ -79,7 +79,7 @@ schemas, under the same `SHA256SUMS`. Check a download against the release,
 then record its sha256 and compare later downloads with that value:
 
 ```bash
-v=0.11.0
+v=0.12.0
 curl -fsSLO "https://github.com/simonvanlierde/codemeta-drift/releases/download/v$v/mapping-4.0.json"
 curl -fsSLO "https://github.com/simonvanlierde/codemeta-drift/releases/download/v$v/SHA256SUMS"
 gh attestation verify mapping-4.0.json --repo simonvanlierde/codemeta-drift
@@ -112,7 +112,7 @@ lists this diff in the `pages` workflow's job summary.
 {
   "schema_version": "1.12",
   "codemeta_tag": "4.0",
-  "generator": {"name": "codemeta-drift", "version": "0.11.0"},
+  "generator": {"name": "codemeta-drift", "version": "0.12.0"},
   "context_terms": ["address", "affiliation", "alternateName", "..."],
   "context_types": ["ContactPoint", "DefinedTerm", "Organization", "Person", "..."],
   "term_ranges": {"author": ["Organization", "Person"], "citation": ["CreativeWork", "Text"]},
