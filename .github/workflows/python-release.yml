@@ -87,8 +87,9 @@ jobs:
 
       - run: uv build
 
-      # Project-owned, not from the template: one committed export per CodeMeta tag that has a
-      # curated file, plus their checksums, so a consumer can pin one without a CodeMeta checkout.
+      # Project-owned, not from the template: the committed export for each tag in curated.json,
+      # the write profiles and the schemas, plus checksums, so a consumer can pin them without a
+      # CodeMeta checkout.
       - name: collect the mapping exports
         run: bash .github/scripts/collect-mapping-exports.sh export
 

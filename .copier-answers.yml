@@ -16,8 +16,7 @@ github_user: simonvanlierde
 level: minimal
 license: Apache-2.0
 module_name: codemeta_drift
-project_description: Report where CodeMeta's context, definitions, property table,
-    examples and crosswalks disagree, and export the crosswalks as a JSON mapping
+project_description: "Show where CodeMeta's crosswalk cells work as written and where they don't, check CodeMeta consistency, export reviewed JSON field mappings, write profiles and SSSOM, and preview schema drift for review"
 project_name: codemeta-drift
 public: true
 publish_to_pypi: true
